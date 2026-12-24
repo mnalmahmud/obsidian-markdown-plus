@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { customRbnfRules } from '../scripts/rbnf.mjs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { readdirSync, mkdirSync } from 'node:fs';
+import { existsSync, readdirSync, mkdirSync } from 'node:fs';
 const alias = { obsidian: resolve('tests/obsidian-stub.ts') };
 const mode = process.argv[2];
 if (mode && !['--spec', '--reference', '--profile'].includes(mode))
@@ -10,6 +10,16 @@ if (mode && !['--spec', '--reference', '--profile'].includes(mode))
 const files = readdirSync('tests').filter((name) =>
   name.endsWith(mode === '--spec' ? '.spec.test.ts' : '.test.ts'),
 );
+// Without this check the parser tests fail to load and the remaining tests still report success.
+const archives = [
+  process.env.OBSIDIAN_ASAR,
+  '/opt/Obsidian/resources/obsidian.asar',
+  '/Applications/Obsidian.app/Contents/Resources/obsidian.asar',
+];
+if (!archives.some((path) => path && existsSync(path))) {
+  console.error('These tests need Obsidian. Set OBSIDIAN_ASAR to its obsidian.asar file.');
+  process.exit(1);
+}
 mkdirSync('build/tests', { recursive: true });
 await build({
   entryPoints: ['src/document/pipeline.ts'],

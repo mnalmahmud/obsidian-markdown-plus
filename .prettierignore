@@ -16,3 +16,5 @@ tests/rbnf-golden.json
 docs/dist/
 docs/.astro/
 docs/pnpm-lock.yaml
+
+tests/compare-notes.md
