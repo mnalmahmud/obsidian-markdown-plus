@@ -24,7 +24,7 @@ export const viewCases = [
   ['Code names, grids, theorems and image widths work in both views', layouts, checkLayouts],
   ['Nested Properties editing preserves YAML', properties, checkProperties],
   ['Chicago citations share Obsidian’s footnote sequence', citations, checkCitations],
-  ['Native suggestions insert citation and footnote IDs', completeCitation],
+  ['Native suggestions insert citation IDs', completeCitation],
   ['Native Outline displays the note’s section numbers', outlineNumbers],
   ['Note Composer carries required footnotes on supported hosts', extractFootnotes],
 ].map(([name, probe, verify]) => ({
@@ -1834,29 +1834,6 @@ function checkCitations(result) {
 }
 
 async function completeCitation(client) {
-  // Obsidian suggests footnotes from its index, which is empty for a moment after each save.
-  const indexed = () =>
-    client.run(async () => {
-      const { view } = app.workspace.activeLeaf;
-      await view.save();
-      await nativeTest.wait(
-        'the indexed footnotes',
-        async () =>
-          app.metadataCache.fileCache[view.file.path]?.mtime ===
-            (await app.vault.adapter.stat(view.file.path)).mtime &&
-          app.metadataCache.getFileCache(view.file)?.footnotes?.length,
-      );
-    });
-  // Typed text must not hold line breaks: the editor of Obsidian 1.16 loses lines on them.
-  const typeParagraph = async (text) => {
-    await client.run(() => {
-      const { editor } = app.workspace.activeLeaf.view;
-      const end = editor.offsetToPos(editor.getValue().length);
-      editor.replaceRange('\n\n', end);
-      editor.setCursor(editor.offsetToPos(editor.getValue().length));
-    });
-    await client.send('Input.insertText', { text });
-  };
   await client.run(async () => {
     const citations = app.vault.getAbstractFileByPath('citations.md');
     const code = '\n\n```text\n@sm\n```\n';
@@ -1876,6 +1853,8 @@ async function completeCitation(client) {
       'native syntax to rule out an in-code citation',
       () => provider.onTrigger(inside, editor, file) === null,
     );
+    // Obsidian 1.16's editor loses lines when typed text holds line breaks.
+    editor.replaceRange('\n\n', editor.offsetToPos(editor.getValue().length));
     editor.setCursor(editor.offsetToPos(editor.getValue().length));
     editor.focus();
   });
@@ -1885,7 +1864,7 @@ async function completeCitation(client) {
       .map(Number);
     return major > 1 || minor > 15 || (minor === 15 && patch >= 1) ? 'Fírst' : 'First';
   });
-  await typeParagraph('@' + query);
+  await client.send('Input.insertText', { text: '@' + query });
   await client.run(() =>
     nativeTest.wait('the Smith citation suggestion', () =>
       [...document.querySelectorAll('.suggestion-container .suggestion-item')].some(
@@ -1902,64 +1881,4 @@ async function completeCitation(client) {
     });
   const current = await client.run(() => app.workspace.activeLeaf.view.editor.getValue());
   assert.ok(current.endsWith('@smith2024'), 'Selecting the suggestion did not insert its key');
-  await indexed();
-  await typeParagraph('Footnote [^ex');
-  await client.run(() =>
-    nativeTest.wait('the existing footnote suggestion and its definition', () =>
-      [...document.querySelectorAll('.suggestion-container .suggestion-item')].some(
-        (item) =>
-          item.getBoundingClientRect().height &&
-          item.textContent.includes('existing') &&
-          item.textContent.includes('Named note.'),
-      ),
-    ),
-  );
-  for (const type of ['keyDown', 'keyUp'])
-    await client.send('Input.dispatchKeyEvent', {
-      type,
-      key: 'Enter',
-      code: 'Enter',
-      windowsVirtualKeyCode: 13,
-    });
-  const inserted = await client.run(() => app.workspace.activeLeaf.view.editor.getValue());
-  assert.ok(
-    inserted.endsWith('Footnote [^existing]'),
-    'Selecting the suggestion did not complete the footnote',
-  );
-  await client.run(async () => {
-    const view = app.workspace.activeLeaf.view;
-    const editor = view.editor;
-    const end = editor.offsetToPos(editor.getValue().length);
-    editor.replaceRange('\n\n| Cell |\n| ---- |\n| Here |', end);
-    editor.focus();
-    // The table is drawn only while the cursor is outside it.
-    editor.setCursor(end);
-    await nativeTest.wait('the native table', () =>
-      view.containerEl.querySelector('.cm-table-widget'),
-    );
-    editor.setCursor(editor.offsetToPos(editor.getValue().lastIndexOf('Here') + 4));
-    await nativeTest.wait('the native table cell editor', () =>
-      view.containerEl.querySelector(
-        '.cm-table-widget .table-cell-wrapper .cm-content.cm-lineWrapping',
-      ),
-    );
-  });
-  await indexed();
-  await client.send('Input.insertText', { text: ' [^ex' });
-  await client.run(() =>
-    nativeTest.wait('the note-wide footnote suggestion in the native table cell', () =>
-      [...document.querySelectorAll('.suggestion-container .suggestion-item')].some(
-        (item) => item.getBoundingClientRect().height && item.textContent.includes('existing'),
-      ),
-    ),
-  );
-  for (const type of ['keyDown', 'keyUp'])
-    await client.send('Input.dispatchKeyEvent', {
-      type,
-      key: 'Enter',
-      code: 'Enter',
-      windowsVirtualKeyCode: 13,
-    });
-  const cell = await client.run(() => app.workspace.activeLeaf.view.editor.getValue());
-  assert.match(cell, /\| Here \[\^existing\] +\|/);
 }

@@ -36,7 +36,7 @@ On Obsidian 1.15.1, Note Composer's **Extract current selection** carries requir
 
 Choose **Paste with footnotes** to insert that Markdown and append the definitions to the destination note. If a footnote ID is already in use, the pasted references and their definition receive a free ID. The whole paste is one undo step.
 
-Type `[^` to find existing footnote IDs by name or definition text. To rename a footnote, place the cursor on its ID in a reference or definition and choose **Rename footnote** from the editor menu or command palette. Rename updates the definition and its references in one undo step.
+To rename a footnote, place the cursor on its ID in a reference or definition and choose **Rename footnote** from the editor menu or command palette. Rename updates the definition and its references in one undo step.
 
 **Jump between footnote reference and text** moves the cursor from a reference to its text, or from the text to its first reference. **Renumber footnotes** gives footnotes such as `[^7]` the numbers that readers see. Names such as `[^source]` stay the same. To add a footnote, use Obsidian's own **Insert footnote** command.
 

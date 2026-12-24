@@ -57,26 +57,19 @@ class MarkdownSuggestions extends EditorSuggest<Completion> {
       editor = context.editor,
       trigger = completionTrigger(editor.getLine(context.end.line).slice(0, context.end.ch));
     if (!trigger || insideNativeLiteral(editor, context.end, trigger)) return [];
-    const active = trigger.family === 'footnotes' ? this.app.workspace.activeEditor : undefined;
-    const documentEditor =
-      active?.file && active.file.path === context.file?.path ? (active.editor ?? editor) : editor;
-    const source = documentEditor.getValue();
-    const offset =
-      documentEditor === editor
-        ? editor.posToOffset(context.end)
-        : documentEditor.posToOffset(documentEditor.getCursor());
+    const source = editor.getValue();
     const current = () => {
       const cursor = editor.getCursor();
       return (
         request === this.request &&
-        documentEditor.getValue() === source &&
-        (documentEditor === editor || this.app.workspace.activeEditor?.editor === documentEditor) &&
+        editor.getValue() === source &&
         cursor.line === context.end.line &&
         cursor.ch === context.end.ch
       );
     };
     const model = await this.documents.prepare(source);
-    if (!current() || !completionAllowed(model, offset, trigger)) return [];
+    if (!current() || !completionAllowed(model, editor.posToOffset(context.end), trigger))
+      return [];
     const resources =
       trigger.family === 'references' ? await this.resources.prepare(source) : undefined;
     if (!current()) return [];

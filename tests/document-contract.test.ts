@@ -73,7 +73,7 @@ test('cross-reference rename keeps the capital letter of `@Fig:id`', () => {
   );
 });
 
-test('footnote rename and completion share exact native IDs and preserve literal source', () => {
+test('footnote rename uses exact native IDs and preserve literal source', () => {
   const read = (text: string) => analyze(text, registry);
   const source = 'Use [^old] and `[^old]`.\n\n> [^Old]: First note.\n\n[^other]: See [^old].';
   const model = read(source);
@@ -94,19 +94,6 @@ test('footnote rename and completion share exact native IDs and preserve literal
     updated,
     'Use [^নোট] and `[^old]`.\n\n> [^নোট]: First note.\n\n[^other]: See [^নোট].',
   );
-  const line = 'Paragraph [^olZZ] then [other]';
-  const cursor = 'Paragraph [^ol'.length;
-  const trigger = completionTrigger(line.slice(0, cursor))!;
-  const [candidate] = completionCandidates(trigger, model, (text) =>
-    text.toLowerCase().startsWith('ol') ? 0 : undefined,
-  );
-  assert.equal(candidate.insert, 'Old');
-  const edit = completionEdit(line, cursor, trigger, candidate);
-  assert.equal(
-    line.slice(0, edit.from) + edit.text + line.slice(edit.to),
-    'Paragraph [^Old] then [other]',
-  );
-  assert.equal(completionAllowed(model, source.indexOf('[^Old]') + 4, trigger), false);
 });
 
 test('footnote paste renames collisions and preserves literal markers and dependencies', () => {

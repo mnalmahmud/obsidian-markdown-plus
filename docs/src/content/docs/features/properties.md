@@ -28,7 +28,6 @@ The nested rows use Obsidian’s own controls for text, numbers, checkboxes, dat
 | ------------------------- | ------------------------------------------------ |
 | `@` or `[@`               | Bibliography keys and document references        |
 | `(@`                      | Named examples                                   |
-| `[^`                      | Footnotes                                        |
 | `{.`, `{dir=` or `{lang=` | CSS classes, direction or languages already used |
 
-Suggestions use the current note and the native editor menu.
+Suggestions use the current note and the native editor menu. Obsidian itself suggests footnotes after `[^`.

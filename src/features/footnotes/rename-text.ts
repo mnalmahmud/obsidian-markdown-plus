@@ -1,5 +1,7 @@
 import type { DocumentModel, Span } from '../../core/types';
-import { validFootnoteId } from '../../document/footnotes';
+
+/** The characters Obsidian accepts in a footnote name. */
+const validFootnoteId = /^[^\s[\]\\`#<>]+$/u;
 
 export function footnoteAt(model: DocumentModel, offset: number) {
   const reference = model.namedFootnoteReferences?.find(
@@ -22,7 +24,7 @@ export function renameFootnote(
   const definition = model.indexes.definitions.get(id);
   if (!definition?.marker || definition.ambiguous)
     return { error: 'This footnote has no unique definition.' };
-  if (!validFootnoteId(name))
+  if (!validFootnoteId.test(name))
     return { error: 'Enter a valid footnote ID without spaces or Markdown delimiters.' };
   const target = name.toLowerCase();
   const references = model.namedFootnoteReferences ?? [];

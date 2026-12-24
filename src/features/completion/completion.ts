@@ -1,10 +1,9 @@
 import type { DocumentModel } from '../../core/types';
 import { textAttributes } from '../../document/attributes';
 import { referenceKinds } from '../../document/references';
-import { footnoteIdPrefix, validFootnoteId } from '../../document/footnotes';
 
 export interface CompletionTrigger {
-  family: 'references' | 'examples' | 'attributes' | 'footnotes';
+  family: 'references' | 'examples' | 'attributes';
   from: number;
   query: string;
   attribute?: string;
@@ -56,12 +55,6 @@ const escaped = (line: string, at: number) => {
 /** Recognize only the unfinished token at the cursor; native source facts protect literals. */
 export function completionTrigger(line: string): CompletionTrigger | undefined {
   if (line.lastIndexOf('[[') > line.lastIndexOf(']]')) return;
-  const opening = line.lastIndexOf('[^');
-  if (opening >= 0 && !escaped(line, opening)) {
-    const query = line.slice(opening + 2);
-    if (footnoteIdPrefix(query).length === query.length)
-      return { family: 'footnotes', query, from: opening + 2 };
-  }
   const example = /\(@([\p{L}\p{N}_-]*)$/u.exec(line);
   if (example && !escaped(line, example.index))
     return { family: 'examples', query: example[1], from: line.length - example[1].length };
@@ -124,10 +117,6 @@ export function completionAllowed(
   offset: number,
   trigger: CompletionTrigger,
 ): boolean {
-  if (trigger.family === 'footnotes') {
-    const tail = model.source.slice(offset);
-    if (tail.startsWith(']:', footnoteIdPrefix(tail).length)) return false;
-  }
   return !model.protectedRanges.some(
     (range) =>
       range.from <= offset &&
@@ -156,12 +145,6 @@ export function completionCandidates(
     for (const item of bibliography)
       if (!model.targets?.has(String(item.id)))
         add(String(item.id), String(item.title ?? 'Citation'));
-  } else if (trigger.family === 'footnotes') {
-    for (const { marker, text, ambiguous } of model.definitions) {
-      if (!marker || ambiguous) continue;
-      const id = model.source.slice(marker.from, marker.to);
-      if (validFootnoteId(id)) add(id, text);
-    }
   } else if (trigger.family === 'examples') {
     for (const [name, example] of model.examples) add(name, `Example ${example.ordinal}`);
   } else {
@@ -242,11 +225,6 @@ export function completionEdit(
       caret = trigger.from + text.length;
       text += ']';
     }
-  } else if (trigger.family === 'footnotes') {
-    to += footnoteIdPrefix(tail).length;
-    const closed = line[to] === ']';
-    if (!closed) text += ']';
-    caret = trigger.from + text.length + Number(closed);
   } else if (trigger.family !== 'attributes') {
     const at = tail.indexOf(')');
     to += at >= 0 ? at : /^[\p{L}\p{M}\p{N}_-]*/u.exec(tail)![0].length;
