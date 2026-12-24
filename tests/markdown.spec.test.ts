@@ -1,0 +1,229 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+import { nativeHtml, analyze } from './native-source';
+import { NumberingRegistry } from '../src/core/registry';
+import { RenderBinding } from '../src/document/binding';
+import { presentReading } from '../src/rendering/reading';
+
+function renderSpec(source: string, presentation = false) {
+  const root = new JSDOM(nativeHtml(source)).window.document.body;
+  if (presentation) {
+    const registry = new NumberingRegistry();
+    presentReading(root, new RenderBinding(analyze(source, registry)), registry);
+  }
+  return root;
+}
+
+type Rule = {
+  spec: string;
+  name: string;
+  source: string;
+  text: Record<string, string[]>;
+  attributes?: Record<string, Record<string, string>>;
+  presentation?: boolean;
+};
+
+const pandoc = 'https://pandoc.org/MANUAL.html';
+const mmd = 'https://fletcher.github.io/MultiMarkdown-6/MMD_Users_Guide.pdf';
+const critic = 'https://github.com/CriticMarkup/CriticMarkup-toolkit#the-markup';
+const quarto = 'https://quarto.org/docs';
+
+const cases: Rule[] = [
+  {
+    spec: pandoc + '#extension-fenced_divs',
+    name: 'nested Divs preserve block and inline structure',
+    source: ':::: {.outer}\n\n::: {.inner}\n\n**Nested**\n\n:::\n\n::::',
+    text: { '.outer > .inner > p > strong': ['Nested'] },
+  },
+  {
+    spec: pandoc + '#extension-bracketed_spans',
+    name: 'bracketed spans retain native emphasis',
+    source: '[Read **this**]{.important}',
+    text: { 'span.important > strong': ['this'] },
+  },
+  {
+    spec: pandoc + '#extension-definition_lists',
+    name: 'a term can have multiple definitions',
+    source: 'Before.\n\nTerm\n\n: First.\n\n: Second.\n\nAfter.',
+    text: {
+      'body > p': ['Before.', 'After.'],
+      'dl > dt': ['Term'],
+      'dl > dd': ['First.', 'Second.'],
+    },
+  },
+  {
+    spec: pandoc + '#extension-line_blocks',
+    name: 'line blocks preserve indentation and do not consume native tables or code',
+    source:
+      '| One **line**\n|   Two\n  continues.\n\n| Key | Value |\n| --- | --- |\n| X | Y |\n\n```md\n| literal\n```',
+    text: {
+      '.line-block > .line': ['One line', '  Two continues.'],
+      '.line-block strong': ['line'],
+      'table td': ['X', 'Y'],
+      'pre code': ['| literal'],
+    },
+  },
+  {
+    spec: pandoc + '#extension-example_lists',
+    name: 'example references resolve forward across lists',
+    source: 'See (@second).\n\n(@first) First.\n\nBreak.\n\n(@second) Second.',
+    text: { 'ol > li': ['First.', 'Second.'], 'p > a': ['(2)'] },
+    attributes: { 'ol:nth-of-type(2)': { start: '2' } },
+  },
+  {
+    spec: pandoc + '#extension-fancy_lists',
+    name: 'alphabetic lists start at the first marker ordinal',
+    source: 'c. Third\nd. Fourth',
+    text: { 'ol > li': ['Third', 'Fourth'] },
+    attributes: { ol: { start: '3' } },
+  },
+  {
+    spec: pandoc + '#superscripts-and-subscripts',
+    name: 'paired scripts preserve escaped spaces and bare tildes stay literal',
+    source: String.raw`H~2~O and x^two\ words^. ~100, ~word, and H~2.`,
+    text: {
+      sub: ['2'],
+      sup: ['two\u00a0words'],
+      p: ['H2O and xtwo\u00a0words. ~100, ~word, and H~2.'],
+    },
+  },
+  {
+    spec: pandoc + '#extension-table_captions',
+    name: 'a table caption preserves inline Markdown',
+    source: '| Site | Count |\n| ---- | ----: |\n| Hill | 3 |\n\nTable: **Survey**',
+    text: { 'table caption strong': ['Survey'], 'table tbody td': ['Hill', '3'] },
+  },
+  {
+    spec: 'https://kramdown.gettalong.org/syntax.html#tables',
+    name: 'explicit table boundaries adapt kramdown row groups to Obsidian pipe syntax',
+    source:
+      '| Key | Count |\n| --- | ----: |\n| A | 1 |\n{: .tbody}\n| B | 2 |\n{: .tfoot}\n| Total | 3 |',
+    text: {
+      'table > tbody > tr > td:first-child': ['A', 'B'],
+      'table > tfoot > tr > td': ['Total', '3'],
+    },
+  },
+  {
+    spec: mmd,
+    name: 'TOC and metadata substitutions use document values',
+    source: '---\ntitle: My note\n---\n\n{{TOC}}\n\n# First\n\n[%title]',
+    text: { 'nav a': ['First'], '[data-extended-markdown-property]': ['My note'] },
+    presentation: true,
+  },
+  {
+    spec: mmd,
+    name: 'a forward glossary reference renders its named definition',
+    source: 'Use [?datum].\n\n[?datum]: A single observation.',
+    text: { 'dl dt': ['datum'], 'dl dd': ['A single observation.'] },
+  },
+  {
+    spec: critic,
+    name: 'revision delimiters produce the five documented mark types',
+    source: '{++add++} {--drop--} {~~before~>after~~} {==marked==}{>>review<<}',
+    text: {
+      ins: ['add', 'after'],
+      del: ['drop', 'before'],
+      mark: ['marked'],
+      '[role=note]': ['review'],
+    },
+  },
+  {
+    spec: quarto + '/output-formats/html-basics.html#tabsets',
+    name: 'tabset headings delimit panels',
+    source: '::: {.panel-tabset}\n\n## North\n\nOne.\n\n## South\n\nTwo.\n\n:::',
+    text: {
+      '.panel-tabset > section > h2': ['North', 'South'],
+      '.panel-tabset > section > p': ['One.', 'Two.'],
+    },
+  },
+  {
+    spec: quarto + '/authoring/cross-references.html',
+    name: 'a figure label resolves in a forward reference',
+    source: 'See @fig:survey.\n\n![Survey](sample.svg){#fig:survey}',
+    text: {
+      'figure figcaption': ['Survey'],
+      '[data-extended-markdown-reference][href]': ['Figure 1'],
+    },
+    presentation: true,
+  },
+];
+
+for (const rule of cases) {
+  test(rule.name, () => {
+    const root = renderSpec(rule.source, rule.presentation);
+    try {
+      for (const [selector, expected] of Object.entries(rule.text))
+        assert.deepEqual(
+          [...root.querySelectorAll(selector)].map((node) =>
+            node.textContent?.replace(/^\n|\n$/g, ''),
+          ),
+          expected,
+          rule.spec + ' ' + selector,
+        );
+      for (const [selector, attributes] of Object.entries(rule.attributes ?? {}))
+        for (const [name, expected] of Object.entries(attributes))
+          assert.equal(root.querySelector(selector)?.getAttribute(name), expected, rule.spec);
+    } finally {
+      root.ownerDocument.defaultView?.close();
+    }
+  });
+}
+test('reusable attributes conform to independently generated kramdown 2.5.2 results', async () => {
+  const reference = JSON.parse(readFileSync('tests/kramdown.json', 'utf8')) as {
+    cases: {
+      name: string;
+      source: string;
+      difference?: string;
+      targets: { selector: string; attributes: Record<string, string> }[];
+    }[];
+  };
+  for (const example of reference.cases) {
+    const root = renderSpec(example.source, true);
+    if (example.difference === 'documented-adjacency') {
+      assert.equal(root.querySelector('.orphan'), null);
+      continue;
+    }
+    for (const target of example.targets) {
+      const element =
+        target.selector === 'img'
+          ? (root.querySelector('.internal-embed') ?? root.querySelector('img'))
+          : root.querySelector(target.selector);
+      assert.ok(element, example.name + ': ' + target.selector);
+      for (const [name, value] of Object.entries(target.attributes)) {
+        if (
+          name === 'class' &&
+          (['A', 'IMG'].includes(element.tagName) || target.selector === 'img')
+        ) {
+          for (const token of value.split(/\s+/))
+            assert.ok(
+              element.classList.contains(token),
+              example.name + ': ' + target.selector + ' .' + token,
+            );
+          continue;
+        }
+        if (name === 'id' && /^H[1-6]$/.test(element.tagName)) {
+          assert.equal(element.id, '');
+          assert.ok(element.getAttribute('data-heading'));
+          continue;
+        }
+        assert.equal(element.getAttribute(name), value, example.name + ': ' + name);
+      }
+    }
+  }
+});
+
+test('attribute policy rejects unsafe fragments and preserves literal regions and native links', () => {
+  const source =
+    '[Native][link]{.valid}\n\n[ignored]{onclick="example()"}\n\n`{:style: .literal}`\n\n[link]: https://example.com';
+  const root = renderSpec(source, true);
+  try {
+    assert.equal(root.querySelector('a')?.getAttribute('href'), 'https://example.com');
+    assert.equal(root.querySelector('[onclick]'), null);
+    assert.equal(root.querySelector('.literal'), null);
+    assert.equal(root.querySelector('code')?.textContent, '{:style: .literal}');
+  } finally {
+    root.ownerDocument.defaultView?.close();
+  }
+});

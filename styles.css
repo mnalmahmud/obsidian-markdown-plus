@@ -1,0 +1,322 @@
+/* Preserve document fonts, indentation, native superscripts and link styling. */
+[data-extended-markdown-system]::marker,
+ol[data-extended-markdown-system] > li::marker {
+  unicode-bidi: isolate;
+}
+.extended-markdown-editor-list,
+.extended-markdown-editor-footnote,
+.extended-markdown-editor-definition {
+  unicode-bidi: isolate;
+}
+.extended-markdown-editor-list {
+  color: var(--list-marker-color, inherit);
+}
+.extended-markdown-listing {
+  margin-inline: 0;
+}
+[data-extended-markdown-reference],
+.extended-markdown-reference {
+  unicode-bidi: isolate;
+}
+@media print {
+  .print {
+    color-scheme: light;
+  }
+  [data-extended-markdown-system]::marker,
+  ol[data-extended-markdown-system] > li::marker {
+    unicode-bidi: isolate;
+  }
+}
+
+.extended-markdown-diagnostics pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+  user-select: text;
+}
+
+:is(.markdown-rendered, .markdown-source-view) .align-left {
+  text-align: left;
+}
+:is(.markdown-rendered, .markdown-source-view) .align-right {
+  text-align: right;
+}
+:is(.markdown-rendered, .markdown-source-view) .align-center {
+  text-align: center;
+}
+:is(.markdown-rendered, .markdown-source-view) .align-justify {
+  text-align: justify;
+}
+:is(.markdown-rendered, .markdown-source-view) .underline {
+  text-decoration: underline;
+}
+:is(.markdown-rendered, .markdown-source-view) .smallcaps {
+  font-variant: small-caps;
+}
+.markdown-rendered .line-block > .line,
+.markdown-source-view .extended-markdown-line {
+  white-space: pre-wrap;
+}
+.markdown-source-view .extended-markdown-definition {
+  padding-inline-start: 2em;
+}
+
+@counter-style extended-markdown-list-decimal-paren {
+  system: extends decimal;
+  prefix: '';
+  suffix: ') ';
+}
+
+@counter-style extended-markdown-list-decimal-parens {
+  system: extends decimal;
+  prefix: '(';
+  suffix: ') ';
+}
+
+@counter-style extended-markdown-list-lower-alpha-paren {
+  fallback: extended-markdown-list-decimal-paren;
+  system: extends lower-alpha;
+  prefix: '';
+  suffix: ') ';
+}
+
+@counter-style extended-markdown-list-lower-alpha-parens {
+  fallback: extended-markdown-list-decimal-parens;
+  system: extends lower-alpha;
+  prefix: '(';
+  suffix: ') ';
+}
+
+@counter-style extended-markdown-list-upper-alpha-paren {
+  fallback: extended-markdown-list-decimal-paren;
+  system: extends upper-alpha;
+  prefix: '';
+  suffix: ') ';
+}
+
+@counter-style extended-markdown-list-upper-alpha-parens {
+  fallback: extended-markdown-list-decimal-parens;
+  system: extends upper-alpha;
+  prefix: '(';
+  suffix: ') ';
+}
+
+@counter-style extended-markdown-list-lower-roman-paren {
+  fallback: extended-markdown-list-decimal-paren;
+  system: extends lower-roman;
+  prefix: '';
+  suffix: ') ';
+}
+
+@counter-style extended-markdown-list-lower-roman-parens {
+  fallback: extended-markdown-list-decimal-parens;
+  system: extends lower-roman;
+  prefix: '(';
+  suffix: ') ';
+}
+
+@counter-style extended-markdown-list-upper-roman-paren {
+  fallback: extended-markdown-list-decimal-paren;
+  system: extends upper-roman;
+  prefix: '';
+  suffix: ') ';
+}
+
+@counter-style extended-markdown-list-upper-roman-parens {
+  fallback: extended-markdown-list-decimal-parens;
+  system: extends upper-roman;
+  prefix: '(';
+  suffix: ') ';
+}
+
+.metadata-property.extended-markdown-property-owner.is-nested-expanded {
+  flex-wrap: wrap;
+}
+.extended-markdown-property-owner > .extended-markdown-property-tree {
+  flex: 0 0 calc(100% - var(--size-4-3));
+  min-width: 0;
+}
+.extended-markdown-properties {
+  width: 100%;
+  min-width: 0;
+}
+.extended-markdown-property-tree,
+.extended-markdown-property-children {
+  margin-inline-start: var(--size-4-3);
+}
+.extended-markdown-property-node > .metadata-property,
+.extended-markdown-property-draft-row {
+  display: flex;
+}
+.extended-markdown-property-node .metadata-property-key {
+  flex: 0 0 min(var(--metadata-label-width), 45%);
+  min-width: 0;
+}
+.extended-markdown-property-toggle {
+  gap: var(--size-4-1);
+}
+.extended-markdown-property-count,
+.extended-markdown-property-index {
+  color: var(--text-muted);
+  font-size: var(--metadata-label-font-size);
+}
+.extended-markdown-property-index {
+  align-self: center;
+  padding-inline-start: var(--size-4-1);
+}
+.extended-markdown-property-tree .extended-markdown-property-add {
+  margin-inline-start: 0;
+}
+.extended-markdown-properties [role='alert'] {
+  color: var(--text-error);
+}
+
+@media print {
+  .extended-markdown-table caption,
+  .extended-markdown-table thead {
+    break-after: avoid;
+  }
+}
+
+:is(.extended-markdown-bibliography, .extended-markdown-citation-preview) .csl-entry {
+  margin-block-end: var(--csl-entry-spacing, 0em);
+  break-inside: avoid;
+}
+:is(.extended-markdown-bibliography, .extended-markdown-citation-preview)
+  .csl-hanging-indent
+  > .csl-entry {
+  padding-inline-start: 2em;
+  text-indent: -2em;
+}
+:is(.extended-markdown-bibliography, .extended-markdown-citation-preview)
+  .csl-entry:has(> .csl-left-margin) {
+  display: grid;
+  grid-template-columns: var(--csl-label-width, 3ch) minmax(0, 1fr);
+  gap: 0.5em;
+  padding-inline-start: 0;
+  text-indent: 0;
+}
+.extended-markdown-citation-link {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+/* An unresolved example remains a noninteractive source placeholder. */
+a[data-extended-markdown-example-reference]:not([href]) {
+  color: inherit;
+  text-decoration: none;
+}
+
+pre.extended-markdown-numbered-code {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 1em;
+}
+.extended-markdown-code-gutter {
+  font: inherit;
+  line-height: inherit;
+  color: var(--text-muted);
+  user-select: none;
+  text-align: end;
+}
+.extended-markdown-code-gutter > * {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.cm-gutter.extended-markdown-code-lines {
+  color: var(--text-faint);
+  padding-inline: 0.5em;
+}
+
+.cm-gutter.extended-markdown-code-lines:empty {
+  padding-inline: 0;
+}
+
+.extended-markdown-review-comment {
+  color: var(--text-muted);
+  background: var(--background-secondary);
+  border-inline-start: 2px solid var(--text-accent);
+  padding-inline: 0.3em;
+}
+.extended-markdown-revision ins {
+  text-decoration: underline;
+}
+.extended-markdown-subfigures > figure {
+  margin-inline: 0;
+}
+.extended-markdown-heading-number,
+.extended-markdown-text,
+[data-extended-markdown-heading-link],
+[data-extended-markdown-caption-link] {
+  unicode-bidi: isolate;
+}
+[data-extended-markdown-outline-number]::before {
+  content: attr(data-extended-markdown-outline-number) ' ';
+  unicode-bidi: isolate;
+}
+.list-of-fig > ol,
+.list-of-tbl > ol,
+.list-of-lst > ol {
+  list-style-type: none;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5em;
+}
+.columns > .column {
+  flex: 1 1 0;
+  min-width: min(100%, 14rem);
+  overflow-wrap: anywhere;
+}
+.panel-tabset > .extended-markdown-tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.extended-markdown-tab-list > [aria-selected='true'] {
+  color: var(--text-accent);
+  border-bottom: 2px solid currentColor;
+}
+.panel-tabset > [data-extended-markdown-tab-active='false'] {
+  display: none;
+}
+@media print {
+  .panel-tabset > .extended-markdown-tab-list {
+    display: none !important;
+  }
+  .panel-tabset > .extended-markdown-tab-panel {
+    display: block !important;
+  }
+}
+[data-extended-markdown-equation-number] {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+[data-extended-markdown-equation-number] > mjx-container {
+  flex: 1;
+  min-width: 0;
+}
+.extended-markdown-equation-number {
+  flex: none;
+  margin-inline-start: auto;
+  unicode-bidi: isolate;
+}
+@media print {
+  .extended-markdown-glossary > dt {
+    break-after: avoid;
+  }
+}
+[data-extended-markdown-relative-image]:not(
+  [data-extended-markdown-relative-image='resizable'][width]
+) {
+  width: 100%;
+}
+[data-extended-markdown-relative-image='resizable'][width] {
+  max-width: none !important;
+  height: auto !important;
+}

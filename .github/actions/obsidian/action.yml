@@ -1,0 +1,57 @@
+name: Install Obsidian for native tests
+description: Extract an official Linux installer without installing it system-wide.
+inputs:
+  version:
+    description: A release version, minimum (from manifest.json), or latest public release.
+    required: true
+outputs:
+  version:
+    value: ${{ steps.install.outputs.version }}
+    description: Actual installed application version.
+  executable:
+    value: ${{ steps.install.outputs.executable }}
+    description: Executable from the original installer.
+  asar:
+    value: ${{ steps.install.outputs.asar }}
+    description: Native parser archive from that same installer.
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        OBSIDIAN_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        version="$OBSIDIAN_VERSION"
+        if [[ "$version" == minimum ]]; then
+          version="$(jq -r .minAppVersion manifest.json)"
+        fi
+        if [[ "$version" == latest ]]; then
+          endpoint=releases/latest
+        else
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          endpoint="releases/tags/v$version"
+        fi
+        metadata="$(gh api "repos/obsidianmd/obsidian-releases/$endpoint")"
+        version="$(jq -r '.tag_name | ltrimstr("v")' <<< "$metadata")"
+        [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+        directory="$RUNNER_TEMP/obsidian-$version"
+        mkdir -p "$directory"
+        asset="obsidian_${version}_amd64.deb"
+        gh release download "v$version" --repo obsidianmd/obsidian-releases \
+          --pattern "$asset" --dir "$directory" --clobber
+        digest="$(jq -r --arg name "$asset" '.assets[] | select(.name == $name) | .digest // empty' <<< "$metadata")"
+        if [[ -n "$digest" ]]; then
+          [[ "$digest" == sha256:* ]]
+          printf '%s  %s\n' "${digest#sha256:}" "$directory/$asset" | sha256sum --check
+        fi
+        dpkg-deb --extract "$directory/$asset" "$directory"
+        executable="$directory/opt/Obsidian/obsidian"
+        asar="$directory/opt/Obsidian/resources/obsidian.asar"
+        test -x "$executable"
+        test -f "$asar"
+        printf 'version=%s\nexecutable=%s\nasar=%s\n' "$version" "$executable" "$asar" >> "$GITHUB_OUTPUT"
+        printf 'Obsidian %s installer: ' "$version" >> "$GITHUB_STEP_SUMMARY"
+        sha256sum "$directory/$asset" >> "$GITHUB_STEP_SUMMARY"

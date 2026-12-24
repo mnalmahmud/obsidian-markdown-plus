@@ -1,0 +1,340 @@
+{
+  "engine": "kramdown",
+  "version": "2.5.2",
+  "specification": "https://kramdown.gettalong.org/syntax.html#attribute-list-definitions",
+  "cases": [
+    {
+      "name": "forward repeated definitions",
+      "source": "Paragraph.\n{:important .rounded title=\"Direct\"}\n\n{:important: base .highlight title=\"Inherited\"}\n{:important: .bordered}\n{:base: .base lang=\"en\"}",
+      "targets": [
+        {
+          "selector": "p",
+          "attributes": {
+            "class": "base highlight bordered rounded",
+            "lang": "en",
+            "title": "Direct"
+          }
+        }
+      ]
+    },
+    {
+      "name": "references before direct values",
+      "source": "{:base: title=\"Inherited\" .base}\n\nText.\n{:title=\"Direct\" base}",
+      "targets": [
+        {
+          "selector": "p",
+          "attributes": {
+            "title": "Direct",
+            "class": "base"
+          }
+        }
+      ]
+    },
+    {
+      "name": "definition class assignment",
+      "source": "{:a: .a}\n{:a: class=\"b\" .c}\n\nText.\n{:a}",
+      "targets": [
+        {
+          "selector": "p",
+          "attributes": {
+            "class": "b c"
+          }
+        }
+      ]
+    },
+    {
+      "name": "multiple block IALs",
+      "source": "{:.before}\n## Heading\n{:title=\"After\"}\n{:.after}\nParagraph.",
+      "targets": [
+        {
+          "selector": "h2",
+          "attributes": {
+            "class": "before after",
+            "title": "After",
+            "id": "heading"
+          }
+        },
+        {
+          "selector": "p",
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "name": "inline emphasis and strong",
+      "source": "Some *emphasis*{:style} and **strong**{:style}.\n\n{:style: .styled title=\"Example\"}",
+      "targets": [
+        {
+          "selector": "em",
+          "attributes": {
+            "class": "styled",
+            "title": "Example"
+          }
+        },
+        {
+          "selector": "strong",
+          "attributes": {
+            "class": "styled",
+            "title": "Example"
+          }
+        }
+      ]
+    },
+    {
+      "name": "consecutive inline IALs",
+      "source": "Text `code`{:#code-id}{:.code}{:title=\"Code\"}.",
+      "targets": [
+        {
+          "selector": "code",
+          "attributes": {
+            "id": "code-id",
+            "class": "code",
+            "title": "Code"
+          }
+        }
+      ]
+    },
+    {
+      "name": "inline class reset",
+      "source": "Some **text**{:.first}{:class=\"last\" .extra}.",
+      "targets": [
+        {
+          "selector": "strong",
+          "attributes": {
+            "class": "first last extra"
+          }
+        }
+      ]
+    },
+    {
+      "name": "list item IALs",
+      "source": "* {:style} Item\n* Normal\n\n{:style: .item title=\"Item\"}",
+      "targets": [
+        {
+          "selector": "li:first-child",
+          "attributes": {
+            "class": "item",
+            "title": "Item"
+          }
+        },
+        {
+          "selector": "li:last-child",
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "name": "list block IAL",
+      "source": "* Item\n{:style}\n\n{:style: .items}",
+      "targets": [
+        {
+          "selector": "ul",
+          "attributes": {
+            "class": "items"
+          }
+        }
+      ]
+    },
+    {
+      "name": "blockquote IAL",
+      "source": "> Quote\n{:style}\n\n{:style: .quote title=\"Quote\"}",
+      "targets": [
+        {
+          "selector": "blockquote",
+          "attributes": {
+            "class": "quote",
+            "title": "Quote"
+          }
+        }
+      ]
+    },
+    {
+      "name": "indented quote paragraph IAL",
+      "source": "> Paragraph.\n> {:style}\n\n{:style: .inner}",
+      "targets": [
+        {
+          "selector": "blockquote p",
+          "attributes": {
+            "class": "inner"
+          }
+        }
+      ]
+    },
+    {
+      "name": "inline links and images",
+      "source": "[Link](https://example.test){:style} and ![Image](image.png){:style}.\n\n{:style: .asset title=\"Asset\"}",
+      "targets": [
+        {
+          "selector": "a",
+          "attributes": {
+            "class": "asset",
+            "title": "Asset"
+          }
+        },
+        {
+          "selector": "img",
+          "attributes": {
+            "class": "asset",
+            "title": "Asset"
+          }
+        }
+      ]
+    },
+    {
+      "name": "quoted escaping",
+      "source": "{:style: title=\"A \\\"quote\\\" and \\}\" lang='en'}\n\nText.\n{:style}",
+      "targets": [
+        {
+          "selector": "p",
+          "attributes": {
+            "title": "A \"quote\" and }",
+            "lang": "en"
+          }
+        }
+      ]
+    },
+    {
+      "name": "missing references",
+      "source": "Text.\n{:missing .local}",
+      "targets": [
+        {
+          "selector": "p",
+          "attributes": {
+            "class": "local"
+          }
+        }
+      ]
+    },
+    {
+      "name": "paragraph identifiers",
+      "source": "Text.\n{:#paragraph-id .paragraph}",
+      "targets": [
+        {
+          "selector": "p",
+          "attributes": {
+            "id": "paragraph-id",
+            "class": "paragraph"
+          }
+        }
+      ]
+    },
+    {
+      "name": "nested references",
+      "source": "Text.\n{:critical}\n\n{:critical: warning .critical}\n{:warning: base .warning}\n{:base: .bordered .rounded}",
+      "targets": [
+        {
+          "selector": "p",
+          "attributes": {
+            "class": "bordered rounded warning critical"
+          }
+        }
+      ]
+    },
+    {
+      "name": "native code protection",
+      "source": "`{:style}` and **safe**{:style}.\n\n{:style: .styled}",
+      "targets": [
+        {
+          "selector": "code",
+          "attributes": {}
+        },
+        {
+          "selector": "strong",
+          "attributes": {
+            "class": "styled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "empty span separator",
+      "source": "This *is italic*{::}*marked*{:.special} text.",
+      "targets": [
+        {
+          "selector": "em:first-child",
+          "attributes": {}
+        },
+        {
+          "selector": "em:last-child",
+          "attributes": {
+            "class": "special"
+          }
+        }
+      ]
+    },
+    {
+      "name": "isolated block IAL",
+      "source": "Text.\n\n{:.orphan}\n\nOther.",
+      "targets": [
+        {
+          "selector": "p:first-of-type",
+          "attributes": {}
+        },
+        {
+          "selector": "p:last-of-type",
+          "attributes": {
+            "class": "orphan"
+          }
+        }
+      ],
+      "difference": "documented-adjacency"
+    },
+    {
+      "name": "reference override order",
+      "source": "{:a: .a title=\"A\"}\n{:b: .b title=\"B\"}\n\nText.\n{:a b}",
+      "targets": [
+        {
+          "selector": "p",
+          "attributes": {
+            "class": "a b",
+            "title": "B"
+          }
+        }
+      ]
+    },
+    {
+      "name": "consecutive inline IAL precedence",
+      "source": "{:base: title=\"Inherited\" .base}\n\n**inline**{:title=\"Direct\"}{:base}",
+      "targets": [
+        {
+          "selector": "strong",
+          "attributes": {
+            "title": "Inherited",
+            "class": "base"
+          }
+        }
+      ]
+    },
+    {
+      "name": "consecutive block IAL class assignment",
+      "source": "Block.\n{:.a}\n{:class=\"b\" .c}",
+      "targets": [
+        {
+          "selector": "p",
+          "attributes": {
+            "class": "b c"
+          }
+        }
+      ]
+    },
+    {
+      "name": "consecutive block IAL direct precedence",
+      "source": "{:base: title=\"Inherited\" .base}\n\nBlock.\n{:title=\"Direct\"}\n{:base}",
+      "targets": [
+        {
+          "selector": "p",
+          "attributes": {
+            "title": "Direct",
+            "class": "base"
+          }
+        }
+      ]
+    }
+  ],
+  "differences": {
+    "heading IDs": "Native Obsidian heading identities are preserved instead of kramdown-generated heading IDs.",
+    "native links and images": "Native classes and local-image embed wrappers are preserved.",
+    "isolated block IAL": "Follow documented direct adjacency; kramdown 2.5.2 attaches across blank lines contrary to its manual.",
+    "classes": "Duplicate class tokens are coalesced without changing CSS semantics."
+  }
+}

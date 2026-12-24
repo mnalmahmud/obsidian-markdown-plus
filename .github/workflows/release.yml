@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  validate-tag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Match the tag to the package version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$RELEASE_TAG" = "$(jq -r .version manifest.json)"
+  verify:
+    needs: validate-tag
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - uses: actions/download-artifact@v8
+        with:
+          name: minimum-native-report
+          path: minimum-test
+      - name: Verify tag and packaged checksums
+        working-directory: release
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          test "$RELEASE_TAG" = "$(jq -r .version manifest.json)"
+          sha256sum --check SHA256SUMS
+          BUNDLE_SHA="$(sha256sum main.js | cut -d' ' -f1)"
+          jq --exit-status --arg sha "$BUNDLE_SHA" \
+            '.passed and .bundleSha256 == $sha' ../minimum-test/report.json
+      - name: Attest the tested release files
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            release/main.js
+            release/manifest.json
+            release/styles.css
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" release/main.js release/manifest.json release/styles.css \
+            --verify-tag --title "$RELEASE_TAG" --generate-notes

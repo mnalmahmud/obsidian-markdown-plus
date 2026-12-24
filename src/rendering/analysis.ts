@@ -1,0 +1,156 @@
+import {
+  StateEffect,
+  StateField,
+  type EditorState,
+  type Extension,
+  type Text,
+} from '@codemirror/state';
+import { ViewPlugin, type EditorView } from '@codemirror/view';
+import { editorLivePreviewField } from 'obsidian';
+import type { DocumentModel } from '../core/types';
+
+export const refreshExtendedMarkdown = StateEffect.define<null>();
+interface Host {
+  analyze(source: string): DocumentModel;
+  analyzeAsync?(source: string): Promise<DocumentModel>;
+  retainAnalysis?(document: DocumentModel): () => void;
+  reportAnalysisError?(error: unknown): void;
+}
+interface Analysis {
+  source: Text;
+  revision: number;
+  document?: DocumentModel;
+  composing: boolean;
+}
+const instances = new WeakMap<Host, ReturnType<typeof createAnalysis>>();
+
+/** One source snapshot, composition state and pending analysis per editor. */
+export function editorAnalysis(host: Host) {
+  let instance = instances.get(host);
+  if (!instance) {
+    instance = createAnalysis(host);
+    instances.set(host, instance);
+  }
+  return instance;
+}
+function createAnalysis(host: Host) {
+  const ready = StateEffect.define<{ source: Text; revision: number; document: DocumentModel }>();
+  const composition = StateEffect.define<boolean>();
+  const field = StateField.define<Analysis>({
+    create(state) {
+      return {
+        source: state.doc,
+        revision: 0,
+        composing: false,
+        document: host.analyzeAsync ? undefined : host.analyze(state.doc.toString()),
+      };
+    },
+    update(previous, tr) {
+      const changed =
+        tr.docChanged || tr.effects.some((effect) => effect.is(refreshExtendedMarkdown));
+      let value = changed
+        ? {
+            ...previous,
+            source: tr.newDoc,
+            revision: previous.revision + 1,
+            document: host.analyzeAsync ? undefined : host.analyze(tr.newDoc.toString()),
+          }
+        : previous;
+      if (
+        !changed &&
+        tr.startState.field(editorLivePreviewField, false) !==
+          tr.state.field(editorLivePreviewField, false)
+      )
+        value = { ...value };
+      for (const effect of tr.effects) {
+        if (effect.is(composition)) value = { ...value, composing: effect.value };
+        if (
+          effect.is(ready) &&
+          effect.value.source === value.source &&
+          effect.value.revision === value.revision
+        )
+          value = { ...value, document: effect.value.document };
+      }
+      return value;
+    },
+  });
+  const tracker = ViewPlugin.fromClass(
+    class {
+      private active = true;
+      private queued = false;
+      private pending = false;
+      private attempted = -1;
+      private held?: DocumentModel;
+      private release?: () => void;
+      constructor(readonly view: EditorView) {
+        this.schedule();
+      }
+      update() {
+        this.schedule();
+      }
+      schedule() {
+        if (this.queued) return;
+        this.queued = true;
+        queueMicrotask(() => {
+          this.queued = false;
+          if (!this.active) return;
+          const value = this.view.state.field(field);
+          if (value.document !== this.held) {
+            this.release?.();
+            this.held = value.document;
+            this.release = value.document && host.retainAnalysis?.(value.document);
+          }
+          if (value.composing !== this.view.composing) {
+            this.view.dispatch({ effects: composition.of(this.view.composing) });
+            return;
+          }
+          if (
+            !host.analyzeAsync ||
+            value.document ||
+            value.composing ||
+            this.pending ||
+            this.attempted === value.revision ||
+            !this.view.state.field(editorLivePreviewField, false)
+          )
+            return;
+          this.pending = true;
+          this.attempted = value.revision;
+          void host
+            .analyzeAsync(value.source.toString())
+            .then((document) => {
+              if (this.active && this.view.state.field(field, false))
+                this.view.dispatch({ effects: ready.of({ ...value, document }) });
+            })
+            .catch((error) => {
+              if (error?.name !== 'AbortError') host.reportAnalysisError?.(error);
+            })
+            .finally(() => {
+              this.pending = false;
+              if (this.active) this.schedule();
+            });
+        });
+      }
+      destroy() {
+        this.active = false;
+        this.release?.();
+      }
+    },
+    {
+      eventHandlers: {
+        compositionstart() {
+          this.view.dispatch({ effects: composition.of(true) });
+        },
+        compositionend() {
+          this.schedule();
+        },
+      },
+    },
+  );
+  return {
+    field,
+    current(state: EditorState) {
+      return state.field(field, false)?.document;
+    },
+    extension: [field, tracker] as Extension,
+  };
+}

@@ -1,0 +1,14 @@
+node_modules/
+.pnpm-store/
+.pnpm-cache/
+src/generated/
+main.js
+/build/
+.test-build/
+coverage/
+*.tsbuildinfo
+output/
+
+# Documentation site output.
+/docs/dist/
+/docs/.astro/

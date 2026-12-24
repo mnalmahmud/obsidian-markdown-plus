@@ -1,0 +1,1831 @@
+import assert from 'node:assert/strict';
+
+export const viewCases = [
+  ['Reading View numbering and footnote navigation', readingNumbering, checkNumbering],
+  [
+    'Live Preview source reveal, renumbering, undo and footnote previews',
+    async (client) => {
+      const result = await client.run(liveNumbering);
+      checkLiveNumbering(result);
+      await checkNativeFootnoteHover(client);
+      return result;
+    },
+  ],
+  ['BOM, CRLF and literal brackets in footnote definitions', boundaries, checkBoundaries],
+  ['Section and block embeds across panes', embeds, checkEmbeds],
+  ['Extended Markdown alongside native links and embeds', syntax, checkSyntax],
+  ['Live Preview cross-references follow native destinations', liveReferences],
+  ['Live Preview reusable attribute edits', attributes, checkAttributes],
+  ['Smart list commands keep fancy-list items intact', fancyListEditing],
+  ['Live Preview table row actions stay within a body', sectionedTableEditing],
+  ['Captions retain native table, image and code controls', nativeCaptions],
+  ['Footnote clipboard and rename preserve definitions and resolve collisions', copyFootnotes],
+  ['Nested Properties editing preserves YAML', properties, checkProperties],
+  ['Chicago citations share Obsidian’s footnote sequence', citations, checkCitations],
+  ['Native suggestions insert citation and footnote IDs', completeCitation],
+  ['Native Outline displays the note’s section numbers', outlineNumbers],
+  ['Note Composer carries required footnotes on supported hosts', extractFootnotes],
+].map(([name, probe, verify]) => ({
+  name,
+  run: verify
+    ? async (client) => {
+        const value = await client.run(probe);
+        verify(value);
+        return value;
+      }
+    : probe,
+}));
+
+async function extractFootnotes(client) {
+  const carried = await extractFootnoteSelection(client, false);
+  if (carried) await extractFootnoteSelection(client, true);
+  return { carried };
+}
+
+async function extractFootnoteSelection(client, existing) {
+  const state = await client.run(async (existing) => {
+    const { open, wait } = nativeTest;
+    const parent = '[^named]: Parent [^child].';
+    const child = '[^child]: Child.';
+    const prose = 'Extract [^named] and [^named]. Literal `[^named]`.';
+    const retained = 'Keep [^named].';
+    const selected = existing ? [prose, parent].join('\n\n') : prose;
+    const rest = [retained, ...(existing ? [] : [parent]), child, '[^unused]: Unused.'].join(
+      '\n\n',
+    );
+    const source = selected + '\n\n' + rest;
+    const destination =
+      'Existing [^named] and [^child].\n\n[^named]: Its parent.\n\n[^child]: Its child.';
+    if (existing) await app.vault.create('composer-extracted.md', destination);
+    const file = await app.vault.create('composer-source.md', source);
+    const view = await open(file.path, 'live');
+    view.editor.setSelection({ line: 0, ch: 0 }, view.editor.offsetToPos(selected.length));
+    view.editor.focus();
+    if (!app.commands.executeCommandById('note-composer:split-file'))
+      throw Error('Native Note Composer command was unavailable');
+    const input = await wait('the native Note Composer picker', () =>
+      document.querySelector('.prompt input'),
+    );
+    input.focus();
+    const composer = app.internalPlugins.getEnabledPluginById('note-composer');
+    return {
+      selected,
+      definitions: [parent, child].join('\n\n'),
+      file: file.path,
+      expectedSource: '[[composer-extracted]]\n\n' + rest + (existing ? '\n\n' + parent : ''),
+      expectedDestination: [
+        destination,
+        prose.replaceAll('[^named]', '[^named-2]').replace('`[^named-2]`', '`[^named]`'),
+        '[^named-2]: Parent [^child-2].',
+        '[^child-2]: Child.',
+      ].join('\n\n'),
+      supported: typeof composer.extractSection === 'function',
+    };
+  }, existing);
+  const name = 'composer-extracted';
+  try {
+    await client.send('Input.insertText', { text: name });
+    if (existing)
+      await client.run(async (name) => {
+        await nativeTest.wait('the existing destination suggestion', () =>
+          [...document.querySelectorAll('.prompt .suggestion-item')].some((item) =>
+            item.textContent.includes(name),
+          ),
+        );
+      }, name);
+    await client.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key: 'Enter',
+      code: 'Enter',
+      modifiers: existing ? 0 : 2,
+      windowsVirtualKeyCode: 13,
+    });
+    await client.send('Input.dispatchKeyEvent', {
+      type: 'keyUp',
+      key: 'Enter',
+      code: 'Enter',
+      modifiers: existing ? 0 : 2,
+      windowsVirtualKeyCode: 13,
+    });
+    const result = await client.run(
+      async (path, destination) => {
+        const { wait } = nativeTest;
+        const file = app.vault.getAbstractFileByPath(path);
+        const extracted = await wait('the extracted note', () =>
+          app.vault.getAbstractFileByPath(destination + '.md'),
+        );
+        const source = await wait('Note Composer to insert its native replacement', async () => {
+          const markdown = await app.vault.cachedRead(file);
+          const notice = [...document.querySelectorAll('.notice')].find((el) =>
+            /footnote|during extraction|try extracting/i.test(el.textContent),
+          );
+          if (notice) throw Error(notice.textContent);
+          return markdown.startsWith('[[' + destination) && markdown;
+        });
+        return [source, (await app.vault.cachedRead(extracted)).trim()];
+      },
+      state.file,
+      name,
+    );
+    assert.equal(result[0], state.expectedSource);
+    assert.equal(
+      result[1],
+      existing
+        ? state.expectedDestination
+        : state.supported
+          ? state.selected + '\n\n' + state.definitions
+          : state.selected,
+    );
+    return state.supported;
+  } finally {
+    await client.run(
+      async (path, destination) => {
+        await nativeTest.open('syntax.md', 'live');
+        for (const name of [path, destination + '.md']) {
+          const file = app.vault.getAbstractFileByPath(name);
+          if (file) await app.vault.delete(file);
+        }
+      },
+      state.file,
+      name,
+    );
+  }
+}
+
+async function outlineNumbers(client) {
+  const result = await client.run(async () => {
+    const { open, reading, all, wait } = nativeTest;
+    let view = await open('syntax.md');
+    const file = view.file;
+    const source = await app.vault.cachedRead(file);
+    const pane = app.workspace.getRightLeaf(true);
+    const attribute = 'data-extended-markdown-outline-number';
+    const rows = () => [
+      ...pane.view.containerEl.querySelectorAll('.tree-item-self .tree-item-inner'),
+    ];
+    const prefixes = () => rows().map((row) => row.getAttribute(attribute));
+    try {
+      await pane.setViewState({ type: 'outline', state: { file: file.path } });
+      await app.workspace.revealLeaf(pane);
+      app.workspace.setActiveLeaf(view.leaf);
+      await wait('the numbered native Outline heading', () => prefixes().includes('1'));
+      const draft = source
+        .replace('numberSections: true', 'numberSections: true\nsectionsDepth: -1\nlang: bn')
+        .replace('{#sec:details}', '{#sec:details .unnumbered}');
+      await app.vault.modify(file, draft);
+      const expected = ['১', null, '১.১', '১.২'];
+      await wait(
+        'localized Outline numbers with distinct duplicate headings',
+        () => prefixes().join('|') === expected.join('|'),
+      );
+      const labels = rows().map((row) => row.textContent);
+      const computed = getComputedStyle(rows()[0], '::before').content;
+      await open('properties.md', 'reading', view.leaf);
+      await wait(
+        'the unnumbered note in Outline',
+        () =>
+          pane.view.file?.path === 'properties.md' && prefixes().every((value) => value === null),
+      );
+      view = await open('syntax.md', 'reading', view.leaf);
+      const rendered = await wait('matching numbered Reading View headings', () => {
+        const values = all(reading(view), '.extended-markdown-heading-number').map((el) =>
+          el.textContent.trim(),
+        );
+        return values.join('|') === expected.filter(Boolean).join('|') && values;
+      });
+      const lastHeading = await wait('the reopened Outline’s last heading', () =>
+        rows().find((row) => row.getAttribute(attribute) === expected.at(-1)),
+      );
+      const destination = app.metadataCache.getFileCache(file).headings.at(-1).position.start.line;
+      const requests = [];
+      const original = view.setEphemeralState;
+      const hadOwn = Object.hasOwn(view, 'setEphemeralState');
+      view.setEphemeralState = function (state) {
+        requests.push(state.line);
+        return original.call(this, state);
+      };
+      try {
+        lastHeading.click();
+      } finally {
+        if (hadOwn) view.setEphemeralState = original;
+        else delete view.setEphemeralState;
+      }
+      await app.vault.modify(file, draft.replace('numberSections: true', 'numberSections: false'));
+      await wait(
+        'the unnumbered Outline to clear its prefixes',
+        () => rows().length === 4 && prefixes().every((value) => value === null),
+      );
+      return {
+        labels,
+        glyphs: computed.includes('১'),
+        rendered,
+        navigates: requests.includes(destination),
+      };
+    } finally {
+      pane.detach();
+      await app.vault.modify(file, source);
+    }
+  });
+  assert.deepEqual(result, {
+    labels: ['Overview', 'Details', 'Repeated title', 'Repeated title'],
+    glyphs: true,
+    rendered: ['১', '১.১', '১.২'],
+    navigates: true,
+  });
+}
+
+async function fancyListEditing(client) {
+  const result = await client.run(async () => {
+    const { open, wait } = nativeTest;
+    const view = await open('syntax.md', 'live');
+    const editor = view.editor;
+    const original = editor.getValue();
+    const plugin = app.plugins.plugins[window.__EXTENDED_MARKDOWN_TEST_ID__];
+    const cases = [
+      ['a.', 'b.', 'c.', ''],
+      ['i.', 'ii.', 'iii.', '> '],
+      ['(1)', '(2)', '(3)', ''],
+      ['#.', '#.', '#.', ''],
+    ];
+    try {
+      for (const [first, second, third, quote] of cases) {
+        const source =
+          quote + first + ' Parent\n' + quote + second + ' Child\n' + quote + third + ' Tail';
+        editor.setValue(source);
+        editor.setCursor({ line: 1, ch: editor.getLine(1).length });
+        editor.exec('indentMore');
+        const indent = editor.getValue();
+        const lists = plugin.analyze(indent).lists;
+        if (
+          editor.getLine(1).slice(quote.length).trimStart() !== first + ' Child' ||
+          editor.getLine(2) !== quote + second + ' Tail' ||
+          lists[1]?.items[0]?.ordinal !== 1
+        )
+          throw Error('Unexpected fancy list indent: ' + JSON.stringify(indent));
+        editor.undo();
+        if (editor.getValue() !== source) throw Error('Indent and renumber must undo together');
+        editor.redo();
+        if (editor.getValue() !== indent) throw Error('Indent and renumber must redo together');
+        editor.exec('indentLess');
+        if (editor.getValue() !== source)
+          throw Error('Unexpected fancy list outdent: ' + JSON.stringify(editor.getValue()));
+      }
+      const body = '> a. Parent\n> b. Child\n>    Continuation.\n>\n>    - Leaf\n> c. Tail';
+      const smart = app.vault.getConfig('smartIndentList');
+      const tabs = app.vault.getConfig('useTab');
+      try {
+        app.vault.setConfig('smartIndentList', true);
+        for (const useTab of [true, false]) {
+          app.vault.setConfig('useTab', useTab);
+          editor.setValue(body);
+          editor.setCursor({ line: 1, ch: editor.getLine(1).length });
+          editor.exec('indentMore');
+          const prefix = /^> ([\t ]+)/.exec(editor.getLine(1))?.[1];
+          if (
+            !prefix ||
+            prefix.includes('\t') !== useTab ||
+            editor.getLine(2) !== '> ' + prefix + '   Continuation.' ||
+            editor.getLine(4) !== '> ' + prefix + '   - Leaf' ||
+            editor.getLine(5) !== '> b. Tail'
+          )
+            throw Error(
+              'Smart lists did not move the whole fancy item: ' + JSON.stringify(editor.getValue()),
+            );
+          editor.exec('indentLess');
+          if (editor.getValue() !== body)
+            throw Error(
+              'Outdent did not return the entire fancy item: ' + JSON.stringify(editor.getValue()),
+            );
+        }
+        editor.setSelection({ line: 1, ch: 5 }, { line: 1, ch: 10 });
+        editor.exec('indentMore');
+        if (editor.getLine(2) !== '>    Continuation.' || editor.getLine(4) !== '>    - Leaf')
+          throw Error('A text selection moved unselected content');
+        const list = 'a. First\n   - Child A\nb. Second\n   - Child B\nc. Third';
+        const swapped = 'a. Second\n   - Child B\nb. First\n   - Child A\nc. Third';
+        for (const [line, command] of [
+          [0, 'swapLineDown'],
+          [2, 'swapLineUp'],
+        ]) {
+          editor.setValue(list);
+          editor.setCursor({ line, ch: 5 });
+          editor.exec(command);
+          if (editor.getValue() !== swapped)
+            throw Error('Moving a fancy item split its children: ' + editor.getValue());
+          editor.undo();
+          if (editor.getValue() !== list)
+            throw Error('The move and marker changes must undo together');
+        }
+        editor.setValue(list);
+        editor.setCursor({ line: 0, ch: editor.getLine(0).length });
+        editor.exec('toggleFold');
+        await wait('the folded list item', () =>
+          editor.cm.contentDOM.querySelector('.cm-foldPlaceholder'),
+        );
+        editor.cm.contentDOM.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+        if (editor.getValue() !== 'a. First\n   - Child A\nb. \nc. Second\n   - Child B\nd. Third')
+          throw Error('Enter moved the contents of a folded item: ' + editor.getValue());
+        app.vault.setConfig('smartIndentList', false);
+        editor.setValue(body);
+        editor.setCursor({ line: 1, ch: editor.getLine(1).length });
+        editor.exec('indentMore');
+        if (editor.getLine(2) !== '>    Continuation.' || editor.getLine(4) !== '>    - Leaf')
+          throw Error('Disabling Smart lists moved unselected content');
+      } finally {
+        app.vault.setConfig('smartIndentList', smart);
+        app.vault.setConfig('useTab', tabs);
+      }
+      editor.setValue('a. Parent\nb. Later');
+      editor.setCursor({ line: 0, ch: editor.getLine(0).length });
+      editor.cm.contentDOM.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      await wait(
+        'Enter to update following fancy list markers',
+        () => editor.getValue() === 'a. Parent\nb. \nc. Later',
+      );
+      return true;
+    } finally {
+      editor.setValue(original);
+      await view.save();
+    }
+  });
+  assert.equal(result, true);
+}
+
+async function copyFootnotes(client) {
+  const result = await client.run(async () => {
+    const { open, wait } = nativeTest;
+    const prose =
+      '> [!note]\n> Copy [^named] again [^named]. Also ^[inline].\n\n| Column |\n| --- |\n| Cell[^named] |';
+    const definition = '[^named]: First paragraph references [^needed].\n\n    Second paragraph.';
+    const dependency = '[^needed]: This definition is required.';
+    const quoted = definition
+      .split('\n')
+      .map((line) => (line ? '> ' + line : '>'))
+      .join('\n');
+    const source = [prose, '[^unused]: Skip this.', quoted, dependency].join('\n\n');
+    const prefix = 'Destination\n\n';
+    const destinationText =
+      prefix + '\n\nExisting [^named] and [^needed].\n\n[^named]: Earlier.\n\n[^needed]: Another.';
+    const file = await app.vault.create('clipboard-check.md', source);
+    const destination = await app.vault.create('paste-check.md', destinationText);
+    const view = await open(file.path, 'live');
+    const clipboard = navigator.clipboard;
+    const { writeText, readText } = clipboard;
+    try {
+      const editor = view.editor;
+      editor.setSelection({ line: 0, ch: 0 }, editor.offsetToPos(prose.length));
+      editor.focus();
+      let copied;
+      clipboard.writeText = async (text) => {
+        copied = text;
+      };
+      const id = window.__EXTENDED_MARKDOWN_TEST_ID__;
+      app.commands.executeCommandById(id + ':copy-with-footnotes');
+      if (copied !== [prose, definition, dependency].join('\n\n'))
+        throw Error('Unexpected copied Markdown: ' + JSON.stringify(copied));
+      if (editor.getValue() !== source) throw Error('Copy changed the source note');
+      const other = (await open(destination.path, 'live', view.leaf)).editor;
+      clipboard.readText = async () => copied;
+      other.setCursor(other.offsetToPos(prefix.length));
+      other.focus();
+      if (!app.commands.executeCommandById(id + ':paste-with-footnotes'))
+        throw Error('Paste with footnotes was unavailable in the destination editor');
+      const pasted = prose.replaceAll('[^named]', '[^named-2]');
+      const expected =
+        prefix +
+        pasted +
+        destinationText.slice(prefix.length) +
+        '\n\n' +
+        definition.replace('[^named]', '[^named-2]').replace('[^needed]', '[^needed-2]') +
+        '\n\n' +
+        dependency.replace('[^needed]', '[^needed-2]');
+      await wait(
+        'the footnote paste result',
+        () => other.getValue() !== destinationText || document.querySelector('.notice'),
+      );
+      // Obsidian may pad newly pasted table cells when the caret lands in the table.
+      const unpad = (text) =>
+        text.replace(/^\|[ \t]*([^|\n]+?)[ \t]*\|$/gm, '| $1 |').replace(/^\| -+ \|$/gm, '| --- |');
+      if (unpad(other.getValue()) !== unpad(expected))
+        throw Error(
+          'Unexpected pasted Markdown: ' +
+            JSON.stringify(other.getValue()) +
+            ' ' +
+            (document.querySelector('.notice')?.textContent ?? ''),
+        );
+      if (other.getCursor().line !== (prefix + pasted).split('\n').length - 1)
+        throw Error('Pasting moved the caret away from the inserted text');
+      other.undo();
+      if (other.getValue() !== destinationText) throw Error('Footnote paste must undo as one edit');
+      const original = (await open(file.path, 'live', view.leaf)).editor;
+      original.setCursor(original.offsetToPos(source.indexOf('[^named]') + 3));
+      original.focus();
+      if (!app.commands.executeCommandById(id + ':rename-footnote'))
+        throw Error('Rename footnote was unavailable in the callout');
+      const input = await wait('the native footnote rename dialog', () =>
+        document.querySelector('.modal input[aria-label="Footnote ID"]'),
+      );
+      if (input.value !== 'named') throw Error('The rename dialog did not select the current ID');
+      const submit = () =>
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Enter',
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      input.value = 'needed';
+      submit();
+      if (
+        original.getValue() !== source ||
+        !document.querySelector('.modal [role="alert"]')?.textContent.includes('already in use')
+      )
+        throw Error('A rename collision modified the source or did not show an error');
+      input.value = 'new-name';
+      submit();
+      await wait(
+        'a renamed definition and all references',
+        () => original.getValue() === source.replaceAll('[^named]', '[^new-name]'),
+      );
+      original.undo();
+      if (original.getValue() !== source) throw Error('Footnote rename must undo as one edit');
+      return true;
+    } finally {
+      clipboard.writeText = writeText;
+      clipboard.readText = readText;
+      await open('syntax.md', 'live', view.leaf);
+      await app.vault.delete(file);
+      await app.vault.delete(destination);
+    }
+  });
+  assert.equal(result, true);
+}
+
+async function sectionedTableEditing(client) {
+  const result = await client.run(async () => {
+    const { open, wait } = nativeTest;
+    const view = await open('syntax.md', 'live');
+    const editor = view.editor;
+    const original = editor.getValue();
+    const source = [
+      'Start',
+      '',
+      '| Name | Score |',
+      '| --- | --- |',
+      '| Zed | 2 |',
+      '| Anne | 1 |',
+      '{.tbody}',
+      '| C | 4 |',
+      '| B | 3 |',
+      '{.tfoot}',
+      '| Total | 10 |',
+    ].join('\n');
+    try {
+      editor.setValue(source);
+      editor.setCursor({ line: 0, ch: 0 });
+      const action = async (title, row = 0) => {
+        const cell = await wait(
+          'the sectioned pipe table cell',
+          () =>
+            view.containerEl.querySelector('table[data-extended-markdown-table-line]')?.tBodies[1]
+              ?.rows[row]?.cells[0],
+        );
+        cell.dispatchEvent(
+          new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 }),
+        );
+        const item = await wait(title, () =>
+          [...document.querySelectorAll('.menu-item')].find(
+            (el) => el.textContent.trim() === title,
+          ),
+        );
+        item.click();
+      };
+      await action('Sort ascending');
+      const sorted = source.replace('| C | 4 |\n| B | 3 |', '| B | 3 |\n| C | 4 |');
+      if (editor.getValue() !== sorted) throw Error('Sorting changed more than one table body');
+      await action('Move row down');
+      if (editor.getValue() !== source) throw Error('Moving a row changed its table section');
+      await action('Insert row below');
+      if (editor.getValue() !== source.replace('| C | 4 |', '| C | 4 |\n|   |   |'))
+        throw Error('The blank row was inserted outside the selected section');
+      await action('Delete row', 1);
+      if (editor.getValue() !== source)
+        throw Error('Deleting the inserted row did not restore the table');
+      editor.undo();
+      if (!editor.getValue().includes('|   |   |'))
+        throw Error('Table row deletion must be undoable');
+      editor.setValue(source);
+      editor.setCursor({ line: 0, ch: 0 });
+      await action('Center column');
+      const centered = source.replace('| --- | --- |', '| :---: | --- |');
+      if (editor.getValue() !== centered)
+        throw Error('Column alignment did not update the divider');
+      await action('Move column right');
+      const moved = centered
+        .split('\n')
+        .map((line) => {
+          const cells = /^\|([^|]+)\|([^|]+)\|$/.exec(line);
+          return cells ? '|' + cells[2] + '|' + cells[1] + '|' : line;
+        })
+        .join('\n');
+      if (editor.getValue() !== moved)
+        throw Error('Column move changed the section boundaries or cells');
+      await action('Insert column left');
+      if (
+        editor.getValue() !==
+        moved.replace(/^\|/gm, '|   |').replace('|   | --- |', '| --- | --- |')
+      )
+        throw Error('Column insert did not update every row and divider');
+      await action('Delete column');
+      if (editor.getValue() !== moved)
+        throw Error('Deleting the new column did not restore the table');
+      const uneven =
+        source
+          .replace('{.tbody}', '{.tbody .extra-group lang=bn}')
+          .replace('| C | 4 |', '| [[numbering\\|Alias]] |')
+          .replace('{.tfoot}', '{.tfoot .totals}') + '\n\nTable: **Results**';
+      editor.setValue(uneven);
+      editor.setCursor({ line: 0, ch: 0 });
+      const table = () =>
+        view.containerEl.querySelector('table[data-extended-markdown-table-line]');
+      const rendered = () =>
+        table()?.caption?.textContent.trim() === 'Results' &&
+        table().tBodies[1]?.matches('.extra-group[lang="bn"]') &&
+        table().tFoot?.matches('.totals');
+      await wait('the uneven table with its caption and section attributes', rendered);
+      await action('Move column right');
+      const unevenMoved =
+        moved
+          .replace(':---:', '---')
+          .replace('{.tbody}', '{.tbody .extra-group lang=bn}')
+          .replace('| 4 | C |', '|   | [[numbering\\|Alias]] |')
+          .replace('{.tfoot}', '{.tfoot .totals}') + '\n\nTable: **Results**';
+      if (editor.getValue() !== unevenMoved)
+        throw Error(
+          'Moving an uneven column changed source outside its cells: ' + editor.getValue(),
+        );
+      await wait(
+        'the moved link and preserved section attributes',
+        () =>
+          rendered() &&
+          table().tBodies[1].rows[0]?.cells[1]?.querySelector('a')?.textContent === 'Alias',
+      );
+      editor.undo();
+      if (editor.getValue() !== uneven) throw Error('The uneven column move must undo exactly');
+      await action('Edit cell');
+      if (editor.getSelection() !== '[[numbering\\|Alias]]')
+        throw Error('Edit cell selected a different cell or included its padding');
+      editor.replaceSelection('Changed');
+      if (editor.getValue() !== uneven.replace('[[numbering\\|Alias]]', 'Changed'))
+        throw Error('Editing a cell changed its section or neighboring cells');
+      editor.undo();
+      if (editor.getValue() !== uneven) throw Error('Editing a sectioned cell must undo exactly');
+      editor.setCursor({ line: 0, ch: 0 });
+      const second = await wait(
+        'the second body cell after editing',
+        () => table()?.tBodies[1]?.rows[1]?.cells[1],
+      );
+      second.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerType: 'mouse',
+          button: 0,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      if (editor.getSelection() !== '3')
+        throw Error('Clicking a sectioned cell selected the wrong source');
+      return true;
+    } finally {
+      editor.setValue(original);
+      await view.save();
+    }
+  });
+  assert.equal(result, true);
+}
+
+async function nativeCaptions(client) {
+  const result = await client.run(async () => {
+    const { open, wait } = nativeTest;
+    const caption = 'Table: **Inventory** {#tbl:inventory .reviewed lang=bn}';
+    const source = [
+      'Start',
+      '',
+      '| Item | Count |',
+      '| ---- | ----- |',
+      '| A    | 2     |',
+      '',
+      caption,
+      '',
+      '![**Diagram**](sample.svg)',
+      '',
+      '```js {#lst:hello .numberLines caption="Greetings"}',
+      'console.log(1);',
+      '```',
+    ].join('\n');
+    const file = await app.vault.create('native-captions.md', source);
+    const view = await open(file.path, 'live');
+    const editor = view.editor;
+    const root = editor.cm.contentDOM;
+    const selector = '.cm-table-widget table.reviewed[lang="bn"]';
+    const captionText = (text) =>
+      [...root.querySelectorAll('.extended-markdown-editor-caption')].find(
+        (element) => element.textContent.trim() === text,
+      );
+    try {
+      editor.setCursor({ line: 0, ch: 0 });
+      await wait(
+        'the styled native table and its rendered caption',
+        () => root.querySelector(selector) && captionText('Inventory')?.querySelector('strong'),
+      );
+      const image = await wait(
+        'the native image and its rendered caption',
+        () =>
+          captionText('Diagram')?.querySelector('strong') && root.querySelector('.image-embed img'),
+      );
+      if (image.closest('.extended-markdown-block-preview'))
+        throw Error('A figure caption replaced the native image');
+      await wait(
+        'the native highlighted code block and listing caption',
+        () =>
+          captionText('Greetings') &&
+          [...root.querySelectorAll('.HyperMD-codeblock .cm-hmd-codeblock')].some(
+            (token) => token.textContent === 'console',
+          ),
+      );
+      editor.setCursor({ line: 6, ch: 3 });
+      await wait(
+        'the editable caption source and retained table',
+        () =>
+          root.querySelector(selector) &&
+          !captionText('Inventory') &&
+          root.textContent.includes('Table:'),
+      );
+      editor.setCursor({ line: 0, ch: 0 });
+      const add = await wait('Obsidian’s add-table-row control', () =>
+        root.querySelector('.cm-table-widget .table-row-btn'),
+      );
+      const before = editor.getValue();
+      add.click();
+      await wait('a native table row edit', () => editor.getValue() !== before);
+      if (!editor.getValue().includes(caption)) throw Error('The native edit changed the caption');
+      editor.undo();
+      if (editor.getValue() !== before) throw Error('The native table edit did not undo exactly');
+      const referenced =
+        '---\nbibliography: references.bib\ncsl: apa\n---\n\n' +
+        source.replace('| A    | 2     |', '| A[^note] | [@eq:energy] and [@smith2024] |') +
+        '\n\n$$\nE = mc^2\n$$\n{#eq:energy}\n\n[^note]: Definition outside the table.';
+      for (const withCaption of [true, false]) {
+        editor.setValue(withCaption ? referenced : referenced.replace(caption + '\n\n', ''));
+        editor.setCursor({ line: 0, ch: 0 });
+        await wait(
+          'the note-wide footnote ordinal localized for the pipe table',
+          () =>
+            root
+              .querySelector('.cm-table-widget table td a[data-extended-markdown-footnote="note"]')
+              ?.textContent.trim() === (withCaption ? '[১]' : '[1]'),
+        );
+        await wait('a formatted citation and equation reference in the native table', () => {
+          const cell = root.querySelector('.cm-table-widget table td:nth-child(2)');
+          return (
+            cell?.textContent.includes('Smith') &&
+            cell.querySelector('a[data-extended-markdown-reference]')
+          );
+        });
+        const position = editor.offsetToPos(editor.getValue().indexOf('[^note]') + 2);
+        editor.focus();
+        editor.setCursor(position);
+        const content = await wait(
+          'the native table cell editor revealing the original reference',
+          () =>
+            [...root.querySelectorAll('.cm-table-widget .table-cell-wrapper .cm-content')].find(
+              (content) => content.textContent.includes('[^note]'),
+            ),
+        );
+        if (root.querySelectorAll('.cm-table-widget table').length !== 1)
+          throw Error('The native cell editor rendered a copy of the note');
+        if (withCaption) {
+          const cellEditor = editor.cm.constructor.findFromDOM(content);
+          cellEditor.dispatch({ changes: { from: 0, insert: 'Z' }, userEvent: 'input.type' });
+          await wait('the native cell edit reaching the source note', () =>
+            editor.getValue().includes('ZA[^note]'),
+          );
+          editor.undo();
+          if (editor.getValue().includes('ZA[^note]'))
+            throw Error('The native cell edit must undo');
+        }
+        editor.setCursor({ line: 5, ch: 0 });
+        await wait('the localized cell marker after source editing', () =>
+          root.querySelector('.cm-table-widget td a[data-extended-markdown-footnote="note"]'),
+        );
+      }
+      const math = await wait('the equation number beside native MathJax', () => {
+        const math = root.querySelector(
+          '.math-block.cm-embed-block[data-extended-markdown-reference-target="eq:energy"]',
+        );
+        return (
+          math?.querySelector('mjx-container') &&
+          math.querySelector('.extended-markdown-equation-number')?.textContent === '(1)' &&
+          math
+        );
+      });
+      math.querySelector('.edit-block-button').click();
+      await wait('native math source after pressing its edit button', () =>
+        [...root.querySelectorAll('.cm-line')].some((line) =>
+          line.textContent.includes('E = mc^2'),
+        ),
+      );
+      return true;
+    } finally {
+      await open('syntax.md', 'live', view.leaf);
+      await app.vault.delete(file);
+    }
+  });
+  assert.equal(result, true);
+}
+
+async function readingNumbering() {
+  const { open, reading, wait, all, labels, targets, defs, refs, inView } = nativeTest;
+  const view = await open('numbering.md');
+  const root = reading(view);
+  await wait('localized Bengali, Arabic and Roman lists', () =>
+    ['beng', 'arab', 'roman'].every((system) =>
+      root.querySelector(`ol[data-extended-markdown-system="${system}"]`),
+    ),
+  );
+  await wait('the repeated localized reference', () => labels(root).includes('[১-১]'));
+  const links = all(root, refs);
+  const ids = targets(root);
+  const lastRepeat = links[1];
+  const definition = ids.get(lastRepeat.hash.slice(1));
+  const back = all(definition, 'a.footnote-backref').at(-1);
+  const click = (link) =>
+    !link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+  const forwardHandled = click(lastRepeat);
+  await wait('the footnote destination to be revealed', () => inView(root, definition));
+  const backHandled = click(back);
+  await wait('the repeated reference to be revealed', () => inView(root, lastRepeat));
+  const result = {
+    lists: all(root, 'ol[data-extended-markdown-system]').map((ol) => [
+      ol.dataset.extendedMarkdownSystem,
+      ol.start,
+      ol.children.length,
+    ]),
+    rtl: getComputedStyle(root.querySelector('ol[data-extended-markdown-system="arab"] li'))
+      .direction,
+    sharedCounters: ['beng', 'arab'].every((system) => {
+      const list = root.querySelector(`ol[data-extended-markdown-system="${system}"]`);
+      return (
+        list.style.listStyleType.startsWith(`extended-markdown-n-${system}-`) &&
+        [...list.children].every(
+          (item) =>
+            !item.style.listStyleType &&
+            getComputedStyle(item).listStyleType === list.style.listStyleType,
+        )
+      );
+    }),
+    references: labels(root),
+    definitions: all(root, defs).length,
+    forward: forwardHandled && links.every((link) => ids.has(link.hash.slice(1))),
+    backward:
+      backHandled && all(root, '.footnote-backref').every((link) => ids.has(link.hash.slice(1))),
+  };
+  const pane = app.workspace.getLeaf('split', 'vertical');
+  const sourceView = await open('numbering.md', 'live', pane);
+  const editor = sourceView.editor;
+  const source = editor.getValue();
+  const marker = editor.offsetToPos(source.indexOf('5. First item'));
+  const bengaliStart = () => root.querySelector('ol[data-extended-markdown-system="beng"]')?.start;
+  try {
+    editor.replaceRange('8', marker, { ...marker, ch: marker.ch + 1 });
+    await wait(
+      'native Reading View to render the unsaved split-pane edit',
+      () => bengaliStart() === 8,
+    );
+    editor.undo();
+    await wait('native Reading View to render the undo', () => bengaliStart() === 5);
+  } finally {
+    if (editor.getValue() !== source) editor.setValue(source);
+    await sourceView.save();
+    pane.detach();
+  }
+  return result;
+}
+function checkNumbering(result) {
+  assert.deepEqual(result, {
+    lists: [
+      ['beng', 5, 3],
+      ['arab', 5, 2],
+      ['roman', 12, 2],
+    ],
+    rtl: 'rtl',
+    sharedCounters: true,
+    references: ['[১]', '[১-১]', '[٢]', '[٣]'],
+    definitions: 3,
+    forward: true,
+    backward: true,
+  });
+}
+
+async function liveNumbering() {
+  const { open, editor: content, all, wait } = nativeTest;
+  const view = await open('numbering.md', 'live');
+  const editor = view.editor;
+  const source = editor.getValue();
+  const first = editor.offsetToPos(source.indexOf('5. First item'));
+  const markers = () =>
+    all(content(view), '.extended-markdown-editor-list').map((el) => el.textContent);
+  const select = (line, ch) => editor.setCursor({ line, ch });
+  try {
+    select(0, 0);
+    await wait('Bengali list markers', () => markers().includes('৬.'));
+    const initial = markers().slice(0, 3);
+    const repeat = all(content(view), '.extended-markdown-editor-footnote').map(
+      (el) => el.textContent,
+    );
+    select(first.line, 1);
+    await wait('the original Markdown marker', () =>
+      content(view).textContent.includes('5. First item'),
+    );
+    editor.replaceRange('8', first, { ...first, ch: 1 });
+    select(0, 0);
+    await wait('renumbered Bengali list', () => markers().includes('৯.'));
+    const edited = markers().slice(0, 3);
+    editor.undo();
+    await wait('undo restoring the original source', () => editor.getValue() === source);
+    select(0, 0);
+    await wait('undo restoring localized numbering', () => markers().includes('৬.'));
+    editor.redo();
+    await wait('redo restoring the edited source', () =>
+      editor.getLine(first.line).startsWith('8.'),
+    );
+    editor.undo();
+    const definition = editor.offsetToPos(source.indexOf('[^arabic]:'));
+    editor.scrollIntoView({ from: definition, to: definition }, true);
+    const footnote = await wait('the Arabic definition marker in Live Preview', () =>
+      all(content(view), '.extended-markdown-editor-definition').find(
+        (marker) => marker.textContent === '٢',
+      ),
+    );
+    const literal = content(view).textContent.includes('[2] remains literal');
+    const raw = await open('numbering.md', 'source');
+    await wait(
+      'Source mode clearing list decorations',
+      () => !content(raw).querySelector('.extended-markdown-editor-list'),
+    );
+    return {
+      initial,
+      repeat: repeat.slice(0, 2),
+      edited,
+      definition: footnote.textContent,
+      literal,
+      restored: raw.editor.getValue() === source,
+    };
+  } finally {
+    if (editor.getValue() !== source) editor.setValue(source);
+    await view.save();
+  }
+}
+function checkLiveNumbering(result) {
+  assert.deepEqual(result, {
+    initial: ['৫.', '৬.', '৭.'],
+    repeat: ['[১]', '[১-১]'],
+    edited: ['৮.', '৯.', '১০.'],
+    definition: '٢',
+    literal: true,
+    restored: true,
+  });
+}
+
+async function checkNativeFootnoteHover(client) {
+  const { file, source } = await client.run(async () => {
+    const { open, wait } = nativeTest;
+    const view = await open('numbering.md', 'live');
+    view.editor.setCursor({ line: 0, ch: 0 });
+    await wait('the native footnote index', () =>
+      app.metadataCache.getFileCache(view.file)?.footnotes?.some(({ id }) => id === '42'),
+    );
+    return { file: view.file.path, source: view.editor.getValue() };
+  });
+  const move = (x, y) => client.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  const hover = async () => {
+    const { x, y } = await client.run(async () => {
+      const { wait, editor } = nativeTest;
+      const view = app.workspace.activeLeaf.view;
+      const findMarker = () =>
+        [...editor(view).querySelectorAll('.extended-markdown-editor-footnote')].find(
+          (el) => el.textContent === '[১]',
+        );
+      (await wait('the named footnote marker', findMarker)).scrollIntoView({ block: 'center' });
+      return wait('the rendered footnote under the pointer', () => {
+        const marker = findMarker();
+        if (!marker) return;
+        const { left, top, width, height } = marker.getBoundingClientRect();
+        const x = left + width / 2,
+          y = top + height / 2;
+        if (marker.contains(document.elementFromPoint(x, y))) return { x, y };
+      });
+    });
+    await move(x, y);
+  };
+  try {
+    await hover();
+    await client.run(async () => {
+      await nativeTest.wait('Obsidian’s named-footnote preview', () =>
+        [...document.querySelectorAll('.hover-popover')].some(
+          (el) =>
+            el.textContent.includes('Bengali definition.') &&
+            !el.querySelector('.extended-markdown-footnote-preview'),
+        ),
+      );
+    });
+    await move(0, 0);
+    await client.run(() => {
+      const { editor } = app.workspace.activeLeaf.view;
+      const definition = editor.offsetToPos(editor.getValue().indexOf('Bengali definition.'));
+      editor.replaceRange('Unsaved ', definition);
+      editor.setCursor({ line: 0, ch: 0 });
+    });
+    await hover();
+    await client.run(async () => {
+      await nativeTest.wait('the unsaved definition in the fallback preview', () =>
+        [...document.querySelectorAll('.extended-markdown-footnote-preview')].some((el) =>
+          el.textContent.includes('Unsaved Bengali definition.'),
+        ),
+      );
+    });
+  } finally {
+    await move(0, 0);
+    await client.run(
+      async (file, source) => {
+        const view = app.workspace.activeLeaf.view;
+        if (view.file?.path !== file || view.editor.getValue() === source) return;
+        view.editor.undo();
+        if (view.editor.getValue() !== source) view.editor.setValue(source);
+        await view.save();
+      },
+      file,
+      source,
+    );
+  }
+}
+
+async function boundaries() {
+  const { open, reading, all, labels, defs, wait } = nativeTest;
+  const root = reading(await open('boundaries.md'));
+  await wait('localized repeated reference', () => labels(root).includes('[١-١]'));
+  return {
+    refs: labels(root),
+    definitions: all(root, defs).length,
+    literal: root.textContent.includes('[2] remains literal'),
+    code: all(root, 'code').some((node) => node.textContent === '[^code]'),
+    list: root.querySelector(`${defs} ol`)?.start,
+  };
+}
+function checkBoundaries(result) {
+  assert.deepEqual(result, {
+    refs: ['[١]', '[١-١]'],
+    definitions: 1,
+    literal: true,
+    code: true,
+    list: 5,
+  });
+}
+
+async function embeds() {
+  const { open, reading, editor, all, wait, labels, targets, refs } = nativeTest;
+  const leaf = app.workspace.activeLeaf;
+  const read = await open('embeds.md', 'reading', leaf);
+  const other = app.workspace.getLeaf('split');
+  const inspect = async (root, mode) => {
+    const sections = () => all(root, '.internal-embed[src="embed-source#Selected"]');
+    const item = () => all(root, '.internal-embed[src="embed-source#^selected-item"] li')[0];
+    await wait(
+      `${mode} embeds and source ordinals`,
+      () =>
+        sections().length === 2 &&
+        sections().every((section) => labels(section).includes('[২-১]')) &&
+        item()?.getAttribute('value') === '6',
+    );
+    const ids = targets(root);
+    const examples = sections().map((section) => {
+      const reference = section.querySelector('a[data-extended-markdown-example-reference]');
+      const target = section.querySelector('[data-extended-markdown-example-label]');
+      return reference && target?.id === decodeURIComponent(reference.hash.slice(1))
+        ? target.id
+        : undefined;
+    });
+    return {
+      sections: sections().map((section) => labels(section)),
+      item: item().getAttribute('value'),
+      navigation: all(root, refs).every((link) => ids.has(link.hash.slice(1))),
+      scopedExamples: examples.every(Boolean) && new Set(examples).size === 2,
+      uniqueTargets:
+        new Set(all(root, '[data-footnote-id]').map((el) => el.dataset.footnoteId)).size ===
+        all(root, '[data-footnote-id]').length,
+    };
+  };
+  try {
+    const live = await open('embeds.md', 'live', other);
+    // A cursor on an embed intentionally reveals its source; keep it on the heading.
+    live.editor.setCursor({ line: 0, ch: 0 });
+    return {
+      reading: await inspect(reading(read), 'Reading View'),
+      live: await inspect(editor(live), 'Live Preview'),
+    };
+  } finally {
+    other.detach();
+  }
+}
+function checkEmbeds({ reading, live }) {
+  const expected = {
+    sections: [
+      ['[২]', '[২-১]'],
+      ['[২]', '[২-১]'],
+    ],
+    item: '6',
+    navigation: true,
+    scopedExamples: true,
+    uniqueTargets: true,
+  };
+  assert.deepEqual(reading, expected);
+  assert.deepEqual(live, expected);
+}
+
+async function syntax() {
+  const { open, reading, wait, all } = nativeTest;
+  const view = await open('syntax.md');
+  const root = reading(view);
+  await wait(
+    'the table of contents and reusable attributes',
+    () =>
+      root.querySelector('nav.extended-markdown-toc a') && root.querySelector('.styled.important'),
+  );
+  const content = {
+    attribute: root.querySelector('.styled.sample')?.title,
+    emphasis: root.querySelector('strong.important')?.textContent,
+    title: root.textContent.includes('The title is Field guide.'),
+    links: !!root.querySelector('.outer > .inner a.internal-link[data-href="properties"]'),
+    scripts: all(root, '.inner sub, .inner sup').map((el) => el.textContent),
+    image: all(root, '.image-embed').find((node) => node.style.width)?.style.width,
+    figure: root.querySelector('figure figcaption')?.textContent,
+    caption: root.querySelector('table caption')?.textContent,
+    contents: all(root, 'nav.extended-markdown-toc a').map((link) => link.textContent),
+    raw: ['{:base:', '{:important', '{{TOC}}', '[@fig:sample]', '[%documentTitle]'].filter(
+      (token) => root.textContent.includes(token),
+    ),
+  };
+  await wait('native heading metadata', () =>
+    app.metadataCache
+      .getFileCache(view.file)
+      ?.headings?.some((heading) => heading.heading === 'Overview'),
+  );
+  const toc = all(root, 'nav.extended-markdown-toc a');
+  const overview = toc.find((link) => link.textContent.endsWith('Overview'));
+  const duplicates = toc.filter((link) => link.textContent.endsWith('Repeated title'));
+  const original = view.setEphemeralState;
+  const hadOwn = Object.hasOwn(view, 'setEphemeralState');
+  const workspace = app.workspace;
+  const openLinkText = workspace.openLinkText;
+  const hadOpenLinkText = Object.hasOwn(workspace, 'openLinkText');
+  const links = [];
+  workspace.openLinkText = function (...args) {
+    links.push(args);
+    return openLinkText.apply(this, args);
+  };
+  const requests = [];
+  view.setEphemeralState = function (state) {
+    requests.push({ ...state });
+    return original.call(this, state);
+  };
+  try {
+    for (const link of [overview, duplicates.at(-1)]) {
+      const id = decodeURIComponent(link.hash.slice(1));
+      const target = root.ownerDocument.getElementById(id);
+      target?.removeAttribute('id');
+      try {
+        link.dispatchEvent(new MouseEvent('click', { button: 0, bubbles: true, cancelable: true }));
+      } finally {
+        if (target) target.id = id;
+      }
+    }
+  } finally {
+    if (hadOwn) view.setEphemeralState = original;
+    else delete view.setEphemeralState;
+    if (hadOpenLinkText) workspace.openLinkText = openLinkText;
+    else delete workspace.openLinkText;
+  }
+  const headings = app.metadataCache.getFileCache(view.file).headings;
+  const navigation = {
+    uniqueHeading: links.some(([link, from]) => link === '#Overview' && from === view.file.path),
+    duplicateHeading:
+      !links.some(([link]) => link === '#Repeated title') &&
+      requests.some(
+        ({ line, subpath }) =>
+          !subpath &&
+          line ===
+            headings.filter(({ heading }) => heading === 'Repeated title').at(-1)?.position.start
+              .line,
+      ),
+  };
+  const live = await open('syntax.md', 'live');
+  const editor = live.editor;
+  const source = editor.getValue();
+  const width = () =>
+    [...live.containerEl.querySelectorAll('.image-embed')].find((node) =>
+      node.getAttribute('alt')?.includes('%'),
+    )?.style.width;
+  const start = editor.offsetToPos(source.indexOf('50%'));
+  const end = { ...start, ch: start.ch + 3 };
+  editor.scrollIntoView({ from: start, to: end }, true);
+  await wait('the initial Live Preview image size', () => width() === '50%');
+  const plugin = app.plugins.plugins[window.__EXTENDED_MARKDOWN_TEST_ID__];
+  try {
+    editor.replaceRange('65%', start, end);
+    await wait('the updated Live Preview image size', () => width() === '65%');
+    editor.undo();
+    await wait('Live Preview image size after undo', () => width() === '50%');
+    plugin.settings.features.images = false;
+    plugin.refresh();
+    await wait('native image style after disabling image sizing', () => width() === '');
+  } finally {
+    plugin.settings.features.images = true;
+    plugin.refresh();
+    if (editor.getValue() !== source) editor.setValue(source);
+    await live.save();
+  }
+  await wait('Live Preview image size after re-enabling image sizing', () => width() === '50%');
+  if (live.containerEl.querySelector('.image-embed .image-resize-corner')) {
+    const markdown = 'Image\n\n![Diagram|10remx8rem](sample.svg)';
+    const scratch = await app.vault.create('relative-image-check.md', markdown);
+    const imageView = await open(scratch.path, 'live', live.leaf);
+    const editor = imageView.editor;
+    try {
+      editor.setCursor({ line: 0, ch: 0 });
+      const getImage = () =>
+        Array.from(imageView.containerEl.querySelectorAll('.image-embed')).find(
+          (embed) =>
+            embed.getAttribute('alt') === 'Diagram|10remx8rem' &&
+            embed.querySelector('img')?.clientWidth,
+        );
+      const embed = await wait('the relative Markdown image at its original width', getImage);
+      const img = embed.querySelector('img');
+      const [major, minor] = window.__EXTENDED_MARKDOWN_TEST_API__.apiVersion
+        .split('.')
+        .map(Number);
+      if (major > 1 || minor >= 13) {
+        img.click();
+        editor.cm.contentDOM.dispatchEvent(
+          new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true }),
+        );
+        const grown = /\[Diagram\|([\d.]+)remx8rem\]\(sample\.svg\)/.exec(editor.getValue());
+        if (!grown || Number(grown[1]) <= 10)
+          throw Error('Keyboard resizing lost relative dimensions: ' + editor.getValue());
+        editor.undo();
+        if (editor.getValue() !== markdown) throw Error('The keyboard resize must be undoable');
+      }
+      const target = await wait('the restored Markdown image before dragging', getImage);
+      const image = target.querySelector('img');
+      const bounds = image.getBoundingClientRect();
+      const pointer = (type, x, y) =>
+        new PointerEvent(type, {
+          view: window,
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          pointerId: 7,
+          isPrimary: true,
+          pointerType: 'mouse',
+          clientX: x,
+          clientY: y,
+        });
+      target
+        .querySelector('.image-resize-corner')
+        .dispatchEvent(pointer('pointerdown', bounds.right, bounds.bottom));
+      window.dispatchEvent(pointer('pointermove', bounds.right + 56, bounds.bottom + 10));
+      try {
+        await wait(
+          'live drag feedback at a larger width',
+          () => image.clientWidth > bounds.width + 30,
+        );
+      } finally {
+        window.dispatchEvent(pointer('pointerup', bounds.right + 56, bounds.bottom + 10));
+      }
+      const dragged = /\[Diagram\|([\d.]+)remx8rem\]\(sample\.svg\)/.exec(editor.getValue());
+      if (!dragged || Number(dragged[1]) <= 10)
+        throw Error('Dragging lost the alias or relative dimensions: ' + editor.getValue());
+      editor.undo();
+      const reset = await wait('the relative image before resetting', getImage);
+      const resetSource = markdown.replace('|10remx8rem', '');
+      if (major > 1 || minor >= 13) {
+        reset.querySelector('img').click();
+        editor.cm.contentDOM.dispatchEvent(
+          new KeyboardEvent('keydown', { key: '0', bubbles: true, cancelable: true }),
+        );
+        if (editor.getValue() !== resetSource)
+          throw Error('The 0 key did not reset the relative size');
+        editor.undo();
+      }
+      const menuImage = await wait('the relative image before opening the menu', getImage);
+      menuImage
+        .querySelector('img')
+        .dispatchEvent(
+          new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 }),
+        );
+      const menuItem = await wait('the image Reset size action', () =>
+        [...document.querySelectorAll('.menu-item')].find(
+          (item) => item.textContent.trim() === 'Reset size',
+        ),
+      );
+      if (
+        menuItem.classList.contains('is-disabled') ||
+        [...document.querySelectorAll('.menu-item')].filter(
+          (item) => item.textContent.trim() === 'Reset size',
+        ).length !== 1
+      )
+        throw Error('The native image menu must have one enabled Reset size action');
+      menuItem.click();
+      if (editor.getValue() !== resetSource)
+        throw Error('Reset size did not preserve the alias and target: ' + editor.getValue());
+    } finally {
+      await open('syntax.md', 'live', imageView.leaf);
+      await app.vault.delete(scratch);
+    }
+  }
+  return { ...navigation, ...content };
+}
+function checkSyntax(result) {
+  assert.equal(result.uniqueHeading, true);
+  assert.equal(result.duplicateHeading, true);
+  assert.equal(result.attribute, 'Direct');
+  assert.equal(result.emphasis, 'emphasized');
+  assert.ok(result.title && result.links, JSON.stringify(result));
+  assert.deepEqual(result.scripts, ['2', '2']);
+  assert.equal(result.image, '50%');
+  assert.match(result.figure, /Reference figure/);
+  assert.match(result.caption, /Result summary/);
+  assert.ok(
+    result.contents.some((label) => label.includes('Details')),
+    JSON.stringify(result),
+  );
+  assert.deepEqual(result.raw, []);
+}
+
+async function liveReferences(client) {
+  const result = await client.run(async () => {
+    const { open, wait } = nativeTest;
+    const source = [
+      '# Links',
+      '',
+      'By heading [@sec:unique].',
+      '',
+      'By block [@fig:anchored].',
+      '',
+      'By duplicate [@sec:second].',
+      '',
+      'By generated target [@fig:generated].',
+      '',
+      '::: {.reference-check}',
+      '',
+      'By widget [@sec:unique].',
+      '',
+      ':::',
+      '',
+      '{#sec:unique}',
+      '## Unique target',
+      '',
+      '## Duplicate heading',
+      '',
+      '{#sec:second}',
+      '## Duplicate heading',
+      '',
+      '![Anchored](sample.svg){#fig:anchored}',
+      '',
+      '^figure-anchor',
+      '',
+      '![Generated](sample.svg){#fig:generated}',
+    ].join('\n');
+    const file = await app.vault.create('reference-navigation.md', source);
+    const view = await open(file.path, 'live');
+    const editor = view.editor;
+    const workspace = app.workspace;
+    const original = workspace.openLinkText;
+    const hadOwn = Object.hasOwn(workspace, 'openLinkText');
+    const leaves = new Set(workspace.getLeavesOfType('markdown'));
+    const calls = [];
+    const pagePreviews = [];
+    const hover = workspace.on('hover-link', (event) => pagePreviews.push(event.linktext));
+    let newTab;
+    workspace.openLinkText = async (link, path, paneType) => {
+      calls.push({ link, path, paneType });
+      if (paneType) {
+        newTab = original.call(workspace, link, path, paneType);
+        await newTab;
+      }
+    };
+    const start = () => {
+      editor.setCursor({ line: 0, ch: 0 });
+      editor.scrollIntoView({ from: { line: 0, ch: 0 }, to: { line: 8, ch: 0 } }, true);
+    };
+    const link = (prefix) =>
+      wait(`the rendered ${prefix} link`, () =>
+        [...editor.cm.contentDOM.querySelectorAll('.cm-line')]
+          .find((line) => line.textContent.startsWith(prefix))
+          ?.querySelector('a.extended-markdown-reference'),
+      );
+    const activate = (element, detail, modifiers = {}) => {
+      const options = { bubbles: true, cancelable: true, detail, ...modifiers };
+      if (detail) element.dispatchEvent(new MouseEvent('mousedown', options));
+      element.dispatchEvent(new MouseEvent('click', options));
+    };
+    try {
+      await wait('native heading and block metadata', () => {
+        const cache = app.metadataCache.getFileCache(file);
+        return (
+          cache?.headings?.some((heading) => heading.heading === 'Unique target') &&
+          cache.blocks?.['figure-anchor']
+        );
+      });
+      start();
+      const heading = await link('By heading');
+      heading.dispatchEvent(new MouseEvent('mouseenter', { ctrlKey: true }));
+      activate(heading, 1);
+
+      const metadata = app.metadataCache;
+      const getFileCache = metadata.getFileCache;
+      const hadCacheMethod = Object.hasOwn(metadata, 'getFileCache');
+      const current = getFileCache.call(metadata, file);
+      let stale;
+      metadata.getFileCache = function (target) {
+        return target === file
+          ? { ...current, headings: current.headings.filter((h) => h.heading !== 'Unique target') }
+          : getFileCache.call(this, target);
+      };
+      try {
+        activate(heading, 0);
+        stale = editor.posToOffset(editor.getCursor()) === source.indexOf('## Unique target');
+      } finally {
+        if (hadCacheMethod) metadata.getFileCache = getFileCache;
+        else delete metadata.getFileCache;
+      }
+      start();
+      activate(await link('By duplicate'), 0);
+      const duplicate =
+        editor.posToOffset(editor.getCursor()) === source.lastIndexOf('## Duplicate heading');
+      start();
+      activate(await link('By generated target'), 1, { ctrlKey: true });
+      const generated = editor.posToOffset(editor.getCursor()) === source.indexOf('![Generated]');
+      start();
+      const blockPreview = await wait('the reference inside a block preview', () =>
+        editor.cm.contentDOM.querySelector('.reference-check a[data-extended-markdown-reference]'),
+      );
+      activate(blockPreview, 1);
+      activate(await link('By block'), 1, { ctrlKey: true });
+      await newTab;
+      workspace.setActiveLeaf(view.leaf);
+      editor.setCursor(editor.offsetToPos(source.indexOf('[@sec:unique]') + 5));
+      editor.focus();
+      if (
+        !app.commands.executeCommandById(
+          window.__EXTENDED_MARKDOWN_TEST_ID__ + ':rename-cross-reference',
+        )
+      )
+        throw Error('Rename cross-reference was unavailable');
+      const input = await wait('the cross-reference rename dialog', () =>
+        document.querySelector('.modal input[aria-label="Cross-reference ID"]'),
+      );
+      if (input.value !== 'sec:unique') throw Error('The rename dialog selected the wrong ID');
+      input.value = 'sec:renamed';
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      if (editor.getValue() !== source.replaceAll('sec:unique', 'sec:renamed'))
+        throw Error('Rename did not update the target and both references');
+      editor.undo();
+      if (editor.getValue() !== source) throw Error('Rename must undo as one edit');
+      return {
+        calls: calls.map(({ link, path, paneType }) => [link, path, !!paneType]),
+        hover: pagePreviews.includes('#Unique target'),
+        duplicate,
+        generated,
+        stale,
+        newTab: workspace
+          .getLeavesOfType('markdown')
+          .some((leaf) => !leaves.has(leaf) && leaf.view.file === file),
+        source: editor.getValue() === source,
+      };
+    } finally {
+      for (const leaf of workspace.getLeavesOfType('markdown'))
+        if (!leaves.has(leaf)) leaf.detach();
+      workspace.offref(hover);
+      if (hadOwn) workspace.openLinkText = original;
+      else delete workspace.openLinkText;
+    }
+  });
+  assert.deepEqual(result, {
+    calls: [
+      ['#Unique target', 'reference-navigation.md', false],
+      ['#Unique target', 'reference-navigation.md', false],
+      ['#^figure-anchor', 'reference-navigation.md', true],
+    ],
+    hover: true,
+    duplicate: true,
+    generated: true,
+    stale: true,
+    newTab: true,
+    source: true,
+  });
+}
+
+async function attributes() {
+  const { open, editor: content, wait } = nativeTest;
+  const view = await open('syntax.md', 'live');
+  const editor = view.editor;
+  const source = editor.getValue();
+  const definition = editor.offsetToPos(source.indexOf('.sample'));
+  try {
+    editor.setCursor({ line: 0, ch: 0 });
+    await wait('the emphasis to inherit the attribute definition', () =>
+      content(view).querySelector('.sample.important'),
+    );
+    editor.setCursor(definition);
+    await wait('the attribute definition source to reveal', () =>
+      content(view).textContent.includes('{:base:'),
+    );
+    editor.replaceRange('.updated', definition, {
+      ...definition,
+      ch: definition.ch + '.sample'.length,
+    });
+    editor.setCursor({ line: 0, ch: 0 });
+    await wait('the edited definition to update a different block', () =>
+      content(view).querySelector('.updated.important'),
+    );
+    editor.undo();
+    await wait('attribute undo', () => editor.getValue() === source);
+    return editor.getValue() === source;
+  } finally {
+    if (editor.getValue() !== source) editor.setValue(source);
+    await view.save();
+  }
+}
+function checkAttributes(result) {
+  assert.equal(result, true);
+}
+
+async function properties() {
+  const { open, wait, reading } = nativeTest;
+  const view = await open('properties.md', 'live');
+  const editor = view.editor;
+  const source = editor.getValue();
+  const changed = source.replace("'Alice'", "'Alicia'");
+  const input = (root) =>
+    root.querySelector('.extended-markdown-property-tree [contenteditable][aria-label="name"]');
+  const update = (el) => {
+    el.focus();
+    el.textContent = 'Alicia';
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+  };
+  try {
+    const pane = app.workspace.getLeaf('split', 'vertical');
+    let live;
+    try {
+      const second = await open('properties.md', 'reading', pane);
+      reading(second).scrollTop = 0;
+      await wait('the second pane’s Properties input', () => input(second.containerEl));
+      app.workspace.setActiveLeaf(view.leaf);
+      update(await wait('the Live Preview Properties input', () => input(view.containerEl)));
+      await wait('a source edit from the Properties widget', () => editor.getValue() !== source);
+      live = editor.getValue() === changed;
+      const valuesMatch = (value) =>
+        [view.containerEl, second.containerEl].every((root) => input(root)?.textContent === value);
+      await wait('the updated nested value in both panes', () => valuesMatch('Alicia'));
+      editor.undo();
+      await wait('Properties undo', () => editor.getValue() === source);
+      await wait('the restored nested value in both panes', () => valuesMatch('Alice'));
+    } finally {
+      pane.detach();
+    }
+    const tree = await wait('the native value widgets', () =>
+      view.containerEl.querySelector('.extended-markdown-property-tree:has([aria-label="since"])'),
+    );
+    if (
+      !tree.querySelector('input[type="checkbox"][aria-label="active"]')?.checked ||
+      tree.querySelectorAll('[data-property-type="multitext"] .multi-select-pill').length !== 2
+    )
+      throw Error('Expected Obsidian checkbox and list controls inside the nested property');
+    if (
+      !tree.querySelector('[contenteditable][aria-label="date-as-text"]') ||
+      !tree.querySelector('[aria-label="Expand or collapse repeated"]') ||
+      tree.querySelector('[aria-label="exact-id"]') ||
+      !tree.textContent.includes('9007199254740993')
+    )
+      throw Error(
+        'Native type inference must preserve quoted dates, duplicate values, and large integers',
+      );
+    const date = tree.querySelector('input[type="date"][aria-label="since"]');
+    if (date.value !== '2026-01-08')
+      throw Error('Expected the native date widget to retain the date');
+    const owner = tree.closest('.extended-markdown-property-owner');
+    const row =
+      input(tree)?.closest('[data-nested-path]') ?? tree.querySelector('[data-nested-path]');
+    const key = (key) =>
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    owner.focus();
+    key('Tab');
+    if (document.activeElement !== row) throw Error('Tab skipped the nested Properties');
+    key('ArrowRight');
+    if (document.activeElement.getAttribute('aria-label') !== 'name')
+      throw Error('Right arrow did not focus the nested value');
+    key('Escape');
+    if (document.activeElement !== row) throw Error('Escape did not focus the nested row');
+    key('ArrowDown');
+    if (!document.activeElement.dataset.nestedPath?.includes('contacts'))
+      throw Error('Down arrow skipped the next nested row');
+    tree.querySelector('[aria-label="Property type for name"]').click();
+    const menuItem = (title) =>
+      [...document.querySelectorAll('.menu-item')].find(
+        (item) => item.textContent.trim() === title,
+      );
+    const checkNestedOrder = (item) => {
+      if (
+        item.previousElementSibling?.textContent.trim() !== 'List' ||
+        item.nextElementSibling?.textContent.trim() !== 'Number'
+      )
+        throw Error('Expected List, Nested, Number in the Properties type menu');
+    };
+    const nestedMenu = await wait('the nested Property type submenu', () =>
+      menuItem('Property type'),
+    );
+    for (const title of ['Cut', 'Copy', 'Paste', 'Remove'])
+      if (!menuItem(title)) throw Error('Missing nested Properties menu item: ' + title);
+    nestedMenu.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    nestedMenu.click();
+    await wait('Automatic in the nested Property type submenu', () => menuItem('Automatic'));
+    const textType = await wait('Text in the nested Property type submenu', () => menuItem('Text'));
+    textType.click();
+    await wait('the nested Properties menu to close', () => !document.querySelector('.menu'));
+    if (editor.getValue() !== source) throw Error('Selecting the current nested type changed YAML');
+    date.focus();
+    date.value = '2026-05-03';
+    date.dispatchEvent(new Event('input', { bubbles: true }));
+    date.blur();
+    await wait(
+      'the native date edit',
+      () => editor.getValue() === source.replace('2026-01-08', '2026-05-03'),
+    );
+    editor.undo();
+    await wait('undo of the date edit', () => editor.getValue() === source);
+    const add = await wait('the nested author Add button', () =>
+      view.containerEl.querySelector(
+        '[data-property-key="author"] .extended-markdown-property-tree > .extended-markdown-property-add',
+      ),
+    );
+    const nativeAdd = view.containerEl.querySelector(
+      '.metadata-add-button:not(.extended-markdown-property-add)',
+    );
+    if (add.tagName !== nativeAdd?.tagName)
+      throw Error('Expected the native Add property element style');
+    add.click();
+    const name = await wait('an inline property name', () =>
+      view.containerEl.querySelector('.extended-markdown-property-draft'),
+    );
+    name.value = 'ali';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    const suggestion = await wait('the suggested property name', () =>
+      [...document.querySelectorAll('.extended-markdown-property-suggestion')].find(
+        (item) => item.textContent.trim() === 'aliases',
+      ),
+    );
+    if (suggestion.querySelector('.suggestion-highlight')?.textContent !== 'ali')
+      throw Error('Expected the native property suggestion highlight');
+    suggestion.click();
+    await wait('a new property in the nested object', () => /^  aliases:/m.test(editor.getValue()));
+    const subType = await wait('the new nested property type icon', () =>
+      view.containerEl.querySelector('[aria-label="Property type for aliases"]'),
+    );
+    subType.click();
+    const subMenu = await wait('the new nested property submenu', () => menuItem('Property type'));
+    subMenu.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    subMenu.click();
+    checkNestedOrder(await wait('Nested in the new property submenu', () => menuItem('Nested')));
+    menuItem('Text').click();
+    await wait('the nested Properties menu to close', () => !document.querySelector('.menu'));
+    editor.undo();
+    await wait('undo of property creation', () => editor.getValue() === source);
+    const draftIcon = await wait('the draft property type menu', () =>
+      view.containerEl.querySelector('[data-property-key="draft"] .metadata-property-icon'),
+    );
+    draftIcon.click();
+    const typeMenu = await wait('the Property type submenu', () =>
+      [...document.querySelectorAll('.menu-item')].find(
+        (item) => item.textContent.trim() === 'Property type',
+      ),
+    );
+    typeMenu.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    typeMenu.click();
+    const nestedType = await wait('the Nested property type', () => menuItem('Nested'));
+    checkNestedOrder(nestedType);
+    nestedType.click();
+    await wait('the native menu to close before editing', () => !document.querySelector('.menu'));
+    const initialControls = await wait('the empty nested property controls', () => {
+      const controls = view.containerEl.querySelectorAll(
+        '[data-property-key="draft"] .extended-markdown-property-add',
+      );
+      return controls.length === 2 && [...controls];
+    });
+    if (editor.getValue() !== source || document.querySelector('.modal-container'))
+      throw Error('Selecting Nested on an empty value should open the controls directly');
+    initialControls[0].click();
+    const firstName = await wait('the first key in a new nested object', () =>
+      view.containerEl.querySelector(
+        '[data-property-key="draft"] .extended-markdown-property-draft',
+      ),
+    );
+    firstName.value = 'status';
+    firstName.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await wait('the first key in YAML', () => {
+      const yaml = editor.getValue().split(/^---$/m)[1];
+      return window.__EXTENDED_MARKDOWN_TEST_API__.parseYaml(yaml)?.draft?.status === null;
+    });
+    editor.undo();
+    await wait('undo of the new nested object', () => editor.getValue() === source);
+    await app.metadataTypeManager.unsetType('draft');
+    await view.save();
+    const preview = await open('properties.md');
+    const file = preview.file;
+    try {
+      const field = await wait('the Reading View Properties input', () => input(reading(preview)));
+      field.focus();
+      field.textContent = 'Alicia';
+      field.blur();
+      await wait(
+        'the Reading View Properties write',
+        async () => (await app.vault.read(file)) !== source,
+      );
+      return { live, reading: (await app.vault.read(file)) === changed };
+    } finally {
+      await app.vault.modify(file, source);
+    }
+  } finally {
+    if (
+      app.workspace.activeLeaf.view === view &&
+      view.getState().mode === 'source' &&
+      editor.getValue() !== source
+    ) {
+      editor.setValue(source);
+      await view.save();
+    }
+  }
+}
+function checkProperties(result) {
+  assert.deepEqual(result, { live: true, reading: true });
+}
+
+async function citations() {
+  const { open, reading, wait, all, defs, targets, refs } = nativeTest;
+  const root = reading(await open('citations.md'));
+  await wait('the generated bibliography', () => root.querySelector('#refs .csl-bib-body'));
+  if (document.body.textContent.includes('citeproc-js implements the Citation Style Language'))
+    throw Error('Unexpected citeproc-js credit in the Obsidian UI');
+  const text = root.textContent;
+  const ids = targets(root);
+  return {
+    names: ['First Book', 'Another Book'].filter((name) => text.includes(name)),
+    definitions: all(root, defs).map((node) =>
+      Number(/^fn-(\d+)/.exec(node.dataset.footnoteId)[1]),
+    ),
+    navigation: all(root, refs + ', a.footnote-backref').every((link) =>
+      ids.has(link.hash.slice(1)),
+    ),
+    unresolved: text.includes('[@missing]'),
+    literal: all(root, 'code').some((node) => node.textContent === '[@literal]'),
+    raw: text.includes('[@smith2024]'),
+  };
+}
+function checkCitations(result) {
+  assert.deepEqual(result, {
+    names: ['First Book', 'Another Book'],
+    definitions: [1, 2, 3, 4],
+    navigation: true,
+    unresolved: true,
+    literal: true,
+    raw: false,
+  });
+}
+
+async function completeCitation(client) {
+  await client.run(async () => {
+    const citations = app.vault.getAbstractFileByPath('citations.md');
+    const code = '\n\n```text\n@sm\n```\n';
+    const file = await app.vault.create(
+      'citation-completion.md',
+      (await app.vault.read(citations)) + code,
+    );
+    const view = await nativeTest.open(file.path, 'live');
+    const editor = view.editor;
+    const plugin = app.plugins.plugins[window.__EXTENDED_MARKDOWN_TEST_ID__];
+    const provider = app.workspace.editorSuggest.suggests.find(
+      (suggest) => suggest.documents === plugin.documents,
+    );
+    const inside = editor.offsetToPos(editor.getValue().lastIndexOf('@sm') + 3);
+    editor.scrollIntoView({ from: inside, to: inside }, true);
+    await nativeTest.wait(
+      'native syntax to rule out an in-code citation',
+      () => provider.onTrigger(inside, editor, file) === null,
+    );
+    editor.setCursor(editor.offsetToPos(editor.getValue().length));
+    editor.focus();
+  });
+  const query = await client.run(() => {
+    const [major, minor, patch] = window.__EXTENDED_MARKDOWN_TEST_API__.apiVersion
+      .split('.')
+      .map(Number);
+    return major > 1 || minor > 15 || (minor === 15 && patch >= 1) ? 'Fírst' : 'First';
+  });
+  await client.send('Input.insertText', { text: '\n\n@' + query });
+  await client.run(() =>
+    nativeTest.wait('the Smith citation suggestion', () =>
+      [...document.querySelectorAll('.suggestion-container .suggestion-item')].some(
+        (item) => item.getBoundingClientRect().height && item.textContent.includes('smith2024'),
+      ),
+    ),
+  );
+  for (const type of ['keyDown', 'keyUp'])
+    await client.send('Input.dispatchKeyEvent', {
+      type,
+      key: 'Enter',
+      code: 'Enter',
+      windowsVirtualKeyCode: 13,
+    });
+  const current = await client.run(() => app.workspace.activeLeaf.view.editor.getValue());
+  assert.ok(current.endsWith('@smith2024'), 'Selecting the suggestion did not insert its key');
+  await client.send('Input.insertText', { text: '\n\nFootnote [^ex' });
+  await client.run(() =>
+    nativeTest.wait('the existing footnote suggestion and its definition', () =>
+      [...document.querySelectorAll('.suggestion-container .suggestion-item')].some(
+        (item) =>
+          item.getBoundingClientRect().height &&
+          item.textContent.includes('existing') &&
+          item.textContent.includes('Named note.'),
+      ),
+    ),
+  );
+  for (const type of ['keyDown', 'keyUp'])
+    await client.send('Input.dispatchKeyEvent', {
+      type,
+      key: 'Enter',
+      code: 'Enter',
+      windowsVirtualKeyCode: 13,
+    });
+  const inserted = await client.run(() => app.workspace.activeLeaf.view.editor.getValue());
+  assert.ok(
+    inserted.endsWith('Footnote [^existing]'),
+    'Selecting the suggestion did not complete the footnote',
+  );
+  await client.run(async () => {
+    const view = app.workspace.activeLeaf.view;
+    const editor = view.editor;
+    const end = editor.offsetToPos(editor.getValue().length);
+    editor.replaceRange('\n\n| Cell |\n| ---- |\n| Here |', end);
+    editor.focus();
+    editor.setCursor(editor.offsetToPos(editor.getValue().lastIndexOf('Here') + 4));
+    await nativeTest.wait('the native table cell editor', () =>
+      view.containerEl.querySelector(
+        '.cm-table-widget .table-cell-wrapper .cm-content.cm-lineWrapping',
+      ),
+    );
+  });
+  await client.send('Input.insertText', { text: ' [^ex' });
+  await client.run(() =>
+    nativeTest.wait('the note-wide footnote suggestion in the native table cell', () =>
+      [...document.querySelectorAll('.suggestion-container .suggestion-item')].some(
+        (item) => item.getBoundingClientRect().height && item.textContent.includes('existing'),
+      ),
+    ),
+  );
+  for (const type of ['keyDown', 'keyUp'])
+    await client.send('Input.dispatchKeyEvent', {
+      type,
+      key: 'Enter',
+      code: 'Enter',
+      windowsVirtualKeyCode: 13,
+    });
+  const cell = await client.run(() => app.workspace.activeLeaf.view.editor.getValue());
+  assert.match(cell, /\| Here \[\^existing\] +\|/);
+}

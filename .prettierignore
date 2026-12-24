@@ -1,0 +1,18 @@
+# Dependencies, standards data, and build/test output.
+node_modules/
+src/generated/
+main.js
+/build/
+.test-build/
+output/
+coverage/
+pnpm-lock.yaml
+
+# Preserve exact Markdown syntax and the independent generated ICU oracle.
+tests/vault/
+tests/rbnf-golden.json
+
+
+docs/dist/
+docs/.astro/
+docs/pnpm-lock.yaml

@@ -1,0 +1,70 @@
+import { build } from 'esbuild';
+import { customRbnfRules } from './rbnf.mjs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+const destination = resolve(process.env.EXTENDED_MARKDOWN_BUILD_DIR || '.');
+mkdirSync(destination, { recursive: true });
+const license = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
+const notices = readFileSync(new URL('./THIRD_PARTY_NOTICES', import.meta.url), 'utf8');
+const worker = await build({
+  entryPoints: ['src/rendering/native-worker.ts'],
+  bundle: true,
+  write: false,
+  metafile: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2025',
+  minify: true,
+});
+const main = await build({
+  entryPoints: ['src/main.ts'],
+  plugins: [customRbnfRules],
+  write: false,
+  metafile: true,
+  outfile: join(destination, 'main.js'),
+  bundle: true,
+  format: 'cjs',
+  platform: 'browser',
+  target: 'es2025',
+  minify: true,
+  external: ['obsidian', '@codemirror/state', '@codemirror/view', '@codemirror/language'],
+  define: { NATIVE_WORKER_SOURCE: JSON.stringify(worker.outputFiles[0].text) },
+  sourcemap: false,
+  logLevel: 'info',
+});
+// Collect notices from packages that actually contribute to either distributed bundle.
+// Dependencies remain package-manager owned; only their required notices enter main.js.
+const licenses = new Map();
+for (const input of [
+  ...Object.keys(worker.metafile.inputs),
+  ...Object.keys(main.metafile.inputs),
+]) {
+  const marker = input.lastIndexOf('node_modules/');
+  if (marker < 0) continue;
+  const rest = input.slice(marker + 'node_modules/'.length).split('/');
+  const root =
+    input.slice(0, marker) +
+    'node_modules/' +
+    rest.slice(0, rest[0].startsWith('@') ? 2 : 1).join('/');
+  const info = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const id = `${info.name}@${info.version}`;
+  if (licenses.has(id)) continue;
+  const files = readdirSync(root).filter((name) => /^licen[cs]e(?:\..*)?$/i.test(name));
+  if (!files.length) {
+    if (info.license !== 'MIT') throw Error(`Missing distributed license for ${id}`);
+    const terms = license.slice(license.indexOf('Permission is hereby granted')).trim();
+    licenses.set(
+      id,
+      `License declared by package.json: MIT\nAuthor: ${typeof info.author === 'string' ? info.author : (info.author?.name ?? '')}\nSource: ${info.repository?.url ?? info.repository ?? ''}\n\n${terms}`,
+    );
+    continue;
+  }
+  licenses.set(id, files.map((name) => readFileSync(join(root, name), 'utf8')).join('\n'));
+}
+const banner = [license + notices, ...[...licenses].map(([id, text]) => `${id}\n${text}`)].join(
+  '\n\n',
+);
+for (const output of main.outputFiles)
+  writeFileSync(output.path, `/*!\n${banner.replaceAll('*/', '* /')}\n*/\n${output.text}`);
+if (destination !== resolve('.'))
+  for (const file of ['manifest.json', 'styles.css']) copyFileSync(file, join(destination, file));

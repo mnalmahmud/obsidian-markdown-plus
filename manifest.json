@@ -1,0 +1,9 @@
+{
+  "id": "extended-markdown",
+  "name": "Extended Markdown",
+  "version": "0.1.0",
+  "minAppVersion": "1.9.10",
+  "description": "Extend Obsidian Flavored Markdown with features from Pandoc, kramdown, MultiMarkdown, and other Markdown dialects.",
+  "author": "Muhtasham Nawr al-Mahmud",
+  "isDesktopOnly": false
+}

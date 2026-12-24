@@ -1,0 +1,124 @@
+import { citationAffixes } from './affixes';
+import type { SourcePoint } from '../../core/positions';
+import type { NativeNode } from '../../core/syntax';
+import { parseCitation, type LocatorTerms } from './syntax';
+import type { CitationEnvironment } from './types';
+import terms from '../../generated/citation-terms.json';
+type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
+export function citationToken(
+  this: Parameters<typeof citationAffixes>[0],
+  eat: Eat,
+  source: string,
+  silent?: boolean,
+) {
+  const parsed = parseCitation(source, new Map(Object.entries(terms['en-US'])));
+  if (!parsed) return;
+  if (silent) return true;
+  return eat(source.slice(0, parsed.length))({
+    type: 'paragraph',
+    data: { hName: 'span' },
+    formatCitation: citationAffixes(this, source.slice(0, parsed.length), eat.now()),
+    citation: { ...parsed, raw: source.slice(0, parsed.length), index: 0 },
+    children: [{ type: 'text', value: source.slice(0, parsed.length) }],
+  });
+}
+citationToken.locator = (source: string, from: number) => {
+  for (let i = from; i < source.length; i++) {
+    if (source[i] === '[' && !['[', '^'].includes(source[i + 1])) return i;
+    if (
+      (source[i] === '@' || (source[i] === '-' && source[i + 1] === '@')) &&
+      (i === 0 || !/[\p{L}\p{N}_/@]/u.test(source[i - 1]))
+    )
+      return i;
+  }
+  return -1;
+};
+citationToken.notInLink = true;
+export function prepareCitations(root: NativeNode, environment?: CitationEnvironment) {
+  let index = 0;
+  const identifiers = new Set(environment?.identifiers ?? []);
+  const labels: LocatorTerms = new Map(Object.entries(environment?.terms ?? terms['en-US']));
+  const visit = (node: NativeNode, withinNote = false) => {
+    if (node.citation) {
+      const parsed = parseCitation(node.citation.raw, labels)!;
+      const fallback = node.formatCitation?.(parsed);
+      delete node.formatCitation;
+      node.citation = {
+        ...parsed,
+        ...(fallback ? { unsupported: true } : {}),
+        raw: node.citation.raw,
+        index: index++,
+        withinNote,
+      };
+      const span: NativeNode = {
+        type: 'paragraph',
+        data: {
+          hName: 'span',
+          hProperties: { 'data-extended-markdown-citation': String(node.citation.index) },
+        },
+        children: [{ type: 'text', value: node.citation.raw }],
+      };
+      if (fallback) {
+        node.data = span.data;
+        node.children = fallback;
+        (root.diagnostics ??= []).push(
+          'A citation affix contains Markdown outside CSL rich text; native rendering is preserved.',
+        );
+        return;
+      }
+      if (
+        environment?.noteStyle &&
+        !withinNote &&
+        parsed.items.every((item) => identifiers.has(item.id))
+      ) {
+        node.type = 'footnote';
+        delete node.data;
+        node.children = [{ type: 'paragraph', children: [span] }];
+      } else {
+        node.data = span.data;
+        node.children = span.children;
+      }
+      return;
+    }
+    if (
+      !['code', 'inlineCode', 'html', 'comment', 'yaml', 'math', 'inlineMath'].includes(node.type)
+    )
+      node.children?.forEach((child) =>
+        visit(child, withinNote || node.type === 'footnote' || node.type === 'footnoteDefinition'),
+      );
+  };
+  visit(root);
+  return !!environment && !!(index || environment.includeUncited);
+}
+
+/** Attribute definitions resolve before the bibliography's semantic placement is selected. */
+export function placeBibliography(root: NativeNode) {
+  let placement: NativeNode | undefined;
+  const find = (node: NativeNode) => {
+    if (node.div && (node.div.id === 'refs' || node.data?.hProperties?.id === 'refs'))
+      placement = node;
+    else node.children?.forEach(find);
+  };
+  find(root);
+  if (placement)
+    placement.data = {
+      ...placement.data,
+      hProperties: {
+        ...placement.data?.hProperties,
+        id: 'refs',
+        'data-extended-markdown-bibliography': 'true',
+      },
+    };
+  else
+    root.children?.push({
+      type: 'paragraph',
+      position: root.position
+        ? { start: { ...root.position.end }, end: { ...root.position.end } }
+        : undefined,
+      data: {
+        hName: 'div',
+        hProperties: { id: 'refs', 'data-extended-markdown-bibliography': 'true' },
+      },
+      children: [],
+    });
+}
