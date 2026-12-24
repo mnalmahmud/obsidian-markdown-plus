@@ -101,7 +101,6 @@ interface PresentationData extends Span {
   readonly nativeTableCells?: readonly (readonly boolean[])[];
   readonly previewAfter?: boolean;
   readonly exampleReference?: string;
-  readonly headingReference?: number;
   readonly target?: number;
   readonly feature: string;
   readonly tag?: string;

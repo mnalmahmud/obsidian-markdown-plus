@@ -1,7 +1,7 @@
 import type { NativeNode } from '../../core/syntax';
 import { nativeLinePoint, nativeBlockLines, type NativeBlockParser } from '../../core/fragments';
 import { advancePoint, type SourcePoint } from '../../core/positions';
-import { gridGeometry, simpleGeometry, visualLine } from './geometry';
+import { gridGeometry, multilineGeometry, visualLine } from './geometry';
 import { parseAttributes, safeAttributes } from '../../document/attributes';
 import type { SyntaxFeature } from '../../document/feature';
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
@@ -37,7 +37,7 @@ function extendedTable(this: NativeBlockParser, eat: Eat, source: string, silent
       visualLine(line.slice(Math.min(indent, /^ */.exec(line)![0].length)).trimEnd()),
     );
   const grid = raw[0].trimStart().startsWith('+');
-  const geometry = grid ? gridGeometry(lines) : simpleGeometry(lines);
+  const geometry = grid ? gridGeometry(lines) : multilineGeometry(lines);
   if (!geometry) return;
   const last = geometry.end;
   const offsets = [0];
@@ -119,7 +119,7 @@ function extendedTable(this: NativeBlockParser, eat: Eat, source: string, silent
     className: 'extended-markdown-table',
     style: 'width:100%',
   });
-  table.table = { kind: grid ? 'grid' : 'simple', columns: geometry.columns };
+  table.table = { kind: grid ? 'grid' : 'multiline', columns: geometry.columns };
   table.presentation = { feature: 'tables', attributes: {}, hidden: [] };
   return eat(source.slice(0, consumed))(table);
 }

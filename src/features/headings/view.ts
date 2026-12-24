@@ -2,7 +2,7 @@ import { headingId, headingNumber } from '../../document/headings';
 import type { ReadingContext, ViewFeature } from '../../view/feature';
 import { installOutlineNumbers } from './outline';
 
-function presentHeadings({ root, binding, registry, patch, scope, linkTarget }: ReadingContext) {
+function presentHeadings({ root, binding, registry, patch, scope }: ReadingContext) {
   const embed = root.closest('.internal-embed');
   const nodes = (selector: string) =>
     [
@@ -20,10 +20,6 @@ function presentHeadings({ root, binding, registry, patch, scope, linkTarget }: 
       marker.append(number);
       patch.inserted(number);
     }
-  }
-  for (const link of nodes('a[data-extended-markdown-heading-reference]')) {
-    const heading = binding.heading(Number(link.dataset.extendedMarkdownHeadingReference));
-    if (heading) linkTarget(link, headingId(scope, heading.index), heading.from);
   }
 }
 

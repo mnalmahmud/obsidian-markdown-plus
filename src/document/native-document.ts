@@ -82,7 +82,6 @@ export function documentStructure(
         tag: node.presentation.tag,
         text: node.presentation.text,
         exampleReference: node.exampleReference,
-        headingReference: node.headingReference,
         from: point(node.position.start),
         to: point(node.position.end),
         ...(preview

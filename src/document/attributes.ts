@@ -1,9 +1,6 @@
 export type Attributes = Readonly<Record<string, string>>;
 export interface AttributeList {
-  kramdown: boolean;
-  /** A list marked `{:toc}` or `{:footnotes}` is replaced by the generated one. */
   attributes: Record<string, string>;
-  ignored: string[];
   operations: { name: string; value: string; append?: boolean }[];
 }
 
@@ -19,27 +16,20 @@ export function mergeAttributes(target: Record<string, string>, source: Attribut
         : value;
 }
 
-/** The shared Pandoc/kramdown attribute grammar. Resolution and DOM policy are separate. */
+/** The attribute grammar. Resolution and DOM policy are separate. */
 export function parseAttributeList(
   source: string,
   onId?: (from: number, to: number) => void,
 ): AttributeList | undefined {
   if (source[0] !== '{' || attributeEnd(source) !== source.length) return;
   let rest = source.slice(1, -1);
-  const kramdown = rest.startsWith(':');
-  if (kramdown) {
-    rest = rest.slice(1);
-    if (rest === ':')
-      rest = ''; // kramdown's empty span separator.
-    else if (/^(?:[\w-]*:|\/)/.test(rest)) return;
-  }
   rest = rest.trimStart();
-  if (!rest && !kramdown) return;
+  // `{:.name}` is not supported: `{.name}` is the only way to write a list.
+  if (!rest || rest.startsWith(':')) return;
   const attributes: Record<string, string> = Object.create(null),
-    operations: AttributeList['operations'] = [],
-    ignored: string[] = [];
+    operations: AttributeList['operations'] = [];
   while (rest) {
-    if (!kramdown && /^(?:-)(?:\s|$)/.test(rest)) {
+    if (/^(?:-)(?:\s|$)/.test(rest)) {
       mergeAttributes(attributes, { class: 'unnumbered' });
       operations.push({ name: 'class', value: 'unnumbered', append: true });
       rest = rest.slice(1).trimStart();
@@ -49,26 +39,16 @@ export function parseAttributeList(
       /^(?:([#.])([^\s{}]+)|([\w:-]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^\s"'=<>`{}]+)))(?=\s|$)/.exec(
         rest,
       );
-    if (!match) {
-      // A bare word is a kramdown feature that this plugin does not have; keep it visible.
-      if (!kramdown || /^\w[\w-]*(?=\s|$)/.test(rest)) return;
-      const invalid = /^\S+/.exec(rest)![0];
-      ignored.push(invalid);
-      rest = rest.slice(invalid.length).trimStart();
-      continue;
-    }
+    if (!match) return;
     if (match[1] === '#') {
-      if (kramdown && !/^[a-z][\w:-]*$/i.test(match[2])) return;
       attributes.id = match[2];
       const end = source.length - 1 - rest.length + match[0].length;
       onId?.(end - match[2].length, end);
       operations.push({ name: 'id', value: match[2] });
     } else if (match[1] === '.') {
-      if (kramdown && /[.#]/.test(match[2])) return;
       mergeAttributes(attributes, { class: match[2] });
       operations.push({ name: 'class', value: match[2], append: true });
     } else {
-      if (kramdown && (match[6] !== undefined || !/^[\w][\w-]*$/.test(match[3]))) return;
       attributes[match[3]] = (match[4] ?? match[5] ?? match[6]).replace(/\\([\\"'{}])/g, '$1');
       if (match[3] === 'id' && onId) {
         const raw = match[4] ?? match[5] ?? match[6];
@@ -80,7 +60,7 @@ export function parseAttributeList(
     }
     rest = rest.slice(match[0].length).trimStart();
   }
-  return { kramdown, attributes, operations, ignored };
+  return { attributes, operations };
 }
 
 function applyOperations(target: Record<string, string>, operations: AttributeList['operations']) {

@@ -33,7 +33,6 @@ test('cross-reference rename edits direct IDs and exact keys across native block
     ['tbl', '| A |\n| --- |\n| B |\n\nTable: Caption {#tbl:old}'],
     ['eq', '$$\nx = 1\n$$\n{#eq:old}'],
     ['lst', '```{.js #lst:old caption="Code"}\nconsole.log(1);\n```'],
-    ['sec', '{: id="sec:old" }\n## Methods'],
   ]) {
     const id = kind + ':old';
     const next = kind + ':new';

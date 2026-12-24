@@ -175,7 +175,7 @@ After^[Inline.].
 
 $$x$$ {#eq:energy}
 
-See [Methods x], [@sec:methods] and [@eq:energy]. `<b>x</b>`{=html}
+See [Methods x], [@sec:methods] and [@eq:energy].
 =====
 ::: {#thm:line layout-ncol=2}
 

@@ -106,7 +106,7 @@ const verifySyntax = (path) => {
       'Details',
       'native link',
     ],
-    ['{:.', '{{TOC}}', '[@fig:sample]', ':::'],
+    ['{.', '{{TOC}}', '[@fig:sample]', ':::'],
   );
   assert.match(poppler('pdfinfo', '-dests', path), /extended-markdown-reference-/);
   const xml = poppler('pdftohtml', '-xml', '-i', '-stdout', path);

@@ -2,7 +2,6 @@ import { plainLabel } from '../../core/labels';
 import type { NativeNode } from '../../core/syntax';
 import type { SyntaxFeature } from '../../document/feature';
 import { advanceSection } from '../../document/references';
-import { linkHeadings } from './links';
 
 const literal = new Set(['code', 'inlineCode', 'math', 'inlineMath', 'html', 'comment', 'yaml']);
 
@@ -77,8 +76,5 @@ function prepareHeadings(root: NativeNode, properties: Record<string, unknown>) 
 
 export const headings: SyntaxFeature = {
   name: 'headings',
-  resolve: (root, { properties }) => {
-    prepareHeadings(root, properties);
-    linkHeadings(root);
-  },
+  resolve: (root, { properties }) => prepareHeadings(root, properties),
 };

@@ -505,7 +505,6 @@ End.
     nativeName: heading.dataset.heading,
     cachedName: app.metadataCache.getFileCache(file).headings.at(-1).heading,
     nativeLinkResolved: !root.querySelector('a.internal-link.is-unresolved'),
-    headingLink: root.querySelector('a[data-extended-markdown-heading-reference]')?.textContent,
     references: [...root.querySelectorAll('[data-extended-markdown-reference-cluster]')].map(
       (node) => node.textContent,
     ),
@@ -559,7 +558,6 @@ function checkPandocForms(value) {
     nativeName: 'Methods *now* {#sec:methods}',
     cachedName: 'Methods *now* {#sec:methods}',
     nativeLinkResolved: true,
-    headingLink: 'Methods now',
     references: ['Section 1.1', 'Equation 1'],
     footnotesPlaced: true,
     outline: ['Start', 'Methods now'],
@@ -597,7 +595,7 @@ Text.
 
 :::
 
-a ![C](sample.svg){#pic width=50%} [m]{.mark}
+a ![C](sample.svg){#pic width=50%}
 `;
   const { open, reading: readingRoot, wait } = nativeTest;
   const file = await app.vault.create('layouts.md', source);
@@ -623,7 +621,6 @@ a ![C](sample.svg){#pic width=50%} [m]{.mark}
     lines: Math.round(
       block.getBoundingClientRect().height / parseFloat(getComputedStyle(block).lineHeight),
     ),
-    marked: getComputedStyle(root.querySelector('.mark')).backgroundColor !== 'rgba(0, 0, 0, 0)',
     grid: grid(root),
     theorem: root.querySelector('h2')?.textContent.trim(),
     share: share(image),
@@ -659,7 +656,6 @@ function checkLayouts({ reading, live }) {
     filename: 'run.js',
     background: true,
     lines: 4,
-    marked: true,
     grid: true,
     theorem: 'Theorem 1 (Line)',
   });
@@ -1165,7 +1161,7 @@ async function syntax() {
     figure: root.querySelector('figure figcaption')?.textContent,
     caption: root.querySelector('table caption')?.textContent,
     contents: all(root, 'nav.extended-markdown-toc a').map((link) => link.textContent),
-    raw: ['{:.', '{{TOC}}', '[@fig:sample]'].filter((token) => root.textContent.includes(token)),
+    raw: ['{.', '{{TOC}}', '[@fig:sample]'].filter((token) => root.textContent.includes(token)),
   };
   await wait('native heading metadata', () =>
     app.metadataCache
@@ -1537,7 +1533,7 @@ async function attributes() {
     );
     editor.setCursor(definition);
     await wait('the attribute source to reveal', () =>
-      content(view).textContent.includes('{:.sample'),
+      content(view).textContent.includes('{.sample'),
     );
     editor.replaceRange('.updated', definition, {
       ...definition,

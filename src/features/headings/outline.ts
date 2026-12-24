@@ -21,7 +21,7 @@ function outlineView(view: unknown): view is OutlineView {
 function headingText(name: string): string {
   const at = name.lastIndexOf('{');
   const attributes = at < 0 ? undefined : parseAttributeList(name.slice(at).trim());
-  return attributes && !attributes.kramdown ? name.slice(0, at).trimEnd() : name;
+  return attributes ? name.slice(0, at).trimEnd() : name;
 }
 
 function attach(

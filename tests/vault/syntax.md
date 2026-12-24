@@ -4,10 +4,10 @@ numberSections: true
 
 # Overview
 
+{.styled .important title="Direct"}
 Styled paragraph.
-{:.styled .important title="Direct"}
 
-This is **emphasized**{:.sample .important title="Emphasis"}.
+This is **emphasized**{.sample .important title="Emphasis"}.
 
 ![Reference figure](sample.svg){#fig:sample}
 

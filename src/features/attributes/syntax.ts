@@ -94,7 +94,6 @@ const eligible = (node?: NativeNode) =>
     'definition',
     'footnoteDefinition',
     'extendedBlockAttributes',
-    'extendedInvalidAttributes',
   ].includes(node.type);
 function conceal(node: NativeNode) {
   node.type = 'paragraph';
@@ -147,23 +146,11 @@ function labelledEquation(node: NativeNode): boolean {
 function applyAttributes(root: NativeNode): void {
   const report = (message: string) => (root.diagnostics ??= []).push(message),
     ignored = new Set<string>();
-  const collect = (node: NativeNode) => {
-    if (literal.has(node.type)) return;
-    if (node.type === 'extendedInvalidAttributes') {
-      report(`Invalid attribute syntax at line ${node.position?.start.line}`);
-      node.type = 'paragraph';
-      node.children = [{ type: 'text', value: node.value, position: node.position }];
-    } else node.children?.forEach(collect);
-  };
-  collect(root);
   const attach = (node: NativeNode) => {
     if (literal.has(node.type) || !node.children) return;
     if (node.type === 'listItem' || ['dt', 'dd'].includes(node.data?.hName ?? '')) {
       const content = node.children[0]?.type === 'paragraph' ? node.children[0] : node;
-      while (
-        content.children?.[0]?.type === 'extendedAttributes' &&
-        parseAttributeList(content.children[0].value!)?.kramdown
-      ) {
+      while (content.children?.[0]?.type === 'extendedAttributes') {
         const item = content.children.shift()!;
         (node.attributeSources ??= []).push(item.value!);
         node.presentation ??= { attributes: {}, hidden: [] };
@@ -176,12 +163,6 @@ function applyAttributes(root: NativeNode): void {
     for (const child of node.children) {
       const previous = children.at(-1);
       if (child.type === 'extendedAttributes') {
-        const list = parseAttributeList(child.value!)!;
-        if (list.kramdown && !Object.keys(list.attributes).length) {
-          conceal(child);
-          children.push(child);
-          continue;
-        }
         if (
           previous &&
           (inline.has(previous.type) ||
@@ -237,12 +218,7 @@ function applyAttributes(root: NativeNode): void {
         const last = !node.children
           .slice(node.children.indexOf(child) + 1)
           .some((after) => after.type !== 'text' || after.value?.trim());
-        if (
-          node.type === 'heading' &&
-          !list.kramdown &&
-          last &&
-          (!previous || previous.type === 'text')
-        ) {
+        if (node.type === 'heading' && last && (!previous || previous.type === 'text')) {
           (node.attributeSources ??= []).push(child.value!);
           node.presentation ??= { attributes: {}, hidden: [] };
           if (child.position) node.presentation.hidden.push(child.position);
@@ -253,11 +229,7 @@ function applyAttributes(root: NativeNode): void {
           children.push(child);
           continue;
         }
-        if (list.kramdown) {
-          if (Object.keys(list.attributes).length)
-            report(`Unattached inline attributes at line ${child.position?.start.line}`);
-          conceal(child);
-        } else child.type = 'text';
+        child.type = 'text';
       }
       children.push(child);
     }
@@ -265,57 +237,31 @@ function applyAttributes(root: NativeNode): void {
     for (let i = 0; i < children.length; i++) {
       const first = children[i];
       if (first.type !== 'extendedBlockAttributes') continue;
-      const list = parseAttributeList(first.value!)!,
-        group = [first];
-      if (list.kramdown)
-        while (
-          children[i + group.length]?.type === 'extendedBlockAttributes' &&
-          parseAttributeList(children[i + group.length].value!)?.kramdown &&
-          children[i + group.length].position!.start.line === group.at(-1)!.position!.end.line + 1
-        )
-          group.push(children[i + group.length]);
       const previous = children[i - 1],
-        next = children[i + group.length];
+        next = children[i + 1];
       const target =
-        (list.kramdown || (previous?.type === 'math' && list.attributes.id?.startsWith('eq:'))) &&
-        eligible(previous) &&
-        previous!.position?.end.line === first.position!.start.line - 1
+        previous?.type === 'math' &&
+        parseAttributes(first.value!)!.id?.startsWith('eq:') &&
+        previous.position?.end.line === first.position!.start.line - 1
           ? previous
-          : eligible(next) && next!.position?.start.line === group.at(-1)!.position!.end.line + 1
+          : eligible(next) && next.position?.start.line === first.position!.end.line + 1
             ? next
             : undefined;
-      if (!target) {
-        for (const item of group) {
-          if (list.kramdown) {
-            report(`Unattached block attributes at line ${item.position?.start.line}`);
-            conceal(item);
-          } else {
-            item.type = 'paragraph';
-            item.children = [{ type: 'text', value: item.value, position: item.position }];
-          }
-        }
-        i += group.length - 1;
+      const safe =
+        target &&
+        safeAttributes(resolveAttributes([...(target.attributeSources ?? []), first.value!]), true);
+      if (!safe) {
+        if (target)
+          report(`Unsafe or unsupported attributes at line ${first.position?.start.line}`);
+        // Keep the syntax beside its owner, never as a table row or list item.
+        first.type = 'paragraph';
+        first.children = [{ type: 'text', value: first.value, position: first.position }];
         continue;
       }
-      const sources = group.map((item) => item.value!);
-      if (
-        !safeAttributes(resolveAttributes([...(target.attributeSources ?? []), ...sources]), true)
-      ) {
-        // Keep rejected block syntax beside its owner, never as a table row or list item.
-        for (const item of group) {
-          report(`Unsafe or unsupported attributes at line ${item.position?.start.line}`);
-          item.type = 'paragraph';
-          item.children = [{ type: 'text', value: item.value, position: item.position }];
-        }
-        i += group.length - 1;
-        continue;
-      }
-      (target.attributeSources ??= []).push(...sources);
+      (target.attributeSources ??= []).push(first.value!);
       target.presentation ??= { attributes: {}, hidden: [] };
-      target.presentation.hidden.push(
-        ...group.flatMap((item) => (item.position ? [item.position] : [])),
-      );
-      children.splice(i, group.length);
+      if (first.position) target.presentation.hidden.push(first.position);
+      children.splice(i, 1);
       i--;
     }
   };
@@ -340,10 +286,7 @@ function applyAttributes(root: NativeNode): void {
         };
       }
       for (const source of node.attributeSources)
-        for (const token of [
-          ...(parseAttributeList(source)?.ignored ?? []),
-          ...Object.keys(parseAttributes(source) ?? {}).filter(unknownAttribute),
-        ])
+        for (const token of Object.keys(parseAttributes(source) ?? {}).filter(unknownAttribute))
           if (!ignored.has(token)) {
             ignored.add(token);
             report(`Ignored attribute token: ${token}`);
@@ -469,7 +412,7 @@ function withCodeAttributes(original: Function) {
     const parsed = parseAttributes(info.slice(at, end));
     if (!parsed) return node;
     const values = { ...parsed };
-    if (!info.slice(0, at).trim() && !info.slice(at).startsWith('{:') && values.class) {
+    if (!info.slice(0, at).trim() && values.class) {
       const [language, ...classes] = values.class.split(/\s+/);
       node.lang = language;
       values.class = classes.join(' ');
@@ -485,13 +428,11 @@ function withCodeAttributes(original: Function) {
     Object.assign(node, {
       type: 'paragraph',
       attributeSources: [
-        info.slice(at, end).startsWith('{:')
-          ? info.slice(at, end)
-          : '{' +
-            Object.entries(values)
-              .map(([key, value]) => key + '=' + JSON.stringify(value))
-              .join(' ') +
-            '}',
+        '{' +
+          Object.entries(values)
+            .map(([key, value]) => key + '=' + JSON.stringify(value))
+            .join(' ') +
+          '}',
       ],
       position: node.position,
       data: {
@@ -514,14 +455,7 @@ function blockAttributes(eat: Eat, source: string, silent?: boolean) {
   const end = source.indexOf('\n'),
     line = end < 0 ? source : source.slice(0, end),
     trimmed = line.trim();
-  const list = parseAttributeList(trimmed);
-  if (!list) {
-    if (!/^\{:(?:[\w-]+:|[.#\s])/.test(trimmed)) return;
-    // Text after the closing brace makes this an inline list, such as `- {:.done} Item`.
-    if ((attributeEnd(trimmed) ?? trimmed.length) < trimmed.length) return;
-    if (silent) return true;
-    return eat(line)({ type: 'extendedInvalidAttributes', value: line });
-  }
+  if (!parseAttributeList(trimmed)) return;
   if (silent) return true;
   return eat(line)({
     type: 'extendedBlockAttributes',
@@ -529,43 +463,10 @@ function blockAttributes(eat: Eat, source: string, silent?: boolean) {
   });
 }
 
-/** Attribute lines terminate native lazy container continuation at their structural indentation. */
-function withAttributeBoundaries(original: Function, kind: 'list' | 'blockquote') {
-  const tokenizer = function (this: InlineParser, eat: Eat, source: string, silent?: boolean) {
-    const opening = (
-      kind === 'blockquote' ? /^ {0,3}>[ \t]?/ : /^ {0,3}(?:[-+*]|[\w#]+[.)])[ \t]+/
-    ).exec(source);
-    if (!opening) return Reflect.apply(original, this, [eat, source, silent]);
-    let from = source.indexOf('\n') + 1;
-    while (from > 0 && from < source.length) {
-      const end = source.indexOf('\n', from),
-        line = source.slice(from, end < 0 ? undefined : end),
-        indent = /^ */.exec(line)![0].length;
-      if (
-        indent <= 3 &&
-        (kind === 'blockquote' || indent < opening[0].length) &&
-        line.trimStart().startsWith('{:') &&
-        parseAttributeList(line.trim())
-      ) {
-        source = source.slice(0, from);
-        break;
-      }
-      from = end < 0 ? 0 : end + 1;
-    }
-    return Reflect.apply(original, this, [eat, source, silent]);
-  };
-  Object.assign(tokenizer, original);
-  return tokenizer;
-}
-
 export const attributes: SyntaxFeature = {
   name: 'attributes',
   blocks: { extendedBlockAttributes: { tokenize: blockAttributes, interruptsParagraph: true } },
-  wraps: [
-    ['list', (original) => withAttributeBoundaries(original, 'list')],
-    ['blockquote', (original) => withAttributeBoundaries(original, 'blockquote')],
-    ['fencedCode', withCodeAttributes],
-  ],
+  wraps: [['fencedCode', withCodeAttributes]],
   inlines: { extendedSpan: spanToken, extendedAttributes: attributeToken },
   attach: applyAttributes,
 };

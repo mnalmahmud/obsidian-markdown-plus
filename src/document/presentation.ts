@@ -66,10 +66,6 @@ export function preparePresentation(
         };
       }
     }
-    if (mark.headingReference !== undefined) {
-      const heading = document.outline?.find(({ index }) => index === mark.headingReference);
-      return heading ? { ...mark, target: heading.from } : mark;
-    }
     const example = mark.exampleReference && document.examples.get(mark.exampleReference);
     return example
       ? {

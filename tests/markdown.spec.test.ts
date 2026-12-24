@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { nativeHtml, analyze } from './native-source';
 import { NumberingRegistry } from '../src/core/registry';
@@ -44,6 +43,21 @@ const cases: Rule[] = [
     name: 'bracketed spans retain native emphasis',
     source: '[Read **this**]{.important}',
     text: { 'span.important > strong': ['this'] },
+  },
+  {
+    spec: pandoc + '#extension-attributes',
+    name: 'attributes go above a block, after inline text and first in a list item',
+    source:
+      '{.a title="T"}\nText *b*{.b}{.c}.\n\n- {.item} One\n- Two\n\n{.quote}\n> Q\n\n{.items}\n- Three',
+    text: {
+      'p.a': ['Text b.'],
+      'em.b.c': ['b'],
+      'li.item': [' One'],
+      'blockquote.quote': ['Q'],
+      'ul.items': ['Three'],
+    },
+    attributes: { 'p.a': { title: 'T' } },
+    presentation: true,
   },
   {
     spec: pandoc + '#extension-definition_lists',
@@ -164,35 +178,6 @@ const cases: Rule[] = [
     presentation: true,
   },
   {
-    spec: pandoc + '#extension-implicit_header_references',
-    name: 'a heading name in brackets links to it unless a link definition has that name',
-    source:
-      '[My Heading], [text][my heading], [Ref][] and [none]\n\n# My Heading\n\n# Ref\n\n[ref]: https://example.com',
-    text: {
-      'a[data-extended-markdown-heading-reference="0"]': ['My Heading', 'text'],
-      'a[href="https://example.com"]': ['Ref'],
-      p: ['My Heading, text, Ref and [none]'],
-    },
-  },
-  {
-    spec: pandoc + '#extension-raw_attribute',
-    name: 'raw HTML is shown and raw text for other formats is left out',
-    source:
-      'A `<b>x</b>`{=html}`\\y`{=latex} b\n\n```{=html}\n<i>z</i>\n```\n\n```{=latex}\n\\w\n```',
-    text: { 'p > b': ['x'], p: ['A x b'], i: ['z'], 'code, pre': [] },
-  },
-  {
-    spec: pandoc + '#extension-pandoc_title_block',
-    name: 'percent lines at the start of a note are its title block',
-    source: '% My *title*\n  goes on\n% A; B\n% June\n\n% Not a title',
-    text: {
-      'header > h1.title': ['My title goes on'],
-      'header > .author': ['A; B'],
-      'header > .date': ['June'],
-      'header + p': ['% Not a title'],
-    },
-  },
-  {
     spec: 'https://mystmd.org/guide/code',
     name: 'a code block can show a file name and emphasize lines',
     source:
@@ -295,50 +280,6 @@ for (const rule of cases) {
     }
   });
 }
-test('attribute lists conform to recorded kramdown 2.5.2 results', async () => {
-  const reference = JSON.parse(readFileSync('tests/kramdown.json', 'utf8')) as {
-    cases: {
-      name: string;
-      source: string;
-      difference?: string;
-      targets: { selector: string; attributes: Record<string, string> }[];
-    }[];
-  };
-  for (const example of reference.cases) {
-    const root = renderSpec(example.source, true);
-    if (example.difference === 'documented-adjacency') {
-      assert.equal(root.querySelector('.orphan'), null);
-      continue;
-    }
-    for (const target of example.targets) {
-      const element =
-        target.selector === 'img'
-          ? (root.querySelector('.internal-embed') ?? root.querySelector('img'))
-          : root.querySelector(target.selector);
-      assert.ok(element, example.name + ': ' + target.selector);
-      for (const [name, value] of Object.entries(target.attributes)) {
-        if (
-          name === 'class' &&
-          (['A', 'IMG'].includes(element.tagName) || target.selector === 'img')
-        ) {
-          for (const token of value.split(/\s+/))
-            assert.ok(
-              element.classList.contains(token),
-              example.name + ': ' + target.selector + ' .' + token,
-            );
-          continue;
-        }
-        if (name === 'id' && /^H[1-6]$/.test(element.tagName)) {
-          assert.equal(element.id, '');
-          assert.ok(element.getAttribute('data-heading'));
-          continue;
-        }
-        assert.equal(element.getAttribute(name), value, example.name + ': ' + name);
-      }
-    }
-  }
-});
-
 test('a second view of a note keeps its custom IDs, and one view never repeats an ID', () => {
   for (const source of ['::: {#x}\n\nText\n\n:::', 'a ![A](a.png){#x}', '[l](https://e.com){#x}']) {
     const { document } = new JSDOM(
@@ -371,6 +312,10 @@ test('removed syntax stays visible as it was written', () => {
     '{:important: .highlight}',
     '{:toc}',
     '{:footnotes .notes}',
+    '{:.note}',
+    'Some **text**{:.note}.',
+    '% A title',
+    'See [Methods].',
     'Some **text**{:important}.',
   ]) {
     const root = renderSpec('---\ntitle: Note\n---\n\n' + line, true);

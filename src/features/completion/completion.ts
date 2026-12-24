@@ -9,7 +9,6 @@ export interface CompletionTrigger {
   attribute?: string;
   quote?: string;
   classes?: boolean;
-  kramdown?: boolean;
 }
 export interface Completion {
   family: CompletionTrigger['family'];
@@ -25,7 +24,6 @@ const classes = [
   'align-justify',
   'underline',
   'smallcaps',
-  'mark',
   'columns',
   'column',
   'panel-tabset',
@@ -83,7 +81,7 @@ export function completionTrigger(line: string): CompletionTrigger | undefined {
     else if (char === '}') brace = -1;
     else if (char === '{') return;
   }
-  if (brace < 0) return;
+  if (brace < 0 || line[brace + 1] === ':') return;
   const body = line.slice(brace + 1),
     value = /([\w:-]+)\s*=\s*(?:"([^"\n]*)|'([^'\n]*)|([^\s"'=<>`{}]*))$/.exec(body);
   if (value) {
@@ -96,11 +94,10 @@ export function completionTrigger(line: string): CompletionTrigger | undefined {
       quote,
       query,
       from: line.length - query.length,
-      kramdown: body.startsWith(':'),
     };
   }
   if (quoted) return;
-  const token = /(?:^|\s|:)([.\w-]*)$/.exec(body);
+  const token = /(?:^|\s)([.\w-]*)$/.exec(body);
   if (!token) return;
   const query = token[1];
   return {
@@ -108,7 +105,6 @@ export function completionTrigger(line: string): CompletionTrigger | undefined {
     query,
     from: line.length - query.length,
     classes: query.startsWith('.'),
-    kramdown: body.startsWith(':'),
   };
 }
 
@@ -237,8 +233,7 @@ export function completionEdit(
     if (trigger.quote) {
       text = text.replaceAll('\\', '\\\\').replaceAll(trigger.quote, '\\' + trigger.quote);
       if (line[to] !== trigger.quote) text += trigger.quote;
-    } else if (trigger.kramdown)
-      text = '"' + text.replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"';
+    }
   } else {
     to += /^[.\w-]*/.exec(tail)![0].length;
     if (text.endsWith('=""')) {

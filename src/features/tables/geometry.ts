@@ -189,12 +189,13 @@ export function gridGeometry(lines: VisualLine[]): TableGeometry | undefined {
 }
 
 const dashes = (line: string) => /^ {0,3}-{3,}(?:[ \t]+-{3,})+[ \t]*$/.test(line);
-export function simpleGeometry(lines: VisualLine[]): TableGeometry | undefined {
+/** Rows are separated by blank lines, and dashed lines stand above and below the table. */
+export function multilineGeometry(lines: VisualLine[]): TableGeometry | undefined {
   const plain = lines.map((line) => line.text),
     first = dashes(plain[0] ?? ''),
     hasOuter = /^ {0,3}-{3,}[ \t]*$/.test(plain[0] ?? '');
   let separator = first ? 0 : plain.findIndex((line, i) => i > 0 && i < 12 && dashes(line));
-  if (separator < 0 || (!first && !hasOuter && separator !== 1)) return;
+  if (separator < 0 || (!first && !hasOuter)) return;
   const ranges = [...plain[separator].matchAll(/-{3,}/g)].map((m) => ({
     start: m.index,
     end: m.index + m[0].length,
@@ -203,35 +204,23 @@ export function simpleGeometry(lines: VisualLine[]): TableGeometry | undefined {
   const bounds = ranges.map((r, i) => (i === 0 ? 0 : r.start)),
     columns = ranges.length;
   let end = separator + 1;
-  while (
-    end < plain.length &&
-    plain[end].trim() &&
-    !/^ {0,3}-{3,}[ \t]*$/.test(plain[end]) &&
-    !dashes(plain[end])
-  )
-    end++;
-  const multiline = hasOuter || (first && plain[end] === '');
-  if (multiline) {
-    end = separator + 1;
-    while (end < plain.length && !/^ {0,3}-{3,}(?:[ \t]+-{3,})*[ \t]*$/.test(plain[end])) end++;
-    if (end >= plain.length) return;
-  }
-  if (end === separator + 1) return;
+  while (end < plain.length && !/^ {0,3}-{3,}(?:[ \t]+-{3,})*[ \t]*$/.test(plain[end])) end++;
+  if (end >= plain.length || end === separator + 1) return;
+  // Without the outer lines, only a blank line between rows tells this from ordinary text.
+  if (!hasOuter && plain.slice(separator + 1, end).every((line) => line.trim())) return;
   const groups: number[][] = [];
   if (separator > (hasOuter ? 1 : 0))
     groups.push(
       Array.from({ length: separator - (hasOuter ? 1 : 0) }, (_, n) => (hasOuter ? 1 : 0) + n),
     );
-  if (multiline) {
-    let group: number[] = [];
-    for (let row = separator + 1; row < end; row++)
-      if (plain[row].trim()) group.push(row);
-      else if (group.length) {
-        groups.push(group);
-        group = [];
-      }
-    if (group.length) groups.push(group);
-  } else for (let row = separator + 1; row < end; row++) groups.push([row]);
+  let group: number[] = [];
+  for (let row = separator + 1; row < end; row++)
+    if (plain[row].trim()) group.push(row);
+    else if (group.length) {
+      groups.push(group);
+      group = [];
+    }
+  if (group.length) groups.push(group);
   if (!groups.length) return;
   const cells = groups.flatMap((group, row) =>
     bounds.map((from, column) => ({
@@ -260,9 +249,6 @@ export function simpleGeometry(lines: VisualLine[]): TableGeometry | undefined {
         right = /\s$/.test(header);
       return left ? (right ? 'center' : 'right') : right ? 'left' : undefined;
     }),
-    end:
-      multiline || dashes(plain[end] ?? '') || /^ {0,3}-{3,}[ \t]*$/.test(plain[end] ?? '')
-        ? end
-        : end - 1,
+    end,
   };
 }
