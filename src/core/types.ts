@@ -1,4 +1,25 @@
-import type { CitationSyntax } from '../features/citations/syntax';
+export interface CitationItem {
+  id: string;
+  prefix?: string;
+  prefixMarkup?: string;
+  suffixMarkup?: string;
+  suffix?: string;
+  locator?: string;
+  label?: string;
+  'suppress-author'?: boolean;
+}
+export interface CitationSyntax {
+  unsupported?: boolean;
+  items: CitationItem[];
+  narrative: boolean;
+  length: number;
+}
+export type ReferenceKind = 'fig' | 'tbl' | 'eq' | 'lst' | 'sec';
+export interface ReferenceOptions {
+  prefixes?: Partial<Record<ReferenceKind, string[]>>;
+  chapters?: boolean;
+  chaptersDepth?: number;
+}
 export interface Metadata {
   readonly lang?: string;
   readonly dir?: 'ltr' | 'rtl' | 'auto';
@@ -70,7 +91,7 @@ interface PresentationData extends Span {
     readonly count: number;
     readonly anchors: boolean;
   };
-  readonly documentReference?: readonly import('../features/citations/syntax').CitationItem[];
+  readonly documentReference?: readonly CitationItem[];
   readonly element?: 'embed' | 'table';
   readonly tableStart?: number;
   readonly editorEquation?: string;
@@ -105,7 +126,7 @@ export interface CitationModel extends Span, CitationSyntax {
 export interface DocumentTarget {
   readonly id: string;
   readonly marker?: Span;
-  readonly kind: import('../features/references/format').ReferenceKind;
+  readonly kind: ReferenceKind;
   readonly ordinal: number;
   readonly chapter?: (number | string)[];
   readonly label?: string;
@@ -132,7 +153,7 @@ export interface DocumentModel {
     readonly numbers?: readonly (number | string)[];
     readonly context: Context;
   })[];
-  readonly referenceOptions?: import('../features/references/format').ReferenceOptions;
+  readonly referenceOptions?: ReferenceOptions;
   readonly targets?: ReadonlyMap<string, DocumentTarget>;
   readonly crossReferenceKeys?: readonly (Span & { id: string })[];
   readonly frontmatter?: Span;

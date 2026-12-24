@@ -4,7 +4,7 @@ import { JSDOM } from 'jsdom';
 import { NumberingRegistry } from '../src/core/registry';
 import { analyze, nativeSource, nativeHtml, nativeRender, analyzeCitations } from './native-source';
 import { RenderBinding } from '../src/document/binding';
-import { presentReading } from '../src/rendering/reading';
+import { presentReading } from '../src/app/reading';
 import { projectDocument, sourceOffset } from '../src/document/projection';
 import { DocumentService } from '../src/document/service';
 import {
@@ -12,7 +12,7 @@ import {
   completionCandidates,
   completionEdit,
   completionAllowed,
-} from '../src/document/completion';
+} from '../src/features/completion/completion';
 import { revisionEdits } from '../src/features/revisions/editing';
 import { documentCitations } from '../src/features/citations/order';
 import { copyWithFootnotes, pasteWithFootnotes } from '../src/features/footnotes/clipboard-text';

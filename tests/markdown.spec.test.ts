@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { nativeHtml, analyze } from './native-source';
 import { NumberingRegistry } from '../src/core/registry';
 import { RenderBinding } from '../src/document/binding';
-import { presentReading } from '../src/rendering/reading';
+import { presentReading } from '../src/app/reading';
 
 function renderSpec(source: string, presentation = false) {
   const root = new JSDOM(nativeHtml(source)).window.document.body;

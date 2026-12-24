@@ -1,6 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import { imageDimensions } from './sizing';
-import { enableImageReset } from '../../obsidian/image-menu';
+import { enableImageReset } from './menu';
 
 export function relativeImageReset(view: EditorView, embed: Element | null | undefined) {
   if (!embed || view.state.readOnly || view.composing || !view.contentDOM.contains(embed)) return;

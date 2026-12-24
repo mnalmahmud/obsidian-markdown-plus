@@ -1,13 +1,23 @@
-import { editorInfoField, type App, type HoverPopover } from 'obsidian';
+import { editorInfoField, type App, type Component, type HoverPopover } from 'obsidian';
 import type { EditorView } from '@codemirror/view';
 import type { DocumentModel } from '../../core/types';
 import type { DocumentService } from '../../document/service';
-import type { RenderedDocuments } from '../../rendering/controller';
 import { projectDocument } from '../../document/projection';
 import { RenderBinding } from '../../document/binding';
-import { createHover, hasPagePreview } from '../../obsidian/hover';
+import { createHover, hasPagePreview } from '../../view/hover';
 
 export const footnoteHoverSource = 'extended-markdown-footnotes';
+
+/** Renders part of a note with the numbering of the whole note. */
+interface ContentRenderer {
+  renderContent(
+    element: HTMLElement,
+    source: string,
+    binding: RenderBinding,
+    path: string,
+    component: Component,
+  ): Promise<void>;
+}
 
 export class FootnotePreviews {
   private disposed = false;
@@ -15,7 +25,7 @@ export class FootnotePreviews {
   constructor(
     private readonly app: App,
     private readonly documents: DocumentService,
-    private readonly reading: RenderedDocuments,
+    private readonly reading: ContentRenderer,
     private readonly diagnostic: (message: string) => void,
   ) {}
   async show(

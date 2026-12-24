@@ -2,10 +2,10 @@ import { StateField, type EditorState, type Extension, type Range } from '@codem
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import { editorInfoField, editorLivePreviewField, sanitizeHTMLToDom } from 'obsidian';
 import type { DocumentModel } from '../../core/types';
-import type { CitationResult } from './engine';
-import { editorAnalysis } from '../../rendering/analysis';
+import type { CitationResult } from '../../document/citations';
+import { editorAnalysis } from '../../view/analysis';
 import { citationContents } from './content';
-import { createHover } from '../../obsidian/hover';
+import { createHover } from '../../view/hover';
 
 interface Host {
   analyze(source: string): DocumentModel;

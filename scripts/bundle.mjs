@@ -7,7 +7,7 @@ mkdirSync(destination, { recursive: true });
 const license = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
 const notices = readFileSync(new URL('./THIRD_PARTY_NOTICES', import.meta.url), 'utf8');
 const worker = await build({
-  entryPoints: ['src/rendering/native-worker.ts'],
+  entryPoints: ['src/app/worker.ts'],
   bundle: true,
   write: false,
   metafile: true,
@@ -17,7 +17,7 @@ const worker = await build({
   minify: true,
 });
 const main = await build({
-  entryPoints: ['src/main.ts'],
+  entryPoints: ['src/app/main.ts'],
   plugins: [customRbnfRules],
   write: false,
   metafile: true,

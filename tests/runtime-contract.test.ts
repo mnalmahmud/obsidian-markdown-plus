@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { nativeWorkerSession } from './native-source';
 import { sourceOffset } from '../src/document/projection';
-import { SourceUpdates } from '../src/rendering/sources';
+import { SourceUpdates } from '../src/app/sources';
 import { replaceMethod } from '../src/core/hooks';
-import { PresentationPatch } from '../src/rendering/patch';
+import { PresentationPatch } from '../src/view/patch';
 import { EditorState } from '@codemirror/state';
 import { keymap, type EditorView } from '@codemirror/view';
 import { listEditing } from '../src/features/lists/editing';
@@ -128,7 +128,7 @@ test('unmapped projection offsets cannot become source destinations', () => {
 });
 
 test('unloading a rendered section cancels a pending read before it can decorate the DOM', async () => {
-  const { RenderedDocuments } = await import('../src/rendering/controller');
+  const { RenderedDocuments } = await import('../src/app/controller');
   const { NumberingRegistry } = await import('../src/core/registry');
   const { DocumentService } = await import('../src/document/service');
   const { nativeSource } = await import('./native-source');
@@ -168,7 +168,7 @@ test('unloading a rendered section cancels a pending read before it can decorate
 });
 
 test('Reading View reuses current native source and rereads when it changes during preparation', async () => {
-  const { RenderedDocuments } = await import('../src/rendering/controller');
+  const { RenderedDocuments } = await import('../src/app/controller');
   const { DocumentService } = await import('../src/document/service');
   const { nativeSource } = await import('./native-source');
   const dom = new JSDOM('<article></article>');

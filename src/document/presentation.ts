@@ -1,7 +1,7 @@
 import type { DocumentModel, PreparedBlock, BlockPlan, Span } from '../core/types';
 import type { NumberingRegistry } from '../core/registry';
-import { referenceParts } from '../features/references/format';
-import { headingNumber } from '../features/navigation/format';
+import { referenceParts } from './references';
+import { headingNumber } from './headings';
 
 type SemanticDocument = Omit<DocumentModel, 'blocks'>;
 

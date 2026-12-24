@@ -3,7 +3,7 @@ import { JSDOM } from 'jsdom';
 import { analyze, nativeHtml, nativeCitations } from './native-source';
 import { NumberingRegistry } from '../src/core/registry';
 import { RenderBinding } from '../src/document/binding';
-import { presentReading } from '../src/rendering/reading';
+import { presentReading } from '../src/app/reading';
 
 /** Everything a reader or an editor view could observe, in a form that two builds can compare. */
 const [input, output] = process.argv.slice(2);

@@ -22,7 +22,7 @@ if (!archives.some((path) => path && existsSync(path))) {
 }
 mkdirSync('build/tests', { recursive: true });
 await build({
-  entryPoints: ['src/document/pipeline.ts'],
+  entryPoints: ['src/app/pipeline.ts'],
   bundle: true,
   platform: 'neutral',
   format: 'iife',
@@ -35,7 +35,7 @@ if (mode === '--reference') {
 }
 if (mode !== '--spec')
   await build({
-    entryPoints: ['src/rendering/native-worker.ts'],
+    entryPoints: ['src/app/worker.ts'],
     bundle: true,
     platform: 'neutral',
     format: 'iife',

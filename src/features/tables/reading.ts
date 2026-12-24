@@ -1,4 +1,4 @@
-import type { PresentationPatch } from '../../rendering/patch';
+import type { PresentationPatch } from '../../view/patch';
 let sequence = 0;
 /** Header IDs belong to this rendered table, including repeated embeds and multiple panes. */
 export function tableHeaders(root: HTMLElement, patch: PresentationPatch): void {

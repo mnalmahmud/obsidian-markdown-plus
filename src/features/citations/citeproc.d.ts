@@ -1,7 +1,7 @@
 declare module 'citeproc' {
   interface Citation {
     citationID: string;
-    citationItems: import('./syntax').CitationItem[];
+    citationItems: import('../../document/citations').CitationItem[];
     properties: { noteIndex: number; mode?: 'composite' | 'author-only'; infix?: string };
   }
   class Engine {

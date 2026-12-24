@@ -1,4 +1,4 @@
-import { PresentationPatch } from '../../rendering/patch';
+import { PresentationPatch } from '../../view/patch';
 
 export interface ImageDimensions {
   width: string;

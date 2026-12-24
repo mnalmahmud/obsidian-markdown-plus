@@ -1,7 +1,7 @@
 import { Component, editorLivePreviewField } from 'obsidian';
 import { ViewPlugin, type EditorView } from '@codemirror/view';
 import type { BlockPlan, DocumentModel } from '../../core/types';
-import { editorAnalysis } from '../../rendering/analysis';
+import { editorAnalysis } from '../../view/analysis';
 
 interface Host {
   analyze(source: string): DocumentModel;

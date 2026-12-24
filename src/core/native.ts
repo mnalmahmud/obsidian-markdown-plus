@@ -1,4 +1,4 @@
-import { NativeCompilation } from './native-compilation';
+import { NativeCompilation, type ReadStructure } from './native-compilation';
 import { discoverNativeAdapter, type NativeTokenizerContext } from './native-adapter';
 import { offsetNode } from './positions';
 import { nativeSectionHtml, type NativeNode, type NativeSections } from './syntax';
@@ -24,6 +24,7 @@ export function installNativeDriver(
     capture: (tree: NativeNode) => void,
   ) => NativeNode,
   grammar: () => unknown,
+  structure: ReadStructure,
 ) {
   const adapter = discoverNativeAdapter((source = probe) => {
     invoke(source);
@@ -90,7 +91,7 @@ export function installNativeDriver(
   };
   const compile = (source: string, parseSections = invoke) => {
     if (!active) throw Error('Native source parser is unavailable');
-    const transaction = new NativeCompilation(source),
+    const transaction = new NativeCompilation(source, structure),
       previous = current;
     const previousKey = sourceKey;
     current = transaction;

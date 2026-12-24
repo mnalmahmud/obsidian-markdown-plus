@@ -2,7 +2,7 @@ import { preparePresentation } from './presentation';
 import { plainProseLine } from './changes';
 import type { DocumentTarget } from '../core/types';
 import { ContextResolver, directionOf } from '../core/context';
-import type { DocumentNode, DocumentStructure } from './structure';
+import type { DocumentNode, DocumentStructure } from '../core/structure';
 import type { NumberingRegistry } from '../core/registry';
 import type {
   Anchors,

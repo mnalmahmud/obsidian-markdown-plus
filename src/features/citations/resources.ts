@@ -1,11 +1,11 @@
 import { getFrontMatterInfo, type App, TFile } from 'obsidian';
 import type { createFrontmatterReader } from '../../core/frontmatter';
 import type { NativeNode } from '../../core/syntax';
-import type { CitationResources } from './types';
-import type { Settings } from '../../preferences';
+import type { CitationResources, CitationSettings } from './types';
 import type { DocumentModel } from '../../core/types';
 import { documentCitations } from './order';
-import type { CitationResult, formatCitations } from './engine';
+import type { formatCitations } from './engine';
+import type { CitationResult } from '../../document/citations';
 import terms from '../../generated/citation-terms.json';
 
 const citationYaml = (source: string) =>
@@ -31,7 +31,7 @@ export class CitationResourcesStore {
   constructor(
     private app: App,
     private readFrontmatter: ReturnType<typeof createFrontmatterReader>,
-    private settings: () => Settings,
+    private settings: () => { citations: CitationSettings },
     private changed: (key: string) => void,
     private report: (message: string) => void,
   ) {}

@@ -1,5 +1,5 @@
 import type { NativeNode } from '../../core/syntax';
-import type { CitationSyntax } from './syntax';
+import type { CitationSyntax } from '../../document/citations';
 import type { SourcePoint } from '../../core/positions';
 interface InlineParser {
   inlineMethods: string[];

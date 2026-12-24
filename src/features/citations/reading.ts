@@ -1,9 +1,9 @@
 import { sanitizeHTMLToDom } from 'obsidian';
-import type { CitationResult } from './engine';
+import type { CitationResult } from '../../document/citations';
 import type { RenderBinding } from '../../document/binding';
 import { citationContents } from './content';
-import { PresentationPatch } from '../../rendering/patch';
-import { generatedLinks } from '../../rendering/navigation';
+import { PresentationPatch } from '../../view/patch';
+import { generatedLinks } from '../../view/navigation';
 
 export function presentCitations(
   root: HTMLElement,

@@ -2,9 +2,9 @@ import { editorLivePreviewField } from 'obsidian';
 import { ViewPlugin, type EditorView } from '@codemirror/view';
 import type { NumberingRegistry } from '../../core/registry';
 import type { DocumentModel } from '../../core/types';
-import { editorAnalysis } from '../../rendering/analysis';
-import { PresentationPatch } from '../../rendering/patch';
-import { referenceLabel } from './format';
+import { editorAnalysis } from '../../view/analysis';
+import { PresentationPatch } from '../../view/patch';
+import { referenceLabel } from '../../document/references';
 
 export function equationEditor(host: {
   analyze(source: string): DocumentModel;

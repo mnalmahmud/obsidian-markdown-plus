@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import { execFile, execFileSync } from 'node:child_process';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -81,7 +82,11 @@ async function dump(root, input, output) {
   const out = join(root, 'build/tests');
   mkdirSync(out, { recursive: true });
   await build({
-    entryPoints: [join(root, 'src/document/pipeline.ts')],
+    // Commits before the features moved have the pipeline in the second place.
+    entryPoints: ['src/app/pipeline.ts', 'src/document/pipeline.ts']
+      .map((path) => join(root, path))
+      .filter(existsSync)
+      .slice(0, 1),
     bundle: true,
     platform: 'neutral',
     format: 'iife',
@@ -113,7 +118,6 @@ try {
   execFileSync('tar', ['-x', '-C', before], { input: archive });
   symlinkSync(resolve('node_modules'), join(before, 'node_modules'));
   cpSync('src/generated', join(before, 'src/generated'), { recursive: true });
-  cpSync('tests/compare-dump.ts', join(before, 'tests/compare-dump.ts'));
   const notes = corpus();
   const input = join(before, 'notes.json');
   writeFileSync(input, JSON.stringify(notes));

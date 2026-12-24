@@ -1,6 +1,10 @@
-import type { ReferenceKind } from '../features/references/format';
-import type { CitationItem, CitationSyntax } from '../features/citations/syntax';
-import type { ListConvention } from './types';
+import type {
+  CitationItem,
+  CitationSyntax,
+  ListConvention,
+  ReferenceKind,
+  ReferenceOptions,
+} from './types';
 
 interface Position {
   line: number;
@@ -33,7 +37,7 @@ export interface NativeNode {
     unnumbered: boolean;
     excluded: boolean;
   };
-  referenceOptions?: import('../features/references/format').ReferenceOptions;
+  referenceOptions?: ReferenceOptions;
   codeLines?: { start: number; count: number; anchors: boolean };
   documentTarget?: {
     id: string;
@@ -93,7 +97,7 @@ export interface NativeNode {
   position?: { start: Position; end: Position; indent?: number[] };
 }
 export interface NativeDocument {
-  document: import('../document/structure').DocumentStructure;
+  document: import('./structure').DocumentStructure;
   bytes?: number;
   tree: NativeNode;
   frontmatter?: unknown;

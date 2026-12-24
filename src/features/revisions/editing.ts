@@ -1,5 +1,5 @@
 import type { Markup } from '../../core/types';
-import { scanRevision } from './native';
+import { scanRevision } from './syntax';
 
 /** Only native-parser-recognized marks are eligible, including nested marks. */
 export function revisionEdits(

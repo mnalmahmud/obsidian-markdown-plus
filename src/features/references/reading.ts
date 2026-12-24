@@ -1,9 +1,9 @@
-import type { BindGeneratedLink } from '../../rendering/navigation';
+import type { BindGeneratedLink } from '../../view/navigation';
 import type { RenderBinding } from '../../document/binding';
 import type { NumberingRegistry } from '../../core/registry';
-import type { PresentationPatch } from '../../rendering/patch';
-import { referenceParts, referenceLabel } from './format';
-import type { CitationItem } from '../citations/syntax';
+import type { PresentationPatch } from '../../view/patch';
+import { referenceParts, referenceLabel } from '../../document/references';
+import type { CitationItem } from '../../document/citations';
 
 /** Per-render anchors preserve native target IDs and isolate repeated embedded notes. */
 export function presentReferences(

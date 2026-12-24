@@ -1,8 +1,5 @@
 import type { DocumentModel, Span } from '../../core/types';
-
-export const footnoteIdPrefix = (source: string) => /^[^\s[\]\\`#<>]*/u.exec(source)![0];
-export const validFootnoteId = (source: string) =>
-  !!source && footnoteIdPrefix(source).length === source.length;
+import { validFootnoteId } from '../../document/footnotes';
 
 export function footnoteAt(model: DocumentModel, offset: number) {
   const reference = model.namedFootnoteReferences?.find(

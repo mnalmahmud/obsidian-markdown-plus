@@ -10,8 +10,8 @@ import {
   type SearchMatches,
 } from 'obsidian';
 import { isAlias, isMap, isScalar, isSeq, type Node, type YAMLMap, type YAMLSeq } from 'yaml';
-import type { VaultDocuments } from '../../obsidian/source';
-import { addPropertyClipboard, propertyMenu, propertyTypeItem } from '../../obsidian/property-menu';
+import type { VaultDocuments } from '../../view/source';
+import { addPropertyClipboard, propertyMenu, propertyTypeItem } from './menu';
 import { editProperty, propertyDocument, type PropertyChange, type PropertyPath } from './source';
 
 export type NativePropertyType = 'text' | 'number' | 'checkbox' | 'date' | 'datetime' | 'multitext';

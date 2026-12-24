@@ -1,179 +1,137 @@
-export interface CitationItem {
-  id: string;
-  prefix?: string;
-  prefixMarkup?: string;
-  suffixMarkup?: string;
-  suffix?: string;
-  locator?: string;
-  label?: string;
-  'suppress-author'?: boolean;
-}
-export interface CitationSyntax {
-  unsupported?: boolean;
-  items: CitationItem[];
-  narrative: boolean;
-  length: number;
-}
-const plainKey = /^[\p{L}\p{N}_]+(?:[:.#$%&+?<>~\/-][\p{L}\p{N}_]+)*/u;
-function key(source: string) {
-  const match = /^(-?)@/.exec(source);
-  if (!match) return;
-  const start = match[0].length;
-  if (source[start] === '{') {
-    const end = source.indexOf('}', start + 1);
-    if (end < 0 || end === start + 1) return;
-    return {
-      id: source.slice(start + 1, end),
-      start: start + 1,
-      suppressed: !!match[1],
-      length: end + 1,
-    };
-  }
-  const value = plainKey.exec(source.slice(start))?.[0];
-  return value
-    ? { id: value, start, suppressed: !!match[1], length: start + value.length }
-    : undefined;
-}
-/** Balanced delimiters keep semicolons in braced keys and locators intact. */
-function parts(source: string, close: string) {
-  const result: string[] = [];
-  let braces = 0,
-    brackets = 0,
-    code = 0,
-    start = 0;
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i];
-    if (char === '\\') {
-      i++;
-      continue;
-    }
-    if (char === '`') {
-      let width = 1;
-      while (source[i + width] === '`') width++;
-      code = code === width ? 0 : code || width;
-      i += width - 1;
-      continue;
-    }
-    if (code) continue;
-    if (char === '{') braces++;
-    else if (char === '}') {
-      if (!braces) return;
-      braces--;
-    }
-    if (braces) continue;
-    if (char === '[') brackets++;
-    else if (char === ']') {
-      if (!brackets && close === ']') {
-        result.push(source.slice(start, i));
-        return { values: result, length: i + 1 };
-      }
-      if (!brackets) return;
-      brackets--;
-    }
-    if (char === ';' && !brackets) {
-      result.push(source.slice(start, i));
-      start = i + 1;
-    }
-    if (char === '\n' && source[i + 1] === '\n') return;
-  }
-}
-export type LocatorTerms = ReadonlyMap<string, string>;
-export function locator(
+import { citationAffixes } from './affixes';
+import type { SourcePoint } from '../../core/positions';
+import type { NativeNode } from '../../core/syntax';
+import {
+  parseCitation,
+  type CitationEnvironment,
+  type LocatorTerms,
+} from '../../document/citations';
+import terms from '../../generated/citation-terms.json';
+import type { SyntaxFeature } from '../../document/feature';
+type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
+function citationToken(
+  this: Parameters<typeof citationAffixes>[0],
+  eat: Eat,
   source: string,
-  terms: LocatorTerms,
-): Pick<CitationItem, 'locator' | 'label' | 'suffix'> {
-  let value = source.replace(/^\s*,?\s*/, '');
-  if (value.startsWith('{')) {
-    const end = value.indexOf('}');
-    if (end < 0) return { suffix: source };
-    const forced = value.slice(1, end),
-      rest = value.slice(end + 1);
-    if (!forced) return { suffix: rest };
-    const parsed = locator(forced, terms);
-    const prefix = parsed.locator ? forced.indexOf(parsed.locator) : 0;
-    return {
-      locator: forced.slice(Math.max(0, prefix)),
-      label: parsed.label ?? 'page',
-      suffix: rest.trimStart(),
-    };
-  }
-  let label = 'page';
-  const candidates = [...terms].sort((a, b) => b[0].length - a[0].length);
-  for (const [term, name] of candidates) {
+  silent?: boolean,
+) {
+  const parsed = parseCitation(source, new Map(Object.entries(terms['en-US'])));
+  if (!parsed) return;
+  if (silent) return true;
+  return eat(source.slice(0, parsed.length))({
+    type: 'paragraph',
+    data: { hName: 'span' },
+    formatCitation: citationAffixes(this, source.slice(0, parsed.length), eat.now()),
+    citation: { ...parsed, raw: source.slice(0, parsed.length), index: 0 },
+    children: [{ type: 'text', value: source.slice(0, parsed.length) }],
+  });
+}
+citationToken.locator = (source: string, from: number) => {
+  for (let i = from; i < source.length; i++) {
+    if (source[i] === '[' && !['[', '^'].includes(source[i + 1])) return i;
     if (
-      value.toLocaleLowerCase().startsWith(term.toLocaleLowerCase()) &&
-      (!/[\p{L}\p{N}]/u.test(value[term.length] ?? '') || /[.§¶]$/.test(term))
-    ) {
-      label = name;
-      value = value.slice(term.length).trimStart();
-      break;
-    }
+      (source[i] === '@' || (source[i] === '-' && source[i + 1] === '@')) &&
+      (i === 0 || !/[\p{L}\p{N}_/@]/u.test(source[i - 1]))
+    )
+      return i;
   }
-  const match = /^(?:\d+|[ivxlcdm]+)(?:\s*[-–,]\s*(?:\d+|[ivxlcdm]+))*(?![\p{L}\p{N}])/iu.exec(
-    value,
-  );
-  if (!match) return { suffix: source };
-  return { locator: match[0], label, suffix: value.slice(match[0].length).trimStart() };
-}
-export function parseCitation(
-  source: string,
-  terms: LocatorTerms,
-  onKey?: (id: string, offset: number) => void,
-): CitationSyntax | undefined {
-  if (source.startsWith('[') && !['[', '^'].includes(source[1])) {
-    const cluster = parts(source.slice(1), ']');
-    if (!cluster || /^(?:\(|\[)/.test(source.slice(cluster.length + 1))) return;
-    const items: CitationItem[] = [];
-    let offset = 1;
-    for (const part of cluster.values) {
-      let found: ReturnType<typeof key>,
-        at = -1;
-      for (let i = 0; i < part.length; i++) {
-        if (part[i] === '\\') {
-          i++;
-          continue;
-        }
-        if (
-          (part[i] === '@' || (part[i] === '-' && part[i + 1] === '@')) &&
-          (i === 0 || !/[\p{L}\p{N}_/]/u.test(part[i - 1]))
-        ) {
-          found = key(part.slice(i));
-          if (found) {
-            at = i;
-            break;
-          }
-        }
+  return -1;
+};
+citationToken.notInLink = true;
+function prepareCitations(root: NativeNode, environment?: CitationEnvironment) {
+  let index = 0;
+  const identifiers = new Set(environment?.identifiers ?? []);
+  const labels: LocatorTerms = new Map(Object.entries(environment?.terms ?? terms['en-US']));
+  const visit = (node: NativeNode, withinNote = false) => {
+    if (node.citation) {
+      const parsed = parseCitation(node.citation.raw, labels)!;
+      const fallback = node.formatCitation?.(parsed);
+      delete node.formatCitation;
+      node.citation = {
+        ...parsed,
+        ...(fallback ? { unsupported: true } : {}),
+        raw: node.citation.raw,
+        index: index++,
+        withinNote,
+      };
+      const span: NativeNode = {
+        type: 'paragraph',
+        data: {
+          hName: 'span',
+          hProperties: { 'data-extended-markdown-citation': String(node.citation.index) },
+        },
+        children: [{ type: 'text', value: node.citation.raw }],
+      };
+      if (fallback) {
+        node.data = span.data;
+        node.children = fallback;
+        (root.diagnostics ??= []).push(
+          'A citation affix contains Markdown outside CSL rich text; native rendering is preserved.',
+        );
+        return;
       }
-      if (!found) return;
-      onKey?.(found.id, offset + at + found.start);
-      offset += part.length + 1;
-      const tail = part.slice(at + found.length),
-        prefix = part.slice(0, at).trim();
-      items.push({
-        id: found.id,
-        ...(prefix ? { prefix: prefix + ' ' } : {}),
-        ...(found.suppressed ? { 'suppress-author': true } : {}),
-        ...locator(tail, terms),
-      });
+      if (
+        environment?.noteStyle &&
+        !withinNote &&
+        parsed.items.every((item) => identifiers.has(item.id))
+      ) {
+        node.type = 'footnote';
+        delete node.data;
+        node.children = [{ type: 'paragraph', children: [span] }];
+      } else {
+        node.data = span.data;
+        node.children = span.children;
+      }
+      return;
     }
-    return { items, narrative: false, length: cluster.length + 1 };
-  }
-  const item = key(source);
-  if (!item) return;
-  onKey?.(item.id, item.start);
-  let length = item.length,
-    details = {};
-  const following = /^[ \t]+\[/.exec(source.slice(length));
-  if (following) {
-    const bracket = parts(source.slice(length + following[0].length), ']');
-    if (bracket && bracket.values.length === 1 && !bracket.values[0].includes('@')) {
-      details = locator(bracket.values[0], terms);
-      length += following[0].length + bracket.length;
-    }
-  }
-  return {
-    items: [{ id: item.id, ...(item.suppressed ? { 'suppress-author': true } : {}), ...details }],
-    narrative: !item.suppressed,
-    length,
+    if (
+      !['code', 'inlineCode', 'html', 'comment', 'yaml', 'math', 'inlineMath'].includes(node.type)
+    )
+      node.children?.forEach((child) =>
+        visit(child, withinNote || node.type === 'footnote' || node.type === 'footnoteDefinition'),
+      );
   };
+  visit(root);
+  return !!environment && !!(index || environment.includeUncited);
 }
+
+/** Attribute definitions resolve before the bibliography's semantic placement is selected. */
+function placeBibliography(root: NativeNode) {
+  let placement: NativeNode | undefined;
+  const find = (node: NativeNode) => {
+    if (node.div && (node.div.id === 'refs' || node.data?.hProperties?.id === 'refs'))
+      placement = node;
+    else node.children?.forEach(find);
+  };
+  find(root);
+  if (placement)
+    placement.data = {
+      ...placement.data,
+      hProperties: {
+        ...placement.data?.hProperties,
+        id: 'refs',
+        'data-extended-markdown-bibliography': 'true',
+      },
+    };
+  else
+    root.children?.push({
+      type: 'paragraph',
+      position: root.position
+        ? { start: { ...root.position.end }, end: { ...root.position.end } }
+        : undefined,
+      data: {
+        hName: 'div',
+        hProperties: { id: 'refs', 'data-extended-markdown-bibliography': 'true' },
+      },
+      children: [],
+    });
+}
+
+export const citations: SyntaxFeature = {
+  name: 'citations',
+  inlines: { extendedCitation: citationToken },
+  yieldsToLinks: true,
+  resolve: (root, context) => {
+    if (prepareCitations(root, context.citations)) placeBibliography(root);
+  },
+};

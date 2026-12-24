@@ -10,8 +10,8 @@ import { foldEffect, foldedRanges } from '@codemirror/language';
 import { keymap } from '@codemirror/view';
 import type { DocumentModel, ListConvention, ListItem } from '../../core/types';
 import type { NumberingRegistry } from '../../core/registry';
-import { listLabel } from './format';
-import { editorAnalysis } from '../../rendering/analysis';
+import { listLabel } from '../../document/lists';
+import { editorAnalysis } from '../../view/analysis';
 import { carryListBody } from './indent';
 
 const extendedMarker =

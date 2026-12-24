@@ -4,7 +4,7 @@ import { nativeSectionHtml, type NativeSource, type NativeSections } from '../sr
 import type { NativeNode } from '../src/core/syntax';
 import { resolveDocument } from '../src/document/resolve';
 import { NumberingRegistry } from '../src/core/registry';
-import type { CitationEnvironment } from '../src/features/citations/types';
+import type { CitationEnvironment } from '../src/document/citations';
 
 // Execute the installed worker in a VM. No copied parser or alternate grammar is maintained.
 const candidates = [

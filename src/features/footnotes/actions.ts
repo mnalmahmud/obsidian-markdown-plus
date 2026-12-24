@@ -1,5 +1,5 @@
 import { Notice, type Editor, type MarkdownFileInfo, type Plugin } from 'obsidian';
-import { registerRename, type AnalyzeDocument } from '../../obsidian/rename';
+import { registerRename, type AnalyzeDocument } from '../../view/rename';
 import { copyWithFootnotes, pasteWithFootnotes } from './clipboard-text';
 import { footnoteAt, renameFootnote } from './rename-text';
 

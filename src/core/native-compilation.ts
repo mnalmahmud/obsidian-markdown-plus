@@ -1,9 +1,15 @@
 import { previewTree } from './native-blocks';
-import { documentStructure } from './native-document';
+import type { DocumentStructure } from './structure';
 import { offsetNode } from './positions';
 import type { NativeDocument, NativeNode, NativeSections } from './syntax';
 import { captureNativeFooter } from './native-footer';
 
+/** Translates a compiled native tree into source facts. */
+export type ReadStructure = (
+  source: string,
+  syntax: Pick<NativeDocument, 'tree' | 'frontmatter'>,
+  sourceTree?: NativeNode,
+) => DocumentStructure;
 type Pair = [NativeNode, NativeNode];
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -14,7 +20,10 @@ export class NativeCompilation {
   private readonly sourceNodes: Pair[] = [];
   private readonly renderNodes: Pair[] = [];
   readonly bom: boolean;
-  constructor(readonly source: string) {
+  constructor(
+    readonly source: string,
+    private readonly structure: ReadStructure,
+  ) {
     this.bom = source.startsWith('\ufeff');
   }
   private shift(node: NativeNode) {
@@ -112,7 +121,7 @@ export class NativeCompilation {
     this.callouts(this.renderNodes, true);
     this.callouts(this.sourceNodes, false);
     captureNativeFooter(this.renderNodes, this.bom ? 1 : 0);
-    const document = documentStructure(
+    const document = this.structure(
       this.source,
       { tree: this.tree, frontmatter: result.frontmatter },
       this.sourceTree ?? this.tree,

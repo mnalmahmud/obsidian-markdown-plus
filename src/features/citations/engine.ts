@@ -10,23 +10,16 @@ const assets = JSON.parse(
   styles: Record<string, string>;
   locales: Record<string, string>;
 };
-import type { CitationSyntax } from './syntax';
+import type { CitationSyntax } from '../../document/citations';
 
 import type { BibliographyItem } from './types';
+import type { CitationResult } from '../../document/citations';
 export type { BibliographyItem } from './types';
 export interface CitationRequest extends CitationSyntax {
   id: string;
   /** Assigned by native footnote sequencing, when a note-based style is selected. */
   note: number;
   withinNote?: boolean;
-}
-export interface CitationResult {
-  clusters: Record<string, string>;
-  entries: Record<string, string>;
-  authors: Record<string, string>;
-  bibliography: string;
-  noteStyle: boolean;
-  missing: string[];
 }
 export function readBibliography(source: string): BibliographyItem[] {
   const text = source.trimStart(),

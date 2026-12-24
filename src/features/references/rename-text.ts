@@ -1,5 +1,5 @@
 import type { DocumentModel } from '../../core/types';
-import { parseCitation } from '../citations/syntax';
+import { parseCitation } from '../../document/citations';
 
 export function crossReferenceAt(model: DocumentModel, offset: number) {
   const key = model.crossReferenceKeys?.find(({ from, to }) => offset >= from - 1 && offset <= to);
