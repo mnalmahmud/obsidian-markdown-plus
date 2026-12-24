@@ -7,7 +7,7 @@ import {
   type DecorationSet,
 } from '@codemirror/view';
 import { editorLivePreviewField } from 'obsidian';
-import { PresentationPatch } from '../view/patch';
+import { PresentationPatch, sizeImage } from '../view/patch';
 import { editorAnalysis } from '../view/analysis';
 import type { DocumentModel, Markup, Span } from '../core/types';
 import type { Attributes } from '../document/attributes';
@@ -175,6 +175,8 @@ export function createMarkupExtension(host: Host, report: (message: string) => v
                   }
                 } else if (['lang', 'dir', 'title'].includes(name))
                   patch.attribute(element, name, value);
+                else if (name === 'width' && element.matches('.image-embed'))
+                  sizeImage(patch, element, value);
               }
               this.widgetPatches.set(element, { attributes, patch });
             }

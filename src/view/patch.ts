@@ -9,6 +9,14 @@ interface StyleChange {
   appliedPriority: string;
 }
 
+/** Obsidian's image wrapper ignores a width attribute. */
+export function sizeImage(patch: PresentationPatch, image: HTMLElement, width: string): void {
+  patch.style(image, 'display', 'inline-block');
+  patch.style(image, 'width', width);
+  patch.style(image, 'max-width', '100%');
+  patch.attribute(image, 'data-extended-markdown-image-width', '');
+}
+
 /** Restore only presentation values still owned by this render. */
 export class PresentationPatch {
   cleanup(callback: () => void): void {

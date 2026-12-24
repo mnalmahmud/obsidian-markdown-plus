@@ -1,4 +1,4 @@
-import type { PresentationPatch } from '../../view/patch';
+import { sizeImage, type PresentationPatch } from '../../view/patch';
 import { safeAttributes } from '../../document/attributes';
 import type { ViewFeature } from '../../view/feature';
 
@@ -17,9 +17,8 @@ function previousImage(marker: HTMLElement, root: HTMLElement): HTMLElement | un
         current = previous;
         continue;
       }
-      return previous.nodeType === 1 && (previous as Element).matches('img, .internal-embed')
-        ? (previous as HTMLElement)
-        : undefined;
+      const element = previous as Element;
+      return previous.nodeType === 1 && isImage(element) ? element : undefined;
     }
     current = current.parentNode;
   }
@@ -75,22 +74,19 @@ function presentAttributes(root: HTMLElement, patch: PresentationPatch): void {
       if (name === 'id' && (/^H[1-6]$/.test(heading.tagName) || (heading.id && heading.id !== v)))
         continue;
       if (name === 'id') {
-        const holders = (within: ParentNode) =>
-          [...within.querySelectorAll('[id]')].filter((element) => element.id === v);
+        const holders = (within: ParentNode) => [
+          ...within.querySelectorAll('[id=' + JSON.stringify(v) + ']'),
+        ];
         // Obsidian keeps a note's other views in the page, and each may hold its own copy.
         const view = heading.closest(views);
-        const taken = (element: Element) =>
-          element !== heading &&
-          (element.closest(views) === view ||
-            !element.hasAttribute('data-extended-markdown-self-attributes'));
+        const taken = (element: Element) => {
+          const other = element.closest(views);
+          return element !== heading && (!other || other === view);
+        };
         if ([...holders(heading.ownerDocument), ...holders(root)].some(taken)) continue;
       }
       if (name === 'width' && isImage(heading)) {
-        // Obsidian's image wrapper ignores a width attribute.
-        patch.style(heading, 'display', 'inline-block');
-        patch.style(heading, 'width', v);
-        patch.style(heading, 'max-width', '100%');
-        patch.attribute(heading, 'data-extended-markdown-image-width', '');
+        sizeImage(patch, heading, v);
         continue;
       }
       patch.attribute(

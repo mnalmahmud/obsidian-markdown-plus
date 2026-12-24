@@ -272,6 +272,29 @@ test('attribute lists conform to recorded kramdown 2.5.2 results', async () => {
   }
 });
 
+test('a second view of a note keeps its custom IDs, and one view never repeats an ID', () => {
+  for (const source of ['::: {#x}\n\nText\n\n:::', 'a ![A](a.png){#x}', '[l](https://e.com){#x}']) {
+    const { document } = new JSDOM(
+      '<div class="markdown-preview-view"></div><div class="markdown-preview-view"></div>',
+    ).window;
+    const registry = new NumberingRegistry();
+    for (const view of document.querySelectorAll('div'))
+      for (let copy = 0; copy < 2; copy++) {
+        const root = document.createElement('div');
+        root.innerHTML = nativeHtml(source);
+        view.append(root);
+        presentReading(root, new RenderBinding(analyze(source, registry)), registry);
+      }
+    const views = [...document.querySelectorAll('.markdown-preview-view')];
+    assert.deepEqual(
+      views.map((view) => view.querySelectorAll('[id="x"]').length),
+      [1, 1],
+      source,
+    );
+    document.defaultView?.close();
+  }
+});
+
 test('removed syntax stays visible as it was written', () => {
   for (const line of [
     'A [?term] here.',
