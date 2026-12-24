@@ -141,6 +141,21 @@ const cases: Rule[] = [
     presentation: true,
   },
   {
+    spec: 'https://michelf.ca/projects/php-markdown/extra/#spe-attr',
+    name: 'closing hashes before heading attributes are not part of the heading',
+    source: '# One # {#sec:one}\n\n# Two \\# {.two}\n\nC# # {.c}\n---',
+    text: { 'h1:not(.two)': ['One'], 'h1.two': ['Two # '], 'h2.c': ['C# # '] },
+    presentation: true,
+  },
+  {
+    spec: 'https://lierdakil.github.io/pandoc-crossref/#references',
+    name: 'a written prefix replaces the default and a capital letter capitalizes it',
+    source:
+      '---\nfigPrefix: [fig., figs.]\n---\n\n[Plate @fig:a], @fig:a, @Fig:a, [-@fig:a], [@Fig:a; @fig:b]\n\n![A](a.png){#fig:a}\n\n![B](b.png){#fig:b}',
+    text: { p: ['Plate 1, fig. 1, Fig. 1, 1, Figs. 1, 2'] },
+    presentation: true,
+  },
+  {
     spec: 'https://lierdakil.github.io/pandoc-crossref/#equation-labels',
     name: 'a label after a display equation numbers it',
     source: '$$x$$ {#eq:energy}\n\nSee [@eq:energy].',

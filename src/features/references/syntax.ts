@@ -1,20 +1,16 @@
 import { plainLabel } from '../../core/labels';
 import type { NativeNode } from '../../core/syntax';
 import type { SourcePoint } from '../../core/positions';
-import type { CitationSyntax } from '../../document/citations';
 
 import {
   referenceParts,
   readReferenceOptions,
   alphabetic,
-  type ReferenceKind,
+  referenceItem,
+  referenceKind,
 } from '../../document/references';
 import type { SyntaxFeature } from '../../document/feature';
 
-const referenceKind = (id: string) =>
-  /^(fig|tbl|eq|lst|sec):.+/.exec(id)?.[1] as ReferenceKind | undefined;
-const isDocumentReference = (syntax: CitationSyntax) =>
-  syntax.items.some((item) => !!referenceKind(item.id));
 const literal = new Set(['code', 'inlineCode', 'math', 'inlineMath', 'html', 'comment', 'yaml']);
 
 function captionAfter(
@@ -268,10 +264,10 @@ function enhanceReferences(
     ),
   );
   const references = (node: NativeNode) => {
-    if (node.citation && isDocumentReference(node.citation)) {
-      if (node.citation.items.every((item) => bibliography.has(item.id) && !targets.has(item.id)))
+    const syntax = node.citation && { items: node.citation.items.map(referenceItem) };
+    if (syntax?.items.some((item) => !!referenceKind(item.id))) {
+      if (node.citation!.items.every((item) => bibliography.has(item.id) && !targets.has(item.id)))
         return;
-      const syntax = node.citation;
       // Cross-reference clusters are separate from CSL bibliography clusters.
       if (!syntax.items.every((item) => !!referenceKind(item.id))) {
         report('A cluster mixes bibliography and document references; source is preserved.');

@@ -50,6 +50,10 @@ ol[data-extended-markdown-system] > li::marker {
 :is(.markdown-rendered, .markdown-source-view) .underline {
   text-decoration: underline;
 }
+:is(.markdown-rendered, .markdown-source-view) .mark {
+  color: inherit;
+  background-color: var(--text-highlight-bg);
+}
 :is(.markdown-rendered, .markdown-source-view) .smallcaps {
   font-variant: small-caps;
 }

@@ -58,6 +58,21 @@ test('cross-reference rename edits direct IDs and exact keys across native block
   }
 });
 
+test('cross-reference rename keeps the capital letter of `@Fig:id`', () => {
+  const read = (text: string) => analyze(text, registry);
+  const plan = renameCrossReference(
+    read('![A](a.png){#fig:old}\n\n@Fig:old and @fig:old.'),
+    'fig:old',
+    'fig:new',
+    read,
+  );
+  assert.ok('changes' in plan, JSON.stringify(plan));
+  assert.deepEqual(
+    plan.changes.map((edit) => edit.text),
+    ['fig:new', 'Fig:new', 'fig:new'],
+  );
+});
+
 test('footnote rename and completion share exact native IDs and preserve literal source', () => {
   const read = (text: string) => analyze(text, registry);
   const source = 'Use [^old] and `[^old]`.\n\n> [^Old]: First note.\n\n[^other]: See [^old].';

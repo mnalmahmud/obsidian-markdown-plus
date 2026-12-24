@@ -20,6 +20,15 @@ export const referenceKinds: Record<ReferenceKind, string> = {
   lst: 'Listing',
   sec: 'Section',
 };
+export const referenceKind = (id: string) => {
+  const kind = /^([a-z]+):./.exec(id)?.[1];
+  return kind && Object.hasOwn(referenceKinds, kind) ? (kind as ReferenceKind) : undefined;
+};
+/** `@Fig:id` refers to `fig:id`. */
+export function referenceItem(item: CitationItem): CitationItem {
+  const id = item.id.charAt(0).toLowerCase() + item.id.slice(1);
+  return id !== item.id && referenceKind(id) ? { ...item, id, capital: true } : item;
+}
 export interface ReferenceTarget {
   id: string;
   kind: ReferenceKind;
@@ -98,10 +107,13 @@ export function referenceParts(
       return true;
     });
     const custom = options.prefixes?.[target.kind];
-    const prefix = first['suppress-author']
-      ? ''
-      : (custom?.[Math.min(group.length - 1, custom.length - 1)] ??
-          referenceKinds[target.kind] + (group.length > 1 ? 's' : '')) + ' ';
+    // A prefix in the reference replaces the default one, as in pandoc-crossref.
+    let prefix =
+      first['suppress-author'] || first.prefix
+        ? ''
+        : (custom?.[Math.min(group.length - 1, custom.length - 1)] ??
+            referenceKinds[target.kind] + (group.length > 1 ? 's' : '')) + ' ';
+    if (first.capital) prefix = prefix.replace(/(^|\s)\p{Ll}/gu, (letter) => letter.toUpperCase());
     for (let i = 0; i < group.length; i++) {
       let last = i;
       while (last + 1 < group.length) {

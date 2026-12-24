@@ -102,6 +102,23 @@ function conceal(node: NativeNode) {
   node.presentation = { attributes: {}, hidden: node.position ? [node.position] : [] };
 }
 
+/** `# Title # {#id}`: the attributes stop Obsidian from seeing the closing marks. */
+function hideClosingHashes(heading: NativeNode, text?: NativeNode): void {
+  const { start, end } = text?.position ?? {},
+    hashes = /[ \t]+#+[ \t]*$/.exec(text?.value ?? '')?.[0];
+  if (
+    !hashes ||
+    !start ||
+    !end ||
+    // Setext headings have no closing marks, and an escaped `\#` is text.
+    heading.position?.start.line !== heading.position?.end.line ||
+    end.offset - start.offset !== text!.value!.length
+  )
+    return;
+  text!.value = text!.value!.slice(0, -hashes.length);
+  heading.presentation!.hidden.push(range(advance(start, text!.value), hashes));
+}
+
 /** `$$x$$ {#eq:id}` on its own line is a display equation with a label, as in pandoc-crossref. */
 function labelledEquation(node: NativeNode): boolean {
   if (node.type !== 'paragraph' || node.data?.hName) return false;
@@ -228,6 +245,7 @@ function applyAttributes(root: NativeNode): void {
           (node.attributeSources ??= []).push(child.value!);
           node.presentation ??= { attributes: {}, hidden: [] };
           if (child.position) node.presentation.hidden.push(child.position);
+          hideClosingHashes(node, previous);
           // The empty child keeps the heading name that Obsidian's links use.
           conceal(child);
           delete child.presentation;

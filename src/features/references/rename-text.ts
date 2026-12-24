@@ -28,7 +28,12 @@ export function renameCrossReference(
     return { error: 'This reference ID is already in use.' };
   const changes = [target.marker, ...references.filter((key) => key.id === id)]
     .sort((a, b) => a.from - b.from)
-    .map(({ from, to }) => ({ from, to, text: name }));
+    .map(({ from, to }) => ({
+      from,
+      to,
+      // `@Fig:id` keeps its capital letter.
+      text: model.source[from] + name.slice(1),
+    }));
   let source = '',
     cursor = 0,
     marker = -1;
@@ -37,7 +42,7 @@ export function renameCrossReference(
     source += model.source.slice(cursor, edit.from);
     if (edit.from === target.marker.from) marker = source.length;
     else expected.add(source.length);
-    source += name;
+    source += edit.text;
     cursor = edit.to;
   }
   const after = analyze(source + model.source.slice(cursor));

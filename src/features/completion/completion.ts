@@ -1,5 +1,6 @@
 import type { DocumentModel } from '../../core/types';
 import { textAttributes } from '../../document/attributes';
+import { referenceKinds } from '../../document/references';
 import { footnoteIdPrefix, validFootnoteId } from '../../document/footnotes';
 
 export interface CompletionTrigger {
@@ -25,6 +26,7 @@ const classes = [
   'align-justify',
   'underline',
   'smallcaps',
+  'mark',
   'columns',
   'column',
   'panel-tabset',
@@ -149,17 +151,7 @@ export function completionCandidates(
     result.push({ family: trigger.family, label, description, insert });
   if (trigger.family === 'references') {
     for (const target of model.targets?.values() ?? [])
-      add(
-        target.id,
-        [
-          { sec: 'Section', fig: 'Figure', tbl: 'Table', eq: 'Equation', lst: 'Listing' }[
-            target.kind
-          ],
-          target.caption,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      );
+      add(target.id, [referenceKinds[target.kind], target.caption].filter(Boolean).join(' · '));
     for (const item of bibliography)
       if (!model.targets?.has(String(item.id)))
         add(String(item.id), String(item.title ?? 'Citation'));

@@ -4,6 +4,7 @@ import type { Markup, Metadata, Span, ProtectedRange } from '../core/types';
 import { SourceText } from '../core/source';
 import type { DocumentNode, DocumentStructure } from '../core/structure';
 import { parseCitation } from './citations';
+import { referenceItem } from './references';
 import { authoredTarget } from './targets';
 
 const sharedFields: ReadonlySet<string> = new Set([
@@ -193,7 +194,7 @@ export function documentStructure(
       const raw = source.slice(range.from, range.to);
       const parsed = parseCitation(raw, locatorTerms, (id, offset) => {
         const from = range.from + offset;
-        keys.push({ id, from, to: from + id.length });
+        keys.push({ id: referenceItem({ id }).id, from, to: from + id.length });
       });
       const items = node.documentReference.items;
       if (

@@ -7,6 +7,8 @@ export interface CitationItem {
   locator?: string;
   label?: string;
   'suppress-author'?: boolean;
+  /** Written as `@Fig:id`, which capitalizes the word before the number. */
+  capital?: boolean;
 }
 export interface CitationSyntax {
   unsupported?: boolean;
