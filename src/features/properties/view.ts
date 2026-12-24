@@ -1,5 +1,5 @@
 import type { VaultDocuments } from '../../view/source';
-import type { App } from 'obsidian';
+import type { App, View } from 'obsidian';
 import { replaceMethod } from '../../core/hooks';
 import {
   NestedPropertyEditor,
@@ -106,7 +106,20 @@ function installNestedProperties(
   >();
   const cleanup = app.workspace.on('layout-change', () => {
     requestAnimationFrame(() => {
-      for (const owner of owners) if (!owner.containerEl.isConnected) owner.unload();
+      // The properties of an open note leave the page while it loads or scrolls, and come back.
+      const open: (HTMLElement | undefined)[] = [];
+      app.workspace.iterateAllLeaves(({ view }) => {
+        open.push(
+          (view as View & { metadataEditor?: { containerEl?: HTMLElement } }).metadataEditor
+            ?.containerEl,
+        );
+      });
+      for (const owner of owners)
+        if (
+          !owner.containerEl.isConnected &&
+          !open.some((properties) => properties?.contains(owner.containerEl))
+        )
+          owner.unload();
     });
   });
   let active = true;

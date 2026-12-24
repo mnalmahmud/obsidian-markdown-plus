@@ -1581,6 +1581,14 @@ async function properties() {
       const second = await open('properties.md', 'reading', pane);
       reading(second).scrollTop = 0;
       await wait('the second pane’s Properties input', () => input(second.containerEl));
+      // Obsidian takes the properties off the page while a pane loads and while they are scrolled away.
+      const properties = second.metadataEditor.containerEl;
+      const place = document.createComment('');
+      properties.replaceWith(place);
+      app.workspace.trigger('layout-change');
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      place.replaceWith(properties);
+      if (!input(second.containerEl)) throw Error('A layout change emptied the nested Properties');
       app.workspace.setActiveLeaf(view.leaf);
       update(await wait('the Live Preview Properties input', () => input(view.containerEl)));
       await wait('a source edit from the Properties widget', () => editor.getValue() !== source);
@@ -1826,6 +1834,19 @@ function checkCitations(result) {
 }
 
 async function completeCitation(client) {
+  // Obsidian suggests footnotes from its index, which is empty for a moment after each save.
+  const indexed = () =>
+    client.run(async () => {
+      const { view } = app.workspace.activeLeaf;
+      await view.save();
+      await nativeTest.wait(
+        'the indexed footnotes',
+        async () =>
+          app.metadataCache.fileCache[view.file.path]?.mtime ===
+            (await app.vault.adapter.stat(view.file.path)).mtime &&
+          app.metadataCache.getFileCache(view.file)?.footnotes?.length,
+      );
+    });
   // Typed text must not hold line breaks: the editor of Obsidian 1.16 loses lines on them.
   const typeParagraph = async (text) => {
     await client.run(() => {
@@ -1881,6 +1902,7 @@ async function completeCitation(client) {
     });
   const current = await client.run(() => app.workspace.activeLeaf.view.editor.getValue());
   assert.ok(current.endsWith('@smith2024'), 'Selecting the suggestion did not insert its key');
+  await indexed();
   await typeParagraph('Footnote [^ex');
   await client.run(() =>
     nativeTest.wait('the existing footnote suggestion and its definition', () =>
@@ -1922,6 +1944,7 @@ async function completeCitation(client) {
       ),
     );
   });
+  await indexed();
   await client.send('Input.insertText', { text: ' [^ex' });
   await client.run(() =>
     nativeTest.wait('the note-wide footnote suggestion in the native table cell', () =>
