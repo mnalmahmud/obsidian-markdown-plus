@@ -11,7 +11,6 @@ import {
 import { identifyTree } from '../core/identity';
 import { withMarkdownExtensions, restoreNativeLinks } from '../core/extensions';
 import { groupDivs } from '../features/containers/native';
-import { defaultFeatures, type FeatureFlags } from '../core/features';
 import { applySmartPunctuation } from '../features/typography/native';
 import { applyAttributes } from '../features/attributes/native';
 import { enhanceTables } from '../features/tables/native';
@@ -22,10 +21,14 @@ import { documentNavigation, prepareHeadings } from '../features/navigation/nati
 import { createFrontmatterReader } from '../core/frontmatter';
 import { placeFootnotes } from '../features/footnotes/placement';
 
+export interface SyntaxOptions {
+  smartPunctuation: boolean;
+}
+
 /** Explicit semantic stages shared by native preview, editor analysis and export. */
 export function installNativeSemantics(
   invoke: (source: string) => NativeSections,
-  features: () => FeatureFlags = () => defaultFeatures,
+  options: () => SyntaxOptions = () => ({ smartPunctuation: false }),
   citations: (tree: NativeNode) => CitationEnvironment | undefined = () => undefined,
   readFrontmatter = createFrontmatterReader(),
 ) {
@@ -36,43 +39,33 @@ export function installNativeSemantics(
     invoke,
     probe,
     (parser, parse, capture) => {
-      const flags = probing ? defaultFeatures : features();
-      const tree = withMarkdownExtensions(parser, parse, flags);
-      if (flags.containers) groupDivs(tree);
-      if (flags.tables) enhanceTables(tree);
-      if (flags.figures)
-        withMarkdownExtensions(
-          parser,
-          () => prepareFigures(tree, (source, point) => parser.tokenizeInline(source, point)),
-          flags,
-        );
-      if (flags.attributes || flags.citations || flags.crossReferences)
-        restoreNativeLinks(tree, parser, flags);
+      const tree = withMarkdownExtensions(parser, parse);
+      groupDivs(tree);
+      enhanceTables(tree);
+      withMarkdownExtensions(parser, () =>
+        prepareFigures(tree, (source, point) => parser.tokenizeInline(source, point)),
+      );
+      restoreNativeLinks(tree, parser);
       const yaml = tree.children?.find((node) => node.type === 'yaml')?.value ?? '';
-      const properties =
-        flags.navigation || flags.crossReferences || flags.figures || flags.codeLines
-          ? (readFrontmatter(yaml) ?? {})
-          : {};
-      if (flags.attributes) applyAttributes(tree, flags.navigation, flags.footnotes);
-      if (flags.localization || flags.footnotes) prepareFootnotes(tree);
+      const properties = readFrontmatter(yaml) ?? {};
+      applyAttributes(tree);
+      prepareFootnotes(tree);
       capture(tree);
-      if (flags.containers) prepareLayouts(tree);
-      if (flags.figures && flags.crossReferences) prepareSubfigures(tree);
-      if (flags.crossReferences) prepareListings(tree);
-      const environment = flags.citations ? citations(tree) : undefined;
-      if (flags.navigation || flags.crossReferences) prepareHeadings(tree, properties);
-      if (flags.figures || flags.crossReferences || flags.codeLines)
-        enhanceReferences(tree, flags, new Set(environment?.identifiers), properties);
-      if (flags.navigation) documentNavigation(tree, properties);
-      const bibliography = flags.citations && prepareCitations(tree, environment);
-      if (bibliography) placeBibliography(tree);
-      if (flags.exampleLists) resolveExamples(tree);
-      if (flags.smartPunctuation) applySmartPunctuation(tree);
-      if (flags.footnotes) placeFootnotes(tree);
+      prepareLayouts(tree);
+      prepareSubfigures(tree);
+      prepareListings(tree);
+      const environment = citations(tree);
+      prepareHeadings(tree, properties);
+      enhanceReferences(tree, new Set(environment?.identifiers), properties);
+      documentNavigation(tree, properties);
+      if (prepareCitations(tree, environment)) placeBibliography(tree);
+      resolveExamples(tree);
+      if (!probing && options().smartPunctuation) applySmartPunctuation(tree);
+      placeFootnotes(tree);
       identifyTree(tree);
       return tree;
     },
-    features,
+    options,
   );
   try {
     const html = nativeSectionHtml(invoke(probe));

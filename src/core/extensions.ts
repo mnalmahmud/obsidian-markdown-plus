@@ -6,7 +6,6 @@ import { advancePoint } from './positions';
 import { extendedTable, withTableCaptions } from '../features/tables/native';
 import { scripts, nonbreakingSpace } from '../features/typography/native';
 import { lineBlock, definitionList } from '../features/blocks/native';
-import { defaultFeatures, type FeatureFlags } from './features';
 import { divFence } from '../features/containers/native';
 import { withFancyLists } from '../features/lists/fancy';
 import { exampleList, exampleReference } from '../features/lists/examples';
@@ -28,11 +27,7 @@ interface BlockParser {
 }
 
 /** Native definitions take precedence over spans and citations, including forward definitions. */
-export function restoreNativeLinks(
-  root: NativeNode,
-  parser: NativeTokenizerContext,
-  features: FeatureFlags,
-): void {
+export function restoreNativeLinks(root: NativeNode, parser: NativeTokenizerContext): void {
   const definitions = new Set<string>();
   const collect = (node: NativeNode) => {
     if (node.type === 'definition' && node.identifier) definitions.add(node.identifier);
@@ -46,11 +41,7 @@ export function restoreNativeLinks(
       const reference = withMarkdownExtensions(
         parser,
         () => parser.tokenizeInline(source, node.position!.start),
-        {
-          ...features,
-          citations: false,
-          crossReferences: false,
-        },
+        false,
       )[0];
       if (reference?.type === 'linkReference' && definitions.has(reference.identifier!)) {
         const attributes = node.attributeSources,
@@ -75,11 +66,7 @@ export function restoreNativeLinks(
 }
 
 /** Extend only this synchronous parse, using the native block tokenizer protocol. */
-export function withMarkdownExtensions<T>(
-  parser: object,
-  parse: () => T,
-  features: FeatureFlags = defaultFeatures,
-): T {
+export function withMarkdownExtensions<T>(parser: object, parse: () => T, citations = true): T {
   const target = parser as BlockParser,
     keys = [
       'blockMethods',
@@ -97,59 +84,51 @@ export function withMarkdownExtensions<T>(
     throw Error('Native block tokenizer registration is unavailable');
   try {
     const blocks = {
-      ...(features.navigation ? { extendedCollection: collectionToken } : {}),
-      ...(features.revisions ? { extendedRevisionBlock: revisionBlock } : {}),
-      ...(features.containers ? { extendedMarkdownDivFence: divFence } : {}),
-      ...(features.attributes ? { extendedBlockAttributes: blockAttributes } : {}),
-      ...(features.lineBlocks ? { extendedLineBlock: lineBlock } : {}),
-      ...(features.definitionLists ? { extendedDefinitionList: definitionList } : {}),
-      ...(features.exampleLists ? { extendedExampleList: exampleList } : {}),
+      extendedCollection: collectionToken,
+      extendedRevisionBlock: revisionBlock,
+      extendedMarkdownDivFence: divFence,
+      extendedBlockAttributes: blockAttributes,
+      extendedLineBlock: lineBlock,
+      extendedDefinitionList: definitionList,
+      extendedExampleList: exampleList,
     };
-    target.blockTokenizers = { ...target.blockTokenizers, ...blocks };
-    if (features.tables) {
-      target.blockTokenizers = {
-        ...target.blockTokenizers,
-        extendedTable,
-      };
-      if (typeof target.blockTokenizers.paragraph === 'function')
-        target.blockTokenizers.paragraph = withTableCaptions(target.blockTokenizers.paragraph);
+
+    target.blockTokenizers = { ...target.blockTokenizers, ...blocks, extendedTable };
+    // The last wrapper added to a native tokenizer runs first.
+    for (const [name, wrap] of [
+      ['paragraph', withTableCaptions],
+      ['list', (original: Function) => withAttributeBoundaries(original, 'list')],
+      ['blockquote', (original: Function) => withAttributeBoundaries(original, 'blockquote')],
+      ['list', withFancyLists],
+      ['fencedCode', withCodeAttributes],
+    ] as const) {
+      const original = target.blockTokenizers[name];
+      if (typeof original === 'function') target.blockTokenizers[name] = wrap(original);
     }
-    if (features.attributes)
-      for (const kind of ['list', 'blockquote'] as const)
-        if (typeof target.blockTokenizers[kind] === 'function')
-          target.blockTokenizers[kind] = withAttributeBoundaries(
-            target.blockTokenizers[kind] as Function,
-            kind,
-          );
-    if (features.fancyLists && typeof target.blockTokenizers.list === 'function')
-      target.blockTokenizers.list = withFancyLists(target.blockTokenizers.list);
-    if (features.attributes && typeof target.blockTokenizers.fencedCode === 'function')
-      target.blockTokenizers.fencedCode = withCodeAttributes(target.blockTokenizers.fencedCode);
     const at = target.blockMethods.indexOf('paragraph');
     target.blockMethods = [
       ...target.blockMethods.slice(0, at),
       ...Object.keys(blocks),
       ...target.blockMethods.slice(at),
     ];
-    if (features.tables)
-      target.blockMethods.splice(target.blockMethods.indexOf('thematicBreak'), 0, 'extendedTable');
-    if (features.attributes)
-      target.interruptParagraph = [['extendedBlockAttributes'], ...target.interruptParagraph];
-    if (features.containers)
-      target.interruptParagraph = [['extendedMarkdownDivFence'], ...target.interruptParagraph];
+    target.blockMethods.splice(target.blockMethods.indexOf('thematicBreak'), 0, 'extendedTable');
+    target.interruptParagraph = [
+      ['extendedMarkdownDivFence'],
+      ['extendedBlockAttributes'],
+      ...target.interruptParagraph,
+    ];
     if (Array.isArray(target.inlineMethods) && target.inlineTokenizers) {
-      target.inlineMethods = [...target.inlineMethods];
+      const added = {
+        extendedRevision: revisionInline,
+        extendedSpan: spanToken,
+        extendedAttributes: attributeToken,
+        extendedScripts: scripts,
+        extendedNonbreakingSpace: nonbreakingSpace,
+        extendedExampleReference: exampleReference,
+        ...(citations ? { extendedCitation: citationToken } : {}),
+      };
       const index = target.inlineMethods.indexOf('reference');
-      const added: Record<string, unknown> = {};
-      if (features.revisions) added.extendedRevision = revisionInline;
-      if (features.attributes)
-        Object.assign(added, { extendedSpan: spanToken, extendedAttributes: attributeToken });
-      if (features.typography) {
-        added.extendedScripts = scripts;
-        added.extendedNonbreakingSpace = nonbreakingSpace;
-      }
-      if (features.exampleLists) added.extendedExampleReference = exampleReference;
-      if (features.citations || features.crossReferences) added.extendedCitation = citationToken;
+      target.inlineMethods = [...target.inlineMethods];
       target.inlineMethods.splice(
         index < 0 ? target.inlineMethods.length - 1 : index,
         0,

@@ -9,13 +9,11 @@ import {
 import { editorLivePreviewField } from 'obsidian';
 import { PresentationPatch } from './patch';
 import { editorAnalysis } from './analysis';
-import type { FeatureFlags } from '../core/features';
 import type { DocumentModel, Markup, Span } from '../core/types';
 import type { Attributes } from '../features/attributes/parse';
 import { editorReference } from '../obsidian/navigation';
 
 interface Host {
-  settings?: { features: FeatureFlags };
   analyze(source: string): DocumentModel;
 }
 type ResolveReference = (view: EditorView, target: number) => ReturnType<typeof editorReference>;
@@ -25,7 +23,6 @@ class TextPresentation extends WidgetType {
     readonly text: string,
     readonly target?: number,
     readonly links?: Markup['links'],
-    readonly localize = true,
     readonly resolveReference?: ResolveReference,
   ) {
     super();
@@ -34,8 +31,7 @@ class TextPresentation extends WidgetType {
     return (
       this.text === other.text &&
       this.target === other.target &&
-      JSON.stringify(this.links) === JSON.stringify(other.links) &&
-      this.localize === other.localize
+      JSON.stringify(this.links) === JSON.stringify(other.links)
     );
   }
   toDOM(view: EditorView) {
@@ -85,13 +81,7 @@ class TextPresentation extends WidgetType {
     if (this.links) {
       this.links.forEach((link, index) => {
         if (index) el.append(link.separator ?? '; ');
-        el.append(
-          reference(
-            this.localize ? link.text : link.plainText,
-            link.target,
-            'extended-markdown-reference',
-          ),
-        );
+        el.append(reference(link.text, link.target, 'extended-markdown-reference'));
       });
       return el;
     }
@@ -138,11 +128,7 @@ export function createMarkupExtension(host: Host, report: (message: string) => v
             if (!this.active || !view.state.field(editorLivePreviewField, false) || view.composing)
               return [];
             const marks = (view.state.field(analysis.field).document?.markup ?? []).filter(
-              (mark) =>
-                mark.element &&
-                host.settings?.features[mark.feature] !== false &&
-                host.settings?.features.attributes !== false &&
-                Object.keys(mark.attributes).length,
+              (mark) => mark.element && Object.keys(mark.attributes).length,
             );
             if (!marks.length) return [];
             return [
@@ -212,7 +198,6 @@ export function createMarkupExtension(host: Host, report: (message: string) => v
           );
         for (const markup of view.state.field(analysis.field).document?.markup ?? []) {
           if (markup.preview) continue;
-          if (host.settings?.features[markup.feature] === false) continue;
           if (!view.visibleRanges.some((r) => r.from <= markup.to && r.to >= markup.from)) continue;
           const attributes = Object.fromEntries(
             Object.entries(markup.attributes)
@@ -230,11 +215,7 @@ export function createMarkupExtension(host: Host, report: (message: string) => v
             if (!touched(markup))
               output.push(
                 Decoration.widget({
-                  widget: new TextPresentation(
-                    host.settings?.features.localization === false
-                      ? markup.plainPrefix!
-                      : markup.prefix,
-                  ),
+                  widget: new TextPresentation(markup.prefix),
                   side: -1,
                 }).range(markup.from),
               );
@@ -248,12 +229,9 @@ export function createMarkupExtension(host: Host, report: (message: string) => v
               output.push(
                 Decoration.replace({
                   widget: new TextPresentation(
-                    host.settings?.features.localization === false
-                      ? (markup.plainText ?? markup.text)
-                      : markup.text,
+                    markup.text,
                     markup.target,
                     markup.links,
-                    host.settings?.features.localization !== false,
                     resolveReference,
                   ),
                 }).range(markup.from, markup.to),

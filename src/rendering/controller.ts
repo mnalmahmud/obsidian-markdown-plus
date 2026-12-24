@@ -31,7 +31,6 @@ interface RenderHost {
     offset: number,
     event: MouseEvent,
   ): boolean;
-  localize?(): boolean;
   registry: NumberingRegistry;
   documents: DocumentService;
   matchesPreview?(path: string, element: HTMLElement, source: string): boolean;
@@ -301,7 +300,6 @@ export class RenderedDocuments {
     };
     root.restore();
     const patch = this.present(element, binding, context.docId, context.sourcePath, {
-      localize: this.host.localize?.(),
       section: sectionFor(element),
       sectionFor,
     });
@@ -331,7 +329,6 @@ export class RenderedDocuments {
       generated.docId ?? binding.document.key,
       path,
       {
-        localize: this.host.localize?.(),
         section: binding.projection?.section,
         sourceOccurrences: !binding.projection,
       },
@@ -376,7 +373,6 @@ export class RenderedDocuments {
           generated.docId ?? binding.document.key,
           root.context.sourcePath,
           {
-            localize: this.host.localize?.(),
             section: projection.section,
           },
         );

@@ -1,9 +1,8 @@
 import type { createFrontmatterReader } from '../core/frontmatter';
 import type { CitationEnvironment } from '../features/citations/types';
 import type { NativeDocument, NativeNode } from '../core/syntax';
-import type { FeatureFlags } from '../core/features';
 import { replaceMethod } from '../core/hooks';
-import { installNativeSemantics } from '../document/pipeline';
+import { installNativeSemantics, type SyntaxOptions } from '../document/pipeline';
 import type { NativeSections } from '../core/syntax';
 
 declare const NATIVE_WORKER_SOURCE: string;
@@ -12,7 +11,7 @@ interface ParseRequest {
   parseSections: string;
   options: Record<string, unknown>;
   parseOptions?: { parseFrontmatter?: boolean };
-  extendedMarkdown?: FeatureFlags;
+  extendedMarkdown?: SyntaxOptions;
   citationEnvironment?: CitationEnvironment;
 }
 
@@ -82,7 +81,7 @@ class NativeWorker {
       | ParseRequest
       | {
           analyzeSource: string;
-          extendedMarkdown: FeatureFlags;
+          extendedMarkdown: SyntaxOptions;
           citationEnvironment?: CitationEnvironment;
         },
   ): Promise<T> {
@@ -111,7 +110,7 @@ class NativeWorker {
 export function installNativeParser(
   renderer: unknown,
   report: (message: string) => void,
-  features: () => FeatureFlags,
+  options: () => SyntaxOptions,
   readFrontmatter: ReturnType<typeof createFrontmatterReader>,
   citations?: {
     environment(tree: NativeNode): CitationEnvironment | undefined;
@@ -138,7 +137,7 @@ export function installNativeParser(
   };
   const semantics = installNativeSemantics(
     (source) => invoke(source, { parseFrontmatter: true }),
-    features,
+    options,
     citations?.environment,
     readFrontmatter,
   );
@@ -198,7 +197,7 @@ export function installNativeParser(
           worker ??= new NativeWorker('worker.js', snapshot.options, post);
           result = await worker.parse({
             ...snapshot,
-            extendedMarkdown: structuredClone(features()),
+            extendedMarkdown: options(),
             ...(citationEnvironment
               ? { citationEnvironment: structuredClone(citationEnvironment) }
               : {}),
@@ -236,7 +235,7 @@ export function installNativeParser(
         selected = worker ??= new NativeWorker('worker.js', semantics.options, post);
         const result = await worker.parse<{ syntax?: NativeDocument; error?: string }>({
           analyzeSource: source,
-          extendedMarkdown: structuredClone(features()),
+          extendedMarkdown: options(),
           citationEnvironment: environment && structuredClone(environment),
         });
         if (!result.syntax) throw Error(result.error ?? 'Native analysis returned no syntax');

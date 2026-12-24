@@ -5,7 +5,6 @@ import type { NativeNode } from '../src/core/syntax';
 import { resolveDocument } from '../src/document/resolve';
 import { NumberingRegistry } from '../src/core/registry';
 import type { CitationEnvironment } from '../src/features/citations/types';
-import { defaultFeatures, type FeatureFlags } from '../src/core/features';
 
 // Execute the installed worker in a VM. No copied parser or alternate grammar is maintained.
 const candidates = [
@@ -37,7 +36,6 @@ runInContext(workerCode, scope, {
 runInContext(readFileSync('build/tests/native-engine.js', 'utf8'), scope, {
   filename: 'extended-markdown-native-engine.js',
 });
-let features = { ...defaultFeatures };
 let citations: CitationEnvironment | undefined;
 const engine = scope.ExtendedMarkdownNative.installNativeSemantics(
   (source: string) => {
@@ -47,41 +45,27 @@ const engine = scope.ExtendedMarkdownNative.installNativeSemantics(
     });
     return response;
   },
-  () => features,
+  () => ({ smartPunctuation: false }),
   () => citations,
 );
 export const nativeSource: NativeSource = (source) => engine.analyze(source);
 export const nativeRender = (source: string, tree: NativeNode) =>
   engine.render(source, tree) as { syntax: ReturnType<NativeSource>; html: string };
-function nativeSyntax(source: string, overrides: Partial<FeatureFlags> = {}) {
-  features = { ...defaultFeatures, ...overrides };
-  try {
-    return engine.analyze(source);
-  } finally {
-    features = { ...defaultFeatures };
-  }
-}
 
-export function nativeHtml(source: string, overrides: Partial<FeatureFlags> = {}): string {
-  nativeSyntax(source, overrides);
+export function nativeHtml(source: string): string {
+  engine.analyze(source);
   return nativeSectionHtml(response as NativeSections).join('');
 }
 
 export const analyze = (source: string, registry: NumberingRegistry) =>
   resolveDocument(nativeSource(source).document, registry);
-export function nativeCitations(
-  source: string,
-  environment: CitationEnvironment,
-  overrides: Partial<FeatureFlags> = {},
-) {
-  features = { ...defaultFeatures, ...overrides };
+export function nativeCitations(source: string, environment: CitationEnvironment) {
   citations = environment;
   try {
     const syntax = engine.analyze(source);
     return { syntax, html: nativeSectionHtml(response as NativeSections).join('') };
   } finally {
     citations = undefined;
-    features = { ...defaultFeatures };
   }
 }
 

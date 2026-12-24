@@ -1,5 +1,4 @@
 import type { CitationSyntax } from '../features/citations/syntax';
-import type { FeatureFlags } from './features';
 export interface Metadata {
   readonly lang?: string;
   readonly dir?: 'ltr' | 'rtl' | 'auto';
@@ -66,7 +65,6 @@ interface PresentationData extends Span {
   readonly heading?: { numbers: readonly (number | string)[]; context: Context };
   readonly collection?: boolean;
   readonly prefix?: string;
-  readonly plainPrefix?: string;
   readonly codeLines?: {
     readonly start: number;
     readonly count: number;
@@ -80,13 +78,11 @@ interface PresentationData extends Span {
   readonly previewAfter?: boolean;
   readonly exampleReference?: string;
   readonly target?: number;
-  readonly feature: keyof FeatureFlags;
+  readonly feature: string;
   readonly tag?: string;
   readonly text?: string;
-  readonly plainText?: string;
   readonly links?: readonly {
     text: string;
-    plainText: string;
     target: number;
     separator?: string;
   }[];

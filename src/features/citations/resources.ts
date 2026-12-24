@@ -36,7 +36,6 @@ export class CitationResourcesStore {
     private report: (message: string) => void,
   ) {}
   environment(tree: NativeNode) {
-    if (!this.settings().features.citations) return;
     const yaml = tree.children?.find((node) => node.type === 'yaml')?.value ?? '',
       key = this.key(yaml),
       found = this.cache.get(key);
@@ -80,7 +79,7 @@ export class CitationResourcesStore {
     return key;
   }
   private async prepareYaml(yaml: string) {
-    if (this.stopped || !this.settings().features.citations) return;
+    if (this.stopped) return;
     const key = this.key(yaml),
       found = this.cache.get(key);
     if (found) return found.pending;
@@ -169,7 +168,6 @@ export class CitationResourcesStore {
     };
   }
   format(document: DocumentModel): CitationResult | undefined {
-    if (!this.settings().features.citations) return;
     const known = this.formatted.get(document);
     if (known) return known;
     const key = this.key(citationYaml(document.source));

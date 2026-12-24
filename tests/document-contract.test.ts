@@ -7,7 +7,6 @@ import { RenderBinding } from '../src/document/binding';
 import { presentReading } from '../src/rendering/reading';
 import { projectDocument, sourceOffset } from '../src/document/projection';
 import { DocumentService } from '../src/document/service';
-import { defaultFeatures } from '../src/core/features';
 import {
   completionTrigger,
   completionCandidates,
@@ -80,8 +79,8 @@ test('footnote rename and completion share exact native IDs and preserve literal
   );
   const line = 'Paragraph [^olZZ] then [other]';
   const cursor = 'Paragraph [^ol'.length;
-  const trigger = completionTrigger(line.slice(0, cursor), defaultFeatures)!;
-  const [candidate] = completionCandidates(trigger, model, defaultFeatures, (text) =>
+  const trigger = completionTrigger(line.slice(0, cursor))!;
+  const [candidate] = completionCandidates(trigger, model, (text) =>
     text.toLowerCase().startsWith('ol') ? 0 : undefined,
   );
   assert.equal(candidate.insert, 'Old');
@@ -319,12 +318,11 @@ test('completion combines semantic sources, preserves surrounding text, and skip
     ['See (@li', 'line'],
     ['{dir="r', 'rtl'],
   ]) {
-    const trigger = completionTrigger(prefix, defaultFeatures)!;
+    const trigger = completionTrigger(prefix)!;
     assert.ok(
       completionCandidates(
         trigger,
         model,
-        defaultFeatures,
         (text) => (text.toLowerCase().includes(trigger.query.toLowerCase()) ? 0 : undefined),
         [{ id: 'book2024', type: 'book' }],
       ).some((item) => item.label === label),
@@ -332,15 +330,15 @@ test('completion combines semantic sources, preserves surrounding text, and skip
     );
   }
   const marker = '(@li',
-    trigger = completionTrigger(marker, defaultFeatures)!;
+    trigger = completionTrigger(marker)!;
   assert.equal(
     completionAllowed(model, source.lastIndexOf(marker) + marker.length, trigger),
     false,
   );
   const line = '[@fig:ma, p. 4]',
     cursor = line.indexOf(','),
-    ref = completionTrigger(line.slice(0, cursor), defaultFeatures)!;
-  const item = completionCandidates(ref, model, defaultFeatures, (text) =>
+    ref = completionTrigger(line.slice(0, cursor))!;
+  const item = completionCandidates(ref, model, (text) =>
     text.includes(ref.query) ? 0 : undefined,
   )[0];
   const edit = completionEdit(line, cursor, ref, item);

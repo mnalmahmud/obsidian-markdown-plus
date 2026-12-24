@@ -21,7 +21,6 @@ export function presentNavigation(
   patch: PresentationPatch,
   scope: string,
   linkTarget: BindGeneratedLink,
-  localize = true,
 ) {
   const embed = root.closest('.internal-embed');
   const nodes = (selector: string) =>
@@ -38,8 +37,7 @@ export function presentNavigation(
     if (heading.numbers) {
       const number = marker.ownerDocument.createElement('span');
       number.className = 'extended-markdown-heading-number';
-      number.textContent =
-        headingNumber(heading.numbers, localize ? heading.context.system : 'latn', registry) + ' ';
+      number.textContent = headingNumber(heading.numbers, heading.context.system, registry) + ' ';
       marker.append(number);
       patch.inserted(number);
     }
@@ -64,14 +62,10 @@ export function presentNavigation(
           : binding.document.targets?.get(link.dataset.extendedMarkdownCaptionLink);
     if (!heading && !target) continue;
     const number =
-      heading?.numbers &&
-      headingNumber(heading.numbers, localize ? heading.context.system : 'latn', registry);
+      heading?.numbers && headingNumber(heading.numbers, heading.context.system, registry);
     const value = heading
       ? (number ? number + ' ' : '') + heading.title
-      : referenceLabel(
-          target!,
-          (n) => registry.format(n, localize ? target!.context.system : 'latn').text,
-        ) +
+      : referenceLabel(target!, (n) => registry.format(n, target!.context.system).text) +
         '. ' +
         (target!.caption ?? '');
     if (link.firstChild?.nodeType === 3) patch.text(link.firstChild as Text, value);

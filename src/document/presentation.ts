@@ -43,31 +43,25 @@ export function preparePresentation(
       return {
         ...mark,
         prefix: headingNumber(numbers, context.system, registry) + ' ',
-        plainPrefix: numbers.join('.') + ' ',
       };
     }
     if (mark.documentReference) {
-      const parts = (plain = false) =>
-        referenceParts(
-          mark.documentReference!,
-          document.targets ?? new Map(),
-          document.referenceOptions ?? {},
-          (target, value) => registry.format(value, plain ? 'latn' : target.context!.system).text,
-        );
-      const localized = parts(),
-        plain = parts(true);
-      if (localized.length) {
-        const links = localized.map((part, index) => ({
+      const parts = referenceParts(
+        mark.documentReference,
+        document.targets ?? new Map(),
+        document.referenceOptions ?? {},
+        (target, value) => registry.format(value, target.context!.system).text,
+      );
+      if (parts.length) {
+        const links = parts.map((part) => ({
           text: part.text,
-          plainText: plain[index].text,
           separator: part.separator,
           target: document.targets!.get(part.id)!.target,
         }));
         return {
           ...mark,
           links,
-          text: localized.map((p) => p.separator + p.text).join(''),
-          plainText: plain.map((p) => p.separator + p.text).join(''),
+          text: parts.map((p) => p.separator + p.text).join(''),
           target: links[0].target,
         };
       }
@@ -77,7 +71,6 @@ export function preparePresentation(
       ? {
           ...mark,
           text: `(${registry.format(example.ordinal, example.context.system).text})`,
-          plainText: `(${example.ordinal})`,
           target: example.target,
         }
       : mark;

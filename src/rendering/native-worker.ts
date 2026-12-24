@@ -1,6 +1,5 @@
 import type { CitationEnvironment } from '../features/citations/types';
-import { defaultFeatures, type FeatureFlags } from '../core/features';
-import { installNativeSemantics } from '../document/pipeline';
+import { installNativeSemantics, type SyntaxOptions } from '../document/pipeline';
 import type { NativeDocument, NativeSections } from '../core/syntax';
 
 const scope = self as unknown as {
@@ -14,7 +13,8 @@ scope.onmessage = ({ data: { path, options } }) => {
     scope.importScripts(path);
     const receive = scope.onmessage,
       post = scope.postMessage;
-    let features: FeatureFlags = defaultFeatures;
+    const defaults: SyntaxOptions = { smartPunctuation: false };
+    let syntaxOptions = defaults;
     let citations: CitationEnvironment | undefined;
     const semantics = installNativeSemantics(
       (source) => {
@@ -32,18 +32,18 @@ scope.onmessage = ({ data: { path, options } }) => {
         if (!result) throw Error('Native worker returned no result');
         return result;
       },
-      () => features,
+      () => syntaxOptions,
       () => citations,
     );
     let latest: { key: string; syntax: NativeDocument } | undefined;
     const key = (source: string, nativeOptions: unknown, parseOptions: unknown) =>
-      JSON.stringify([source, nativeOptions, parseOptions, features, citations]);
+      JSON.stringify([source, nativeOptions, parseOptions, syntaxOptions, citations]);
     scope.onmessage = (event) => {
       citations = (event.data as unknown as { citationEnvironment?: CitationEnvironment })
         .citationEnvironment;
-      features =
-        (event.data as unknown as { extendedMarkdown?: FeatureFlags }).extendedMarkdown ??
-        defaultFeatures;
+      syntaxOptions =
+        (event.data as unknown as { extendedMarkdown?: SyntaxOptions }).extendedMarkdown ??
+        defaults;
       const request = event.data as unknown as {
         analyzeSource?: string;
         parseSections?: string;

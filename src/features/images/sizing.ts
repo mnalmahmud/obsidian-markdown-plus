@@ -26,7 +26,7 @@ export class ImageSizing {
   private readonly observer: MutationObserver;
   constructor(
     private readonly root: HTMLElement,
-    private readonly enabled: () => boolean,
+    private readonly enabled = () => true,
   ) {
     this.observer = new root.ownerDocument.defaultView!.MutationObserver((changes) => {
       if (changes.some(imageChanged)) this.refresh();

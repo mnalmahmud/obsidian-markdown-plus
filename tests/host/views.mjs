@@ -1002,16 +1002,10 @@ async function syntax() {
     await wait('the updated Live Preview image size', () => width() === '65%');
     editor.undo();
     await wait('Live Preview image size after undo', () => width() === '50%');
-    plugin.settings.features.images = false;
-    plugin.refresh();
-    await wait('native image style after disabling image sizing', () => width() === '');
   } finally {
-    plugin.settings.features.images = true;
-    plugin.refresh();
     if (editor.getValue() !== source) editor.setValue(source);
     await live.save();
   }
-  await wait('Live Preview image size after re-enabling image sizing', () => width() === '50%');
   if (live.containerEl.querySelector('.image-embed .image-resize-corner')) {
     const markdown = 'Image\n\n![Diagram|10remx8rem](sample.svg)';
     const scratch = await app.vault.create('relative-image-check.md', markdown);

@@ -16,7 +16,6 @@ export class FootnotePreviews {
     private readonly app: App,
     private readonly documents: DocumentService,
     private readonly reading: RenderedDocuments,
-    private readonly enabled: () => boolean,
     private readonly diagnostic: (message: string) => void,
   ) {}
   async show(
@@ -26,7 +25,7 @@ export class FootnotePreviews {
     event: MouseEvent,
     current?: DocumentModel,
   ) {
-    if (this.disposed || !this.enabled()) return;
+    if (this.disposed) return;
     const info = view.state.field(editorInfoField, false);
     const file = info?.file;
     if (!file) return;
@@ -35,7 +34,7 @@ export class FootnotePreviews {
     let left = false;
     const leave = () => (left = true);
     const stillCurrent = () =>
-      !left && !this.disposed && this.enabled() && target.isConnected && view.state.doc === doc;
+      !left && !this.disposed && target.isConnected && view.state.doc === doc;
     target.addEventListener('mouseleave', leave, { once: true });
     let document, reference;
     try {

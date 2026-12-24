@@ -13,7 +13,6 @@ export function presentReferences(
   patch: PresentationPatch,
   documentId: string,
   linkTarget: BindGeneratedLink,
-  localize = true,
 ) {
   const embed = root.closest('.internal-embed'),
     id = (name: string) =>
@@ -36,10 +35,7 @@ export function presentReferences(
       number.className = 'extended-markdown-equation-number';
       number.textContent =
         '(' +
-        referenceLabel(
-          resolved,
-          (value) => registry.format(value, localize ? resolved.context.system : 'latn').text,
-        ) +
+        referenceLabel(resolved, (value) => registry.format(value, resolved.context.system).text) +
         ')';
       target.append(number);
       patch.inserted(number);
@@ -62,7 +58,7 @@ export function presentReferences(
       items,
       targets,
       binding.document.referenceOptions ?? {},
-      (target, value) => registry.format(value, localize ? target.context!.system : 'latn').text,
+      (target, value) => registry.format(value, target.context!.system).text,
     );
     if (!parts.length) continue;
     let cluster = original;

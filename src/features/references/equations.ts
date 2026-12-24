@@ -9,7 +9,6 @@ import { referenceLabel } from './format';
 export function equationEditor(host: {
   analyze(source: string): DocumentModel;
   registry: NumberingRegistry;
-  settings: { features: { localization: boolean } };
 }) {
   const analysis = editorAnalysis(host);
   return ViewPlugin.fromClass(
@@ -46,7 +45,7 @@ export function equationEditor(host: {
               const mark = marks.find(({ from, to }) => offset >= from && offset < to);
               const target = mark && doc.targets?.get(mark.editorEquation!);
               if (!target) return [];
-              const system = host.settings.features.localization ? target.context.system : 'latn';
+              const system = target.context.system;
               return [
                 {
                   element,

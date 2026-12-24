@@ -19,7 +19,6 @@ export interface ReadingOptions {
   navigate?: (offset: number) => boolean;
   nativeLink?: (offset: number, event: MouseEvent) => boolean;
   sourceOccurrences?: boolean;
-  localize?: boolean;
   section?: { lineStart: number; lineEnd: number } | null;
   sectionFor?: (node: HTMLElement) => { lineStart: number; lineEnd: number } | null;
   measureMarker?: (node: HTMLElement, text: string) => number | undefined;
@@ -66,8 +65,8 @@ export function presentReading(
   const scope = navigationScope(root, options.documentId ?? binding.native.key);
   const linkTarget = generatedLinks(root, patch, options.navigate, options.nativeLink);
   presentLayouts(root, patch, scope, options.sourcePath, options.viewNavigation);
-  presentReferences(root, binding, registry, patch, scope, linkTarget, options.localize !== false);
-  presentNavigation(root, binding, registry, patch, scope, linkTarget, options.localize !== false);
+  presentReferences(root, binding, registry, patch, scope, linkTarget);
+  presentNavigation(root, binding, registry, patch, scope, linkTarget);
   const exampleId = (name: string) =>
     'extended-markdown-example-' + encodeURIComponent(scope) + '-' + encodeURIComponent(name);
   for (const item of root.querySelectorAll<HTMLElement>(
@@ -96,11 +95,10 @@ export function presentReading(
     if (text?.nodeType === 3)
       patch.text(
         text as Text,
-        `(${registry.format(example.ordinal, options.localize === false ? 'latn' : example.context.system).text})`,
+        `(${registry.format(example.ordinal, example.context.system).text})`,
       );
     linkTarget(reference, exampleId(name), example.target);
   }
-  if (options.localize === false && !options.sourceOccurrences) return patch;
   const nodes = (selector: string): HTMLElement[] =>
     [
       ...(root.matches(selector) ? [root] : []),
@@ -159,7 +157,7 @@ export function presentReading(
       if (!match || Number(match[2]) !== native) continue;
       const bound = options.sourceOccurrences && binding.reference(native, Number(match[4] ?? 0));
       const occurrence = bound ? bound.reference.occurrence : Number(match[4] ?? 0),
-        system = options.localize === false ? 'latn' : footnote.context.system;
+        system = footnote.context.system;
       if (bound) {
         patch.attribute(link, 'data-extended-markdown-footnote', footnote.id);
         patch.attribute(link, 'data-extended-markdown-occurrence', String(occurrence));
@@ -184,7 +182,6 @@ export function presentReading(
       footnote = binding.footnote(ordinal, link.getAttribute('data-footref'), key(link));
     if (footnote) localize(link, footnote, ordinal);
   }
-  if (options.localize === false) return patch;
   for (const list of nodes('ol')) {
     if (
       list.matches('.footnotes>ol,.footnote-list') ||

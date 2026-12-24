@@ -11,7 +11,6 @@ import { syntaxTree, syntaxTreeAvailable } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { DocumentService } from '../document/service';
 import type { CitationResourcesStore } from '../features/citations/resources';
-import type { FeatureFlags } from '../core/features';
 import {
   completionTrigger,
   completionAllowed,
@@ -44,15 +43,11 @@ export class MarkdownSuggestions extends EditorSuggest<Completion> {
     app: App,
     private documents: DocumentService,
     private resources: CitationResourcesStore,
-    private features: () => FeatureFlags,
   ) {
     super(app);
   }
   onTrigger(cursor: EditorPosition, editor: Editor, _file: TFile | null) {
-    const trigger = completionTrigger(
-      editor.getLine(cursor.line).slice(0, cursor.ch),
-      this.features(),
-    );
+    const trigger = completionTrigger(editor.getLine(cursor.line).slice(0, cursor.ch));
     return trigger && !insideNativeLiteral(editor, cursor, trigger)
       ? { start: { line: cursor.line, ch: trigger.from }, end: cursor, query: trigger.query }
       : null;
@@ -60,10 +55,7 @@ export class MarkdownSuggestions extends EditorSuggest<Completion> {
   async getSuggestions(context: EditorSuggestContext): Promise<Completion[]> {
     const request = ++this.request,
       editor = context.editor,
-      trigger = completionTrigger(
-        editor.getLine(context.end.line).slice(0, context.end.ch),
-        this.features(),
-      );
+      trigger = completionTrigger(editor.getLine(context.end.line).slice(0, context.end.ch));
     if (!trigger || insideNativeLiteral(editor, context.end, trigger)) return [];
     const active = trigger.family === 'footnotes' ? this.app.workspace.activeEditor : undefined;
     const documentEditor =
@@ -86,18 +78,10 @@ export class MarkdownSuggestions extends EditorSuggest<Completion> {
     const model = await this.documents.prepare(source);
     if (!current() || !completionAllowed(model, offset, trigger)) return [];
     const resources =
-      trigger.family === 'references' && this.features().citations
-        ? await this.resources.prepare(source)
-        : undefined;
+      trigger.family === 'references' ? await this.resources.prepare(source) : undefined;
     if (!current()) return [];
     const search = prepareSimpleSearch(trigger.query.replace(/^\{/, ''));
-    return completionCandidates(
-      trigger,
-      model,
-      this.features(),
-      (text) => search(text)?.score,
-      resources?.items,
-    );
+    return completionCandidates(trigger, model, (text) => search(text)?.score, resources?.items);
   }
   renderSuggestion(item: Completion, element: HTMLElement) {
     element.createDiv({ text: item.label });
@@ -109,7 +93,7 @@ export class MarkdownSuggestions extends EditorSuggest<Completion> {
     const editor = context.editor,
       cursor = editor.getCursor(),
       line = editor.getLine(cursor.line),
-      trigger = completionTrigger(line.slice(0, cursor.ch), this.features());
+      trigger = completionTrigger(line.slice(0, cursor.ch));
     if (
       !trigger ||
       trigger.family !== item.family ||

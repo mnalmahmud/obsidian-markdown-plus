@@ -102,7 +102,7 @@ function conceal(node: NativeNode) {
 }
 
 /** Attach syntax to native AST owners, then resolve every feature through one document index. */
-export function applyAttributes(root: NativeNode, navigation = true, footnotes = true): void {
+export function applyAttributes(root: NativeNode): void {
   const report = (message: string) => (root.diagnostics ??= []).push(message),
     ignored = new Set<string>();
   const collect = (node: NativeNode) => {
@@ -238,10 +238,8 @@ export function applyAttributes(root: NativeNode, navigation = true, footnotes =
       const sources = group.map((item) => item.value!);
       const builtins =
         target.type === 'list'
-          ? (['toc', 'footnotes'] as const).filter(
-              (name) =>
-                (name === 'toc' ? navigation : footnotes) &&
-                group.some((item) => parseAttributeList(item.value!)?.placement === name),
+          ? (['toc', 'footnotes'] as const).filter((name) =>
+              group.some((item) => parseAttributeList(item.value!)?.placement === name),
             )
           : [];
       const builtin = builtins.length === 1 ? builtins[0] : undefined;

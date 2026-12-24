@@ -7,23 +7,16 @@ import { relativeImageReset, relativeImageResetMenu } from './reset';
 
 export class ImageRenderChild extends MarkdownRenderChild {
   private sizing?: ImageSizing;
-  constructor(
-    root: HTMLElement,
-    private readonly enabled: () => boolean,
-  ) {
-    super(root);
-  }
   onload() {
-    this.sizing = new ImageSizing(this.containerEl, this.enabled);
+    this.sizing = new ImageSizing(this.containerEl);
   }
   onunload() {
     this.sizing?.dispose();
   }
 }
-export function imageEditorExtension(enabled: () => boolean) {
+export function imageEditorExtension() {
   const views = new WeakMap<EditorState, EditorView>();
-  const active = (view: EditorView) =>
-    enabled() && !!view.state.field(editorLivePreviewField, false);
+  const active = (view: EditorView) => !!view.state.field(editorLivePreviewField, false);
   return [
     Prec.highest(
       keymap.of([
@@ -65,7 +58,7 @@ export function imageEditorExtension(enabled: () => boolean) {
           }
         };
         private enabled() {
-          return enabled() && !!this.view.state.field(editorLivePreviewField, false);
+          return !!this.view.state.field(editorLivePreviewField, false);
         }
         update() {
           views.set(this.view.state, this.view);
@@ -87,7 +80,6 @@ export function imageEditorExtension(enabled: () => boolean) {
       if (
         !tr.docChanged ||
         tr.annotation(Transaction.userEvent) ||
-        !enabled() ||
         !view ||
         view.composing ||
         !tr.startState.field(editorLivePreviewField, false)

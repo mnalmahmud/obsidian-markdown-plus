@@ -1,6 +1,5 @@
 import type { ReferenceKind } from '../features/references/format';
 import type { CitationItem, CitationSyntax } from '../features/citations/syntax';
-import type { FeatureFlags } from './features';
 import type { ListConvention } from './types';
 
 interface Position {
@@ -73,7 +72,8 @@ export interface NativeNode {
   div?: Record<string, string>;
   presentation?: {
     element?: 'embed';
-    feature?: keyof FeatureFlags;
+    /** The feature that produced this presentation. */
+    feature?: string;
     tag?: string;
     text?: string;
     attributes: Record<string, string>;

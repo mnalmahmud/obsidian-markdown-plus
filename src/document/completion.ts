@@ -1,5 +1,4 @@
 import type { DocumentModel } from '../core/types';
-import type { FeatureFlags } from '../core/features';
 import type { BibliographyItem } from '../features/citations/types';
 import { textAttributes } from '../features/attributes/parse';
 import { footnoteIdPrefix, validFootnoteId } from '../features/footnotes/rename-text';
@@ -53,30 +52,24 @@ const escaped = (line: string, at: number) => {
 };
 
 /** Recognize only the unfinished token at the cursor; native source facts protect literals. */
-export function completionTrigger(
-  line: string,
-  flags: FeatureFlags,
-): CompletionTrigger | undefined {
+export function completionTrigger(line: string): CompletionTrigger | undefined {
   if (line.lastIndexOf('[[') > line.lastIndexOf(']]')) return;
-  const opening = flags.footnotes ? line.lastIndexOf('[^') : -1;
+  const opening = line.lastIndexOf('[^');
   if (opening >= 0 && !escaped(line, opening)) {
     const query = line.slice(opening + 2);
     if (footnoteIdPrefix(query).length === query.length)
       return { family: 'footnotes', query, from: opening + 2 };
   }
-  const example = flags.exampleLists && /\(@([\p{L}\p{N}_-]*)$/u.exec(line);
+  const example = /\(@([\p{L}\p{N}_-]*)$/u.exec(line);
   if (example && !escaped(line, example.index))
     return { family: 'examples', query: example[1], from: line.length - example[1].length };
-  if (flags.citations || flags.crossReferences) {
-    const match = /(-?@)(\{[^{}\r\n]*|[\p{L}\p{N}_:.#$%&+?<>~\/-]*)$/u.exec(line);
-    if (
-      match &&
-      !escaped(line, match.index) &&
-      (match.index === 0 || !/[\p{L}\p{N}_/@]/u.test(line[match.index - 1]))
-    )
-      return { family: 'references', query: match[2], from: line.length - match[2].length };
-  }
-  if (!flags.attributes) return;
+  const reference = /(-?@)(\{[^{}\r\n]*|[\p{L}\p{N}_:.#$%&+?<>~\/-]*)$/u.exec(line);
+  if (
+    reference &&
+    !escaped(line, reference.index) &&
+    (reference.index === 0 || !/[\p{L}\p{N}_/@]/u.test(line[reference.index - 1]))
+  )
+    return { family: 'references', query: reference[2], from: line.length - reference[2].length };
   let brace = -1,
     quoted = '';
   for (let i = 0; i < line.length; i++) {
@@ -149,7 +142,6 @@ export function completionAllowed(
 export function completionCandidates(
   trigger: CompletionTrigger,
   model: DocumentModel,
-  flags: FeatureFlags,
   match: (text: string) => number | undefined,
   bibliography: readonly BibliographyItem[] = [],
 ): Completion[] {
@@ -157,23 +149,21 @@ export function completionCandidates(
   const add = (label: string, description: string, insert = label) =>
     result.push({ family: trigger.family, label, description, insert });
   if (trigger.family === 'references') {
-    if (flags.crossReferences)
-      for (const target of model.targets?.values() ?? [])
-        add(
-          target.id,
-          [
-            { sec: 'Section', fig: 'Figure', tbl: 'Table', eq: 'Equation', lst: 'Listing' }[
-              target.kind
-            ],
-            target.caption,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        );
-    if (flags.citations)
-      for (const item of bibliography)
-        if (!flags.crossReferences || !model.targets?.has(String(item.id)))
-          add(String(item.id), String(item.title ?? 'Citation'));
+    for (const target of model.targets?.values() ?? [])
+      add(
+        target.id,
+        [
+          { sec: 'Section', fig: 'Figure', tbl: 'Table', eq: 'Equation', lst: 'Listing' }[
+            target.kind
+          ],
+          target.caption,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      );
+    for (const item of bibliography)
+      if (!model.targets?.has(String(item.id)))
+        add(String(item.id), String(item.title ?? 'Citation'));
   } else if (trigger.family === 'footnotes') {
     for (const { marker, text, ambiguous } of model.definitions) {
       if (!marker || ambiguous) continue;

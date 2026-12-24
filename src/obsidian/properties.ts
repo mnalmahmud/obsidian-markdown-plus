@@ -44,7 +44,6 @@ interface TypeManager {
 export function installNestedProperties(
   app: App,
   sources: VaultDocuments,
-  enabled: () => boolean,
   report: (message: string) => void,
 ) {
   const manager = (app as App & { metadataTypeManager?: TypeManager }).metadataTypeManager;
@@ -119,8 +118,7 @@ export function installNestedProperties(
     name: () => 'Nested',
     default: () => ({}),
     validate: (value: unknown) =>
-      enabled() &&
-      (value == null || value === '' || (typeof value === 'object' && !(value instanceof Date))),
+      value == null || value === '' || (typeof value === 'object' && !(value instanceof Date)),
     render(element: HTMLElement, _entry: unknown, context: PropertyContext) {
       const previous = widgets.get(element);
       const state =
@@ -206,7 +204,7 @@ export function installNestedProperties(
     }
     registry[widget.type] = widget;
   };
-  if (enabled()) registerWidget();
+  registerWidget();
   const restore = replaceMethod(
     manager,
     'getTypeInfo',
@@ -221,7 +219,7 @@ export function installNestedProperties(
       if (typeof entry.key === 'string' && (complex || info?.expected === widget))
         keys.add(entry.key);
       if (!complex) return info;
-      if (!active || !enabled()) return info;
+      if (!active) return info;
       if (!info?.expected || !info.inferred || typeof entry.key !== 'string') {
         active = false;
         report('Nested Properties disabled: the native type resolver contract changed');
@@ -236,7 +234,7 @@ export function installNestedProperties(
     },
   );
   const refresh = () => {
-    if (active && enabled()) registerWidget();
+    if (active) registerWidget();
     else if (manager.registeredTypeWidgets[widget.type] === widget) {
       if (previous) manager.registeredTypeWidgets[widget.type] = previous;
       else delete manager.registeredTypeWidgets[widget.type];

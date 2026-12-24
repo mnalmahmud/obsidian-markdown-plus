@@ -9,7 +9,6 @@ import {
 import { editorLivePreviewField } from 'obsidian';
 import type { Span, DocumentModel } from '../core/types';
 import type { NumberingRegistry } from '../core/registry';
-import type { FeatureFlags } from '../core/features';
 import { directionOf } from '../core/context';
 import { contentDirection } from './direction';
 import { listLabel } from '../features/lists/format';
@@ -17,7 +16,6 @@ import { listLabel } from '../features/lists/format';
 import { editorAnalysis, refreshExtendedMarkdown } from './analysis';
 export { refreshExtendedMarkdown } from './analysis';
 interface EditorHost {
-  settings?: { features: FeatureFlags };
   registry: NumberingRegistry;
   analyze(source: string): DocumentModel;
   hoverFootnote?(view: EditorView, target: HTMLElement, offset: number, event: MouseEvent): void;
@@ -66,12 +64,7 @@ class OrdinalWidget extends WidgetType {
     if (this.marker.kind !== 'list' && this.marker.target !== undefined) {
       el.setAttribute('role', 'link');
       el.addEventListener('mousedown', (event) => {
-        if (!(
-          event.ctrlKey ||
-          event.metaKey ||
-          (this.marker.inline && this.host.settings?.features.footnotes !== false)
-        ))
-          return;
+        if (!(event.ctrlKey || event.metaKey || this.marker.inline)) return;
         event.preventDefault();
         event.stopPropagation();
         view.focus();
@@ -112,9 +105,7 @@ export function createEditorExtension(host: EditorHost): Extension {
     // The metadata cache may still describe the previous saved version.
     const definitions = new Map(model.definitions.map((d) => [d.id, d.text])),
       markers: Marker[] = [];
-    const localize = host.settings?.features.localization !== false;
     for (const list of model.lists) {
-      if (!localize && !list.numbering) continue;
       for (const item of list.items) {
         markers.push({
           ...item.marker,
@@ -122,8 +113,8 @@ export function createEditorExtension(host: EditorHost): Extension {
             item.ordinal,
             list.numbering,
             host.registry,
-            localize ? list.context.system : 'latn',
-            localize && list.context.forced,
+            list.context.system,
+            list.context.forced,
           ),
           kind: 'list',
           dir: list.context.dir,
@@ -132,36 +123,29 @@ export function createEditorExtension(host: EditorHost): Extension {
       }
     }
     const noteDirection = model.metadata.dir === 'auto' ? undefined : model.metadata.dir;
-    if (
-      host.settings?.features.localization !== false ||
-      host.settings?.features.footnotes !== false
-    )
-      for (const footnote of model.footnotes) {
-        const f = host.registry.format(
-          footnote.ordinal,
-          host.settings?.features.localization === false ? 'latn' : footnote.context.system,
-        );
-        for (const ref of footnote.references)
-          markers.push({
-            ...ref,
-            text: `[${host.registry.formatReference(footnote.ordinal, ref.occurrence, host.settings?.features.localization === false ? 'latn' : footnote.context.system)}]`,
-            kind: 'footnote',
-            target: footnote.definition?.from ?? (ref.inline ? ref.from + 2 : undefined),
-            inline: ref.inline,
-            source: source.slice(ref.from, ref.to),
-          });
-        if (footnote.definition)
-          markers.push({
-            // Obsidian owns the hidden [^ and ]: ranges. Replace the label only.
-            from: footnote.definition.from + 2,
-            to: footnote.definition.to - 2,
-            text: f.text,
-            dir: noteDirection ?? directionOf(definitions.get(footnote.id) ?? ''),
-            kind: 'definition',
-            target: footnote.references[0]?.from,
-            source: source.slice(footnote.definition.from + 2, footnote.definition.to - 2),
-          });
-      }
+    for (const footnote of model.footnotes) {
+      const f = host.registry.format(footnote.ordinal, footnote.context.system);
+      for (const ref of footnote.references)
+        markers.push({
+          ...ref,
+          text: `[${host.registry.formatReference(footnote.ordinal, ref.occurrence, footnote.context.system)}]`,
+          kind: 'footnote',
+          target: footnote.definition?.from ?? (ref.inline ? ref.from + 2 : undefined),
+          inline: ref.inline,
+          source: source.slice(ref.from, ref.to),
+        });
+      if (footnote.definition)
+        markers.push({
+          // Obsidian owns the hidden [^ and ]: ranges. Replace the label only.
+          from: footnote.definition.from + 2,
+          to: footnote.definition.to - 2,
+          text: f.text,
+          dir: noteDirection ?? directionOf(definitions.get(footnote.id) ?? ''),
+          kind: 'definition',
+          target: footnote.references[0]?.from,
+          source: source.slice(footnote.definition.from + 2, footnote.definition.to - 2),
+        });
+    }
     for (const fence of model.divs.flatMap((div) =>
       div.closing ? [div.opening, div.closing] : [div.opening],
     ))

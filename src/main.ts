@@ -23,7 +23,7 @@ import { editorAnalysis } from './rendering/analysis';
 import { VaultDocuments } from './obsidian/source';
 import { Diagnostics } from './ui/diagnostics';
 import { ExtensionSettings } from './settings';
-import { readSettings, storedSettings } from './preferences';
+import { readSettings } from './preferences';
 import { createMarkupExtension } from './rendering/markup';
 import { equationEditor } from './features/references/equations';
 import { nativeTableCells } from './features/tables/cells';
@@ -71,7 +71,10 @@ export default class ExtendedMarkdown extends Plugin {
       if (!this.native?.active) throw Error('Native Markdown analysis is unavailable');
       return this.native.analyze(source);
     },
-    configuration: () => ({ native: this.native?.options, features: this.settings.features }),
+    configuration: () => ({
+      native: this.native?.options,
+      smartPunctuation: this.settings.smartPunctuation,
+    }),
     environment: (source) => this.citations.revision(source),
     prepare: (source) => {
       if (!this.native?.active) return Promise.reject(Error('Native analysis is unavailable'));
@@ -111,7 +114,6 @@ export default class ExtendedMarkdown extends Plugin {
         documentId,
         navigate,
       ),
-    localize: () => this.settings.features.localization,
     documents: this.documents,
     matchesPreview: (path, element, source) => this.vault.matchesPreview(path, element, source),
     readSnapshot: (path) => this.vault.snapshot(path),
@@ -123,7 +125,6 @@ export default class ExtendedMarkdown extends Plugin {
     this.app,
     this.documents,
     this.reading,
-    () => this.settings.features.footnotes,
     (message) => this.registry.diagnostics.add(message),
   );
   private readonly updates = new SourceUpdates(
@@ -193,25 +194,22 @@ export default class ExtendedMarkdown extends Plugin {
     this.addSettingTab(new ExtensionSettings(this.app, this));
     this.running = true;
     try {
-      this.properties = installNestedProperties(
-        this.app,
-        this.vault,
-        () => this.settings.features.properties,
-        (message) => this.registry.diagnostics.add(message),
+      this.properties = installNestedProperties(this.app, this.vault, (message) =>
+        this.registry.diagnostics.add(message),
       );
       this.register(() => this.properties?.dispose());
     } catch (error) {
       this.registry.diagnostics.add(`Nested Properties unavailable: ${String(error)}`);
     }
-    this.registerEditorExtension(imageEditorExtension(() => this.settings.features.images));
+    this.registerEditorExtension(imageEditorExtension());
     this.registerMarkdownPostProcessor((root, context) => {
-      context.addChild(new ImageRenderChild(root, () => this.settings.features.images));
+      context.addChild(new ImageRenderChild(root));
     });
     try {
       this.native = installNativeParser(
         MarkdownPreviewRenderer,
         (message) => this.registry.diagnostics.add(message),
-        () => this.settings.features,
+        () => ({ smartPunctuation: this.settings.smartPunctuation }),
         this.readFrontmatter,
         {
           environment: (tree) => this.citations.environment(tree),
@@ -241,32 +239,22 @@ export default class ExtendedMarkdown extends Plugin {
           this.reportAnalysisError(error);
         }
       };
-      const footnotesEnabled = () =>
-        this.running && this.available && this.settings.features.footnotes;
-      registerFootnoteActions(this, analyze, footnotesEnabled);
-      installFootnoteExtraction(this, analyze, footnotesEnabled);
-      registerRename(
-        this,
-        analyze,
-        () => this.running && this.available && this.settings.features.crossReferences,
-        {
-          id: 'rename-cross-reference',
-          title: 'Rename cross-reference',
-          label: 'Cross-reference ID',
-          signal: ':',
-          at: crossReferenceAt,
-          rename: renameCrossReference,
-        },
-      );
+      const enabled = () => this.running && this.available;
+      registerFootnoteActions(this, analyze, enabled);
+      installFootnoteExtraction(this, analyze, enabled);
+      registerRename(this, analyze, enabled, {
+        id: 'rename-cross-reference',
+        title: 'Rename cross-reference',
+        label: 'Cross-reference ID',
+        signal: ':',
+        at: crossReferenceAt,
+        rename: renameCrossReference,
+      });
       this.outline = installOutlineNumbers(
         this.app,
         (source) => this.documents.prepare(source),
         this.registry,
-        () =>
-          this.running &&
-          this.available &&
-          (this.settings.features.navigation || this.settings.features.crossReferences),
-        () => this.settings.features.localization,
+        enabled,
       );
       this.register(() => this.outline?.dispose());
       this.registerHoverLinkSource(footnoteHoverSource, {
@@ -288,14 +276,7 @@ export default class ExtendedMarkdown extends Plugin {
       } catch (error) {
         this.registry.diagnostics.add(`Container navigation unavailable: ${String(error)}`);
       }
-      this.registerEditorSuggest(
-        new MarkdownSuggestions(
-          this.app,
-          this.documents,
-          this.citations,
-          () => this.settings.features,
-        ),
-      );
+      this.registerEditorSuggest(new MarkdownSuggestions(this.app, this.documents, this.citations));
       this.registerEditorExtension([
         createEditorExtension(this),
         createMarkupExtension(this, (message) => this.registry.diagnostics.add(message)),
@@ -419,13 +400,11 @@ export default class ExtendedMarkdown extends Plugin {
     );
   }
   async applySettings(): Promise<void> {
-    await this.saveData(storedSettings(this.settings));
-    this.properties?.refresh();
+    await this.saveData(this.settings);
     this.citations.invalidate();
     this.previews.clear();
     this.native?.refresh();
     this.documents.clear();
-    this.outline?.refresh();
     this.refreshNative();
     this.refresh();
   }

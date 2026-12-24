@@ -16,8 +16,8 @@ export class ExtensionSettings extends PluginSettingTab {
         'Display typographic quotes, dashes and ellipses without changing source punctuation.',
       )
       .addToggle((toggle) =>
-        toggle.setValue(this.plugin.settings.features.smartPunctuation).onChange(async (value) => {
-          this.plugin.settings.features.smartPunctuation = value;
+        toggle.setValue(this.plugin.settings.smartPunctuation).onChange(async (value) => {
+          this.plugin.settings.smartPunctuation = value;
           await this.plugin.applySettings();
         }),
       );

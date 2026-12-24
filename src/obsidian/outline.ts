@@ -22,7 +22,6 @@ function attach(
   prepare: (source: string) => Promise<DocumentModel>,
   registry: NumberingRegistry,
   enabled: () => boolean,
-  localize: () => boolean,
 ) {
   let patch = new PresentationPatch();
   let currentFile = view.file;
@@ -54,8 +53,7 @@ function attach(
           ?.filter((heading) => heading.numbers)
           .map((heading) => [heading.from, heading]),
       ),
-      nativeHeadings = new Set(metadata.headings),
-      local = localize();
+      nativeHeadings = new Set(metadata.headings);
     for (const row of view.cachedHeadingDom) {
       if (!row?.innerEl?.classList?.contains('tree-item-inner') || !nativeHeadings.has(row.heading))
         continue;
@@ -64,7 +62,7 @@ function attach(
         patch.attribute(
           row.innerEl,
           'data-extended-markdown-outline-number',
-          headingNumber(heading.numbers, local ? heading.context.system : 'latn', registry),
+          headingNumber(heading.numbers, heading.context.system, registry),
         );
     }
   };
@@ -88,7 +86,6 @@ function attach(
   });
   queue();
   return {
-    refresh: queue,
     dispose() {
       active = false;
       revision++;
@@ -104,7 +101,6 @@ export function installOutlineNumbers(
   prepare: (source: string) => Promise<DocumentModel>,
   registry: NumberingRegistry,
   enabled: () => boolean,
-  localize: () => boolean,
 ) {
   const panels = new Map<OutlineView, ReturnType<typeof attach>>();
   let active = true;
@@ -119,7 +115,7 @@ export function installOutlineNumbers(
     for (const view of views) {
       if (!outlineView(view) || panels.has(view)) continue;
       try {
-        panels.set(view, attach(app, view, prepare, registry, enabled, localize));
+        panels.set(view, attach(app, view, prepare, registry, enabled));
       } catch (error) {
         registry.diagnostics.add(`Outline numbering: ${String(error)}`);
       }
@@ -128,9 +124,6 @@ export function installOutlineNumbers(
   const layout = app.workspace.on('layout-change', scan);
   app.workspace.onLayoutReady(scan);
   return {
-    refresh() {
-      for (const panel of panels.values()) panel.refresh();
-    },
     dispose() {
       active = false;
       app.workspace.offref(layout);

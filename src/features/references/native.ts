@@ -1,6 +1,5 @@
 import { plainLabel } from '../../core/labels';
 import type { NativeNode } from '../../core/syntax';
-import type { FeatureFlags } from '../../core/features';
 import type { SourcePoint } from '../../core/positions';
 import type { CitationSyntax } from '../citations/syntax';
 
@@ -107,7 +106,6 @@ export function prepareFigures(
 /** Native elements, the shared attribute engine, and one document-wide reference sequence per kind. */
 export function enhanceReferences(
   root: NativeNode,
-  flags: FeatureFlags,
   bibliography: ReadonlySet<string> = new Set(),
   properties?: Record<string, unknown>,
 ) {
@@ -143,7 +141,7 @@ export function enhanceReferences(
           ...marker?.presentation?.attributes,
         };
     }
-    if (flags.codeLines && node.children?.[0]?.type === 'code') {
+    if (node.children?.[0]?.type === 'code') {
       const classes = node.presentation?.attributes.className?.split(/\s+/) ?? [];
       if (classes.includes('numberLines') || classes.includes('number-lines')) {
         node.codeLines = {
@@ -168,14 +166,13 @@ export function enhanceReferences(
     }
     if (
       !kind &&
-      flags.navigation &&
       (node.figure || node.table) &&
       node.children?.some((child) => ['figcaption', 'caption'].includes(child.data?.hName ?? ''))
     ) {
       kind = node.figure ? 'fig' : 'tbl';
       id ??= `extended-markdown-auto-${kind}-${node.position?.start.offset ?? targets.size}`;
     }
-    if (flags.crossReferences && id && kind) {
+    if (id && kind) {
       const compatible =
         kind === 'fig'
           ? !!node.figure || (node.presentation?.element === 'embed' && id !== owner)
@@ -278,7 +275,6 @@ export function enhanceReferences(
       );
   };
   visit(root);
-  if (!flags.crossReferences) return;
   const resolvedTargets = new Map(
     [...targets].flatMap(([id, node]) =>
       node?.documentTarget ? [[id, node.documentTarget] as const] : [],
