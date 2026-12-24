@@ -228,6 +228,33 @@ pre.extended-markdown-numbered-code {
   color: inherit;
   text-decoration: none;
 }
+.extended-markdown-code-filename,
+.cm-line[data-extended-markdown-code-filename]::before {
+  color: var(--text-muted);
+  font-family: var(--font-monospace);
+  font-size: var(--code-size);
+}
+.extended-markdown-code-filename + pre {
+  margin-block-start: 0;
+}
+.cm-line[data-extended-markdown-code-filename]::before {
+  content: attr(data-extended-markdown-code-filename);
+}
+/* One line of code must stay one line on the page, so long lines scroll. */
+.markdown-rendered pre.extended-markdown-emphasized-code {
+  overflow-x: auto;
+}
+.markdown-rendered pre.extended-markdown-emphasized-code > code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  white-space: pre;
+  background-image: var(--extended-markdown-emphasis);
+  print-color-adjust: exact;
+}
+.cm-line.extended-markdown-emphasized-line {
+  background-image: linear-gradient(var(--text-highlight-bg), var(--text-highlight-bg));
+}
 .cm-gutter.extended-markdown-code-lines {
   color: var(--text-faint);
   padding-inline: 0.5em;

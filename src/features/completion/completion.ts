@@ -186,6 +186,7 @@ export function completionCandidates(
         'dir',
         'width',
         'startFrom',
+        'emphasize-lines',
         'number',
         'aria-label',
         'aria-describedby',

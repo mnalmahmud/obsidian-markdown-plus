@@ -111,6 +111,7 @@ export const textAttributes = [
   'lang',
   'title',
   'caption',
+  'filename',
   'label',
   'hidden',
   'role',
@@ -135,6 +136,11 @@ export function safeAttributes(
     )
       result.width = value;
     else if (name === 'startFrom' && /^\d{1,7}$/.test(value) && Number(value) > 0)
+      result[name] = value;
+    else if (
+      name === 'emphasize-lines' &&
+      /^\d{1,7}(?:-\d{1,7})?(?:\s*,\s*\d{1,7}(?:-\d{1,7})?)*$/.test(value)
+    )
       result[name] = value;
     else if (name === 'number' && /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)))
       result.number = value;

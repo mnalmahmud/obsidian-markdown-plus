@@ -1,5 +1,6 @@
 import { editorLivePreviewField } from 'obsidian';
-import { gutter, GutterMarker, type EditorView } from '@codemirror/view';
+import type { EditorState, Range } from '@codemirror/state';
+import { Decoration, EditorView, gutter, GutterMarker } from '@codemirror/view';
 import { editorAnalysis } from '../../view/analysis';
 import type { DocumentModel } from '../../core/types';
 import type { PresentationPatch } from '../../view/patch';
@@ -36,6 +37,48 @@ function presentCodeLines(root: HTMLElement, patch: PresentationPatch) {
     patch.inserted(gutter);
   }
 }
+/** `2,5-7` as ascending first and last lines. The first line of the code is 1. */
+function lineRanges(value: string): [first: number, last: number][] {
+  return value
+    .split(',')
+    .map((part) => part.split('-').map(Number))
+    .map(([first, last = first]): [number, number] => [first, last])
+    .filter(([first, last]) => first > 0 && last >= first)
+    .sort((a, b) => a[0] - b[0]);
+}
+function presentCodeAttributes(root: HTMLElement, patch: PresentationPatch) {
+  const embed = root.closest('.internal-embed');
+  for (const pre of root.querySelectorAll<HTMLElement>('pre')) {
+    if (pre.closest('.internal-embed') !== embed) continue;
+    const filename = pre.getAttribute('filename'),
+      code = pre.querySelector('code'),
+      ranges = lineRanges(pre.getAttribute('emphasize-lines') ?? '');
+    if (filename) {
+      const label = pre.ownerDocument.createElement('div');
+      label.className = 'extended-markdown-code-filename';
+      label.textContent = filename;
+      pre.before(label);
+      patch.inserted(label);
+    }
+    if (!code || !ranges.length) continue;
+    // A background leaves the highlighted tokens and the copied text alone.
+    const color = 'var(--text-highlight-bg)';
+    const stops = ranges.map(
+      ([first, last]) =>
+        `transparent ${first - 1}lh, ${color} ${first - 1}lh, ${color} ${last}lh, transparent ${last}lh`,
+    );
+    patch.attribute(
+      pre,
+      'class',
+      [...pre.classList, 'extended-markdown-emphasized-code'].join(' '),
+    );
+    patch.style(
+      code,
+      '--extended-markdown-emphasis',
+      `linear-gradient(to bottom, ${stops.join(', ')})`,
+    );
+  }
+}
 class LineNumber extends GutterMarker {
   constructor(readonly number: number) {
     super();
@@ -49,10 +92,43 @@ class LineNumber extends GutterMarker {
     return span;
   }
 }
+function codeAttributeLines(state: EditorState, document?: DocumentModel) {
+  const lines: Range<Decoration>[] = [];
+  for (const { attributes, from, to } of document?.markup ?? []) {
+    const { filename, 'emphasize-lines': emphasized } = attributes;
+    if (!filename && !emphasized) continue;
+    const fence = state.doc.lineAt(from);
+    if (!/`{3}|~{3}/.test(fence.text)) continue;
+    // While the cursor is in the block, Obsidian shows the fence itself.
+    if (filename && !state.selection.ranges.some((range) => range.from <= to && range.to >= from))
+      lines.push(
+        Decoration.line({
+          attributes: { 'data-extended-markdown-code-filename': filename },
+        }).range(fence.from),
+      );
+    const count = state.doc.lineAt(to).number - fence.number - 1;
+    for (const [first, last] of lineRanges(emphasized ?? ''))
+      for (let line = first; line <= Math.min(last, count); line++)
+        lines.push(
+          Decoration.line({ class: 'extended-markdown-emphasized-line' }).range(
+            state.doc.line(fence.number + line).from,
+          ),
+        );
+  }
+  return Decoration.set(lines, true);
+}
 function codeLineExtension(host: { analyze(source: string): DocumentModel }) {
   const analysis = editorAnalysis(host);
   return [
     analysis.extension,
+    EditorView.decorations.compute([analysis.field, editorLivePreviewField, 'selection'], (state) =>
+      codeAttributeLines(
+        state,
+        state.field(editorLivePreviewField, false)
+          ? state.field(analysis.field).document
+          : undefined,
+      ),
+    ),
     gutter({
       class: 'extended-markdown-code-lines',
       lineMarkerChange(update) {
@@ -79,6 +155,9 @@ function codeLineExtension(host: { analyze(source: string): DocumentModel }) {
 
 export const codeView: ViewFeature = {
   name: 'code',
-  present: ({ root, patch }) => presentCodeLines(root, patch),
+  present: ({ root, patch }) => {
+    presentCodeLines(root, patch);
+    presentCodeAttributes(root, patch);
+  },
   editor: codeLineExtension,
 };
