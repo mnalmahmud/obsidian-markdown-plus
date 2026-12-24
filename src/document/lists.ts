@@ -36,3 +36,8 @@ export function listLabel(
     (convention?.suffix ?? formatted.suffix).trimEnd()
   );
 }
+
+export function listCounterStyle(convention: ListConvention): string {
+  if (!convention.prefix && convention.suffix === '. ') return convention.style;
+  return `extended-markdown-list-${convention.style}-${convention.prefix ? 'parens' : 'paren'}`;
+}

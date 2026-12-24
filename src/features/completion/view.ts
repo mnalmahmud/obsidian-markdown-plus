@@ -10,7 +10,6 @@ import {
 import { syntaxTree, syntaxTreeAvailable } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { DocumentService } from '../../document/service';
-import type { CitationResourcesStore } from '../citations/resources';
 import {
   completionTrigger,
   completionAllowed,
@@ -19,6 +18,7 @@ import {
   type Completion,
   type CompletionTrigger,
 } from './completion';
+import type { FeatureHost, ViewFeature } from '../../view/feature';
 
 function insideNativeLiteral(editor: Editor, cursor: EditorPosition, trigger: CompletionTrigger) {
   const state = (editor as Editor & { cm?: { state?: EditorState } }).cm?.state;
@@ -37,12 +37,12 @@ function insideNativeLiteral(editor: Editor, cursor: EditorPosition, trigger: Co
 }
 
 /** All extension completions share the native UI and one source/version check. */
-export class MarkdownSuggestions extends EditorSuggest<Completion> {
+class MarkdownSuggestions extends EditorSuggest<Completion> {
   private request = 0;
   constructor(
     app: App,
     private documents: DocumentService,
-    private resources: CitationResourcesStore,
+    private resources: FeatureHost['citations'],
   ) {
     super(app);
   }
@@ -112,3 +112,9 @@ export class MarkdownSuggestions extends EditorSuggest<Completion> {
     if (edit.caret !== undefined) editor.setCursor({ line: cursor.line, ch: edit.caret });
   }
 }
+
+export const completionView: ViewFeature = {
+  name: 'completion',
+  load: (host) =>
+    host.registerEditorSuggest(new MarkdownSuggestions(host.app, host.documents, host.citations)),
+};

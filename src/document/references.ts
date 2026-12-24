@@ -10,6 +10,9 @@ export function advanceSection(
   counters[depth - 1] = manual === undefined ? counters[depth - 1] + 1 : Number(manual);
   counters.fill(0, depth);
 }
+/** The generated page id of a referenced target. */
+export const referenceId = (scope: string, name: string) =>
+  `extended-markdown-reference-${encodeURIComponent(scope)}-${encodeURIComponent(name)}`;
 export const referenceKinds: Record<ReferenceKind, string> = {
   fig: 'Figure',
   tbl: 'Table',

@@ -1,16 +1,12 @@
-import { generatedLinks, type ViewNavigation } from '../view/navigation';
-import { presentLayouts } from '../features/containers/view';
-import { presentReferences } from '../features/references/reading';
-import { presentCodeLines } from '../features/code/view';
+import { viewFeatures } from '../features/views';
+import { listCounterStyle } from '../document/lists';
+import type { ReadingContext } from '../view/feature';
+import { generatedLinks, navigationScope, type ViewNavigation } from '../view/navigation';
 import type { FootnoteModel, ListConvention } from '../core/types';
 import type { NumberingRegistry } from '../core/registry';
 import { RenderBinding } from '../document/binding';
 import { contentDirection } from '../view/direction';
 import { PresentationPatch } from '../view/patch';
-import { presentAttributes } from '../features/attributes/view';
-import { listCounterStyle } from '../features/lists/fancy';
-import { tableHeaders } from '../features/tables/reading';
-import { navigationScope, presentNavigation } from '../features/contents/view';
 
 export interface ReadingOptions {
   viewNavigation?: ViewNavigation;
@@ -59,46 +55,18 @@ export function presentReading(
   const patch = new PresentationPatch(),
     document = binding.document,
     embed = root.closest('.internal-embed');
-  presentAttributes(root, patch);
-  tableHeaders(root, patch);
-  presentCodeLines(root, patch);
   const scope = navigationScope(root, options.documentId ?? binding.native.key);
-  const linkTarget = generatedLinks(root, patch, options.navigate, options.nativeLink);
-  presentLayouts(root, patch, scope, options.sourcePath, options.viewNavigation);
-  presentReferences(root, binding, registry, patch, scope, linkTarget);
-  presentNavigation(root, binding, registry, patch, scope, linkTarget);
-  const exampleId = (name: string) =>
-    'extended-markdown-example-' + encodeURIComponent(scope) + '-' + encodeURIComponent(name);
-  for (const item of root.querySelectorAll<HTMLElement>(
-    '[data-extended-markdown-example-label][id]',
-  )) {
-    const name = item.dataset.extendedMarkdownExampleLabel!;
-    if (
-      item.closest('.internal-embed') === embed &&
-      item.dataset.extendedMarkdownKey &&
-      item.id === 'extended-markdown-example-' + encodeURIComponent(name)
-    )
-      patch.attribute(item, 'id', exampleId(name));
-  }
-  for (const reference of root.querySelectorAll<HTMLElement>(
-    '[data-extended-markdown-example-reference]',
-  )) {
-    if (
-      reference.closest('.internal-embed') !== embed ||
-      reference.dataset.extendedMarkdownDocument !== binding.native.key
-    )
-      continue;
-    const name = reference.dataset.extendedMarkdownExampleReference!,
-      example = document.examples.get(name);
-    if (!example) continue;
-    const text = reference.firstChild;
-    if (text?.nodeType === 3)
-      patch.text(
-        text as Text,
-        `(${registry.format(example.ordinal, example.context.system).text})`,
-      );
-    linkTarget(reference, exampleId(name), example.target);
-  }
+  const context: ReadingContext = {
+    root,
+    binding,
+    registry,
+    patch,
+    scope,
+    linkTarget: generatedLinks(root, patch, options.navigate, options.nativeLink),
+    sourcePath: options.sourcePath,
+    navigation: options.viewNavigation,
+  };
+  for (const feature of viewFeatures) feature.present?.(context);
   const nodes = (selector: string): HTMLElement[] =>
     [
       ...(root.matches(selector) ? [root] : []),

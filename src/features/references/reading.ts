@@ -1,22 +1,18 @@
-import type { BindGeneratedLink } from '../../view/navigation';
-import type { RenderBinding } from '../../document/binding';
-import type { NumberingRegistry } from '../../core/registry';
-import type { PresentationPatch } from '../../view/patch';
-import { referenceParts, referenceLabel } from '../../document/references';
+import type { ReadingContext } from '../../view/feature';
+import { referenceId, referenceParts, referenceLabel } from '../../document/references';
 import type { CitationItem } from '../../document/citations';
 
 /** Per-render anchors preserve native target IDs and isolate repeated embedded notes. */
-export function presentReferences(
-  root: HTMLElement,
-  binding: RenderBinding,
-  registry: NumberingRegistry,
-  patch: PresentationPatch,
-  documentId: string,
-  linkTarget: BindGeneratedLink,
-) {
+export function presentReferences({
+  root,
+  binding,
+  registry,
+  patch,
+  scope,
+  linkTarget,
+}: ReadingContext) {
   const embed = root.closest('.internal-embed'),
-    id = (name: string) =>
-      `extended-markdown-reference-${encodeURIComponent(documentId)}-${encodeURIComponent(name)}`;
+    id = (name: string) => referenceId(scope, name);
   const targets = binding.document.targets;
   if (!targets?.size) return;
   for (const target of root.querySelectorAll<HTMLElement>(

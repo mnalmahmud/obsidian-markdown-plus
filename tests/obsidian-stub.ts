@@ -17,3 +17,29 @@ export class MarkdownRenderChild extends Component {
     super();
   }
 }
+/** The features load these, but no test here uses them. */
+export class Modal {}
+export class Notice {}
+export class Setting {}
+export class EditorSuggest {}
+export class AbstractInputSuggest {}
+export const Platform = {};
+export class FileView {}
+export class MarkdownView {}
+export class TFile {}
+export class Menu {}
+export class HoverPopover {}
+export const editorInfoField = StateField.define({ create: () => undefined, update: (v) => v });
+const unavailable = () => {
+  throw Error('This part of Obsidian is not available in these tests.');
+};
+export {
+  unavailable as getFrontMatterInfo,
+  unavailable as prepareFuzzySearch,
+  unavailable as prepareSimpleSearch,
+  unavailable as renderMatches,
+  unavailable as sortSearchResults,
+  unavailable as sanitizeHTMLToDom,
+  unavailable as setIcon,
+  unavailable as setTooltip,
+};

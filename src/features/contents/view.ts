@@ -1,47 +1,14 @@
-import type { BindGeneratedLink } from '../../view/navigation';
-import type { RenderBinding } from '../../document/binding';
-import type { NumberingRegistry } from '../../core/registry';
-import type { PresentationPatch } from '../../view/patch';
-import { referenceLabel } from '../../document/references';
-import { headingNumber } from '../../document/headings';
+import { headingId, headingNumber } from '../../document/headings';
+import { referenceId, referenceLabel } from '../../document/references';
+import type { ReadingContext, ViewFeature } from '../../view/feature';
 
-const scopes = new WeakMap<Element, number>();
-let nextScope = 0;
-/** Sections share a scope; repeated embeds and panes receive separate generated identities. */
-export function navigationScope(root: HTMLElement, documentId: string): string {
-  const scope =
-    root.closest('.internal-embed,.markdown-preview-view,.markdown-source-view,.print') ?? root;
-  if (!scopes.has(scope)) scopes.set(scope, ++nextScope);
-  return documentId + '-' + scopes.get(scope);
-}
-export function presentNavigation(
-  root: HTMLElement,
-  binding: RenderBinding,
-  registry: NumberingRegistry,
-  patch: PresentationPatch,
-  scope: string,
-  linkTarget: BindGeneratedLink,
-) {
+function presentContents({ root, binding, registry, patch, scope, linkTarget }: ReadingContext) {
   const embed = root.closest('.internal-embed');
   const nodes = (selector: string) =>
     [
       ...(root.matches(selector) ? [root] : []),
       ...root.querySelectorAll<HTMLElement>(selector),
     ].filter((node) => node.closest('.internal-embed') === embed);
-  const headingId = (index: number) =>
-    `extended-markdown-heading-${encodeURIComponent(scope)}-${index}`;
-  for (const marker of nodes('[data-extended-markdown-heading-target]')) {
-    const heading = binding.heading(Number(marker.dataset.extendedMarkdownHeadingTarget));
-    if (!heading) continue;
-    patch.attribute(marker, 'id', headingId(heading.index));
-    if (heading.numbers) {
-      const number = marker.ownerDocument.createElement('span');
-      number.className = 'extended-markdown-heading-number';
-      number.textContent = headingNumber(heading.numbers, heading.context.system, registry) + ' ';
-      marker.append(number);
-      patch.inserted(number);
-    }
-  }
   for (const collection of nodes('[data-extended-markdown-collection]'))
     if (!collection.id)
       patch.attribute(
@@ -69,9 +36,9 @@ export function presentNavigation(
         '. ' +
         (target!.caption ?? '');
     if (link.firstChild?.nodeType === 3) patch.text(link.firstChild as Text, value);
-    const id = heading
-      ? headingId(heading.index)
-      : `extended-markdown-reference-${encodeURIComponent(scope)}-${encodeURIComponent(target!.id)}`;
+    const id = heading ? headingId(scope, heading.index) : referenceId(scope, target!.id);
     linkTarget(link, id, heading?.from ?? target!.target);
   }
 }
+
+export const contentsView: ViewFeature = { name: 'contents', present: presentContents };

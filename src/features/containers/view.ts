@@ -1,7 +1,8 @@
 import { revealEvent, type ViewNavigation, type NavigationRequest } from '../../view/navigation';
 import type { PresentationPatch } from '../../view/patch';
+import type { ViewFeature } from '../../view/feature';
 /** Per-render DOM ownership also covers native-subtree Live Preview widgets. */
-export function presentLayouts(
+function presentLayouts(
   root: HTMLElement,
   patch: PresentationPatch,
   scope: string,
@@ -114,3 +115,9 @@ export function presentLayouts(
     patch.cleanup(navigation.watch(container, apply));
   }
 }
+
+export const containersView: ViewFeature = {
+  name: 'containers',
+  present: ({ root, patch, scope, sourcePath, navigation }) =>
+    presentLayouts(root, patch, scope, sourcePath, navigation),
+};

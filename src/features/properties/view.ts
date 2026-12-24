@@ -6,6 +6,7 @@ import {
   type NativePropertyControls,
   type NativePropertyType,
 } from './editor';
+import type { ViewFeature } from '../../view/feature';
 
 interface PropertyEntry {
   key: string;
@@ -41,7 +42,7 @@ interface TypeManager {
 }
 
 /** Native Properties contracts stay isolated here; only type resolution is wrapped. */
-export function installNestedProperties(
+function installNestedProperties(
   app: App,
   sources: VaultDocuments,
   report: (message: string) => void,
@@ -256,3 +257,18 @@ export function installNestedProperties(
     },
   };
 }
+
+export const propertiesView: ViewFeature = {
+  name: 'properties',
+  standalone: true,
+  load: (host) => {
+    try {
+      const properties = installNestedProperties(host.app, host.vault, (message) =>
+        host.registry.diagnostics.add(message),
+      );
+      host.register(() => properties.dispose());
+    } catch (error) {
+      host.registry.diagnostics.add(`Nested Properties unavailable: ${String(error)}`);
+    }
+  },
+};

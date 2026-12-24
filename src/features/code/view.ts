@@ -3,9 +3,10 @@ import { gutter, GutterMarker, type EditorView } from '@codemirror/view';
 import { editorAnalysis } from '../../view/analysis';
 import type { DocumentModel } from '../../core/types';
 import type { PresentationPatch } from '../../view/patch';
+import type { ViewFeature } from '../../view/feature';
 let sequence = 0;
 /** Add a gutter beside native highlighted code; copy text and highlighting are untouched. */
-export function presentCodeLines(root: HTMLElement, patch: PresentationPatch) {
+function presentCodeLines(root: HTMLElement, patch: PresentationPatch) {
   for (const owner of root.querySelectorAll<HTMLElement>('[data-extended-markdown-code-lines]')) {
     const pre = owner.querySelector('pre'),
       code = pre?.querySelector('code');
@@ -48,7 +49,7 @@ class LineNumber extends GutterMarker {
     return span;
   }
 }
-export function codeLineExtension(host: { analyze(source: string): DocumentModel }) {
+function codeLineExtension(host: { analyze(source: string): DocumentModel }) {
   const analysis = editorAnalysis(host);
   return [
     analysis.extension,
@@ -75,3 +76,9 @@ export function codeLineExtension(host: { analyze(source: string): DocumentModel
     }),
   ];
 }
+
+export const codeView: ViewFeature = {
+  name: 'code',
+  present: ({ root, patch }) => presentCodeLines(root, patch),
+  editor: codeLineExtension,
+};

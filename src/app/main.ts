@@ -1,5 +1,4 @@
 import { ViewNavigation } from '../view/navigation';
-import { revisionEdits } from '../features/revisions/editing';
 import {
   Plugin,
   MarkdownRenderer,
@@ -25,33 +24,22 @@ import { Diagnostics } from './diagnostics';
 import { ExtensionSettings } from './settings';
 import { readSettings } from './preferences';
 import { createMarkupExtension } from './markup';
-import { equationEditor } from '../features/references/equations';
-import { nativeTableCells } from '../features/tables/cells';
-import { ImageRenderChild, imageEditorExtension } from '../features/images/view';
-import { FootnotePreviews, footnoteHoverSource } from '../features/footnotes/previews';
-import { registerFootnoteActions } from '../features/footnotes/actions';
-import { installFootnoteExtraction } from '../features/footnotes/note-composer';
-import { registerRename } from '../view/rename';
-import { crossReferenceAt, renameCrossReference } from '../features/references/rename-text';
+import { FootnotePreviews } from '../features/footnotes/previews';
 import { createBlockExtension } from './blocks';
 import type { DocumentModel, BlockPlan } from '../core/types';
 import { renderBlock } from './block-renderer';
-import { MarkdownSuggestions } from '../features/completion/view';
-import { citationEditor } from '../features/citations/editor';
+import { viewFeatures } from '../features/views';
+import type { FeatureHost, ViewFeature } from '../view/feature';
 import { presentCitations } from '../features/citations/reading';
 import { CitationResourcesStore } from '../features/citations/resources';
-import { codeLineExtension } from '../features/code/view';
-import { listEditing } from '../features/lists/editing';
-import { installNestedProperties } from '../features/properties/view';
-import { installOutlineNumbers } from '../features/headings/outline';
 
 /** Composition root: host services, shared document analysis, then view adapters. */
-export default class ExtendedMarkdown extends Plugin {
+export default class ExtendedMarkdown extends Plugin implements FeatureHost {
   settings = readSettings(undefined);
   readonly registry = new NumberingRegistry();
   private readonly navigation = new ViewNavigation();
   private readonly readFrontmatter = createFrontmatterReader(parseYaml);
-  private readonly citations = new CitationResourcesStore(
+  readonly citations = new CitationResourcesStore(
     this.app,
     this.readFrontmatter,
     () => this.settings,
@@ -85,11 +73,9 @@ export default class ExtendedMarkdown extends Plugin {
       return this.native.render(source, tree);
     },
   });
-  private readonly vault = new VaultDocuments(this.app);
+  readonly vault = new VaultDocuments(this.app);
   private readonly editors = new Set<EditorView>();
   private running = false;
-  private properties?: ReturnType<typeof installNestedProperties>;
-  private outline?: ReturnType<typeof installOutlineNumbers>;
   private readonly reading = new RenderedDocuments({
     viewNavigation: this.navigation,
     prepare: async (source) => {
@@ -140,6 +126,9 @@ export default class ExtendedMarkdown extends Plugin {
     },
   );
   private readonly flush = debounce(() => this.report(this.updates.flush()), 100, true);
+  get ready(): boolean {
+    return this.running && this.available;
+  }
   get available(): boolean {
     return this.native?.active ?? false;
   }
@@ -155,6 +144,13 @@ export default class ExtendedMarkdown extends Plugin {
   analyze(source: string) {
     return this.documents.analyze(source);
   }
+  readonly tryAnalyze = (source: string) => {
+    try {
+      return this.analyze(source);
+    } catch (error) {
+      this.reportAnalysisError(error);
+    }
+  };
   private report(task: Promise<unknown>): void {
     void task.catch((error) => this.registry.diagnostics.add(`Rendering: ${String(error)}`));
   }
@@ -189,22 +185,17 @@ export default class ExtendedMarkdown extends Plugin {
     for (const view of this.vault.views(undefined, 'preview'))
       if (!matches || matches(view.getViewData())) view.previewMode.rerender(true);
   }
+  private loadFeatures(features: readonly ViewFeature[]): void {
+    for (const feature of features) {
+      feature.load?.(this);
+      if (feature.editor) this.registerEditorExtension(feature.editor(this));
+    }
+  }
   async onload(): Promise<void> {
     this.settings = readSettings(await this.loadData());
     this.addSettingTab(new ExtensionSettings(this.app, this));
     this.running = true;
-    try {
-      this.properties = installNestedProperties(this.app, this.vault, (message) =>
-        this.registry.diagnostics.add(message),
-      );
-      this.register(() => this.properties?.dispose());
-    } catch (error) {
-      this.registry.diagnostics.add(`Nested Properties unavailable: ${String(error)}`);
-    }
-    this.registerEditorExtension(imageEditorExtension());
-    this.registerMarkdownPostProcessor((root, context) => {
-      context.addChild(new ImageRenderChild(root));
-    });
+    this.loadFeatures(viewFeatures.filter((feature) => feature.standalone));
     try {
       this.native = installNativeParser(
         MarkdownPreviewRenderer,
@@ -232,35 +223,6 @@ export default class ExtendedMarkdown extends Plugin {
       this.registry.diagnostics.add(`Markdown extensions unavailable: ${String(error)}`);
     }
     if (this.available) {
-      const analyze = (source: string) => {
-        try {
-          return this.analyze(source);
-        } catch (error) {
-          this.reportAnalysisError(error);
-        }
-      };
-      const enabled = () => this.running && this.available;
-      registerFootnoteActions(this, analyze, enabled);
-      installFootnoteExtraction(this, analyze, enabled);
-      registerRename(this, analyze, enabled, {
-        id: 'rename-cross-reference',
-        title: 'Rename cross-reference',
-        label: 'Cross-reference ID',
-        signal: ':',
-        at: crossReferenceAt,
-        rename: renameCrossReference,
-      });
-      this.outline = installOutlineNumbers(
-        this.app,
-        (source) => this.documents.prepare(source),
-        this.registry,
-        enabled,
-      );
-      this.register(() => this.outline?.dispose());
-      this.registerHoverLinkSource(footnoteHoverSource, {
-        display: this.manifest.name,
-        defaultMod: false,
-      });
       try {
         this.register(
           observeViewNavigation(
@@ -276,23 +238,12 @@ export default class ExtendedMarkdown extends Plugin {
       } catch (error) {
         this.registry.diagnostics.add(`Container navigation unavailable: ${String(error)}`);
       }
-      this.registerEditorSuggest(new MarkdownSuggestions(this.app, this.documents, this.citations));
       this.registerEditorExtension([
         createEditorExtension(this),
         createMarkupExtension(this, (message) => this.registry.diagnostics.add(message)),
         createBlockExtension(this),
-        equationEditor(this),
-        nativeTableCells(this),
-        listEditing(
-          this,
-          () =>
-            (this.app.vault as { getConfig?(key: string): unknown }).getConfig?.(
-              'smartIndentList',
-            ) === true,
-        ),
-        citationEditor(this),
-        codeLineExtension(this),
       ]);
+      this.loadFeatures(viewFeatures.filter((feature) => !feature.standalone));
       this.registerMarkdownPostProcessor(
         (root, context) => this.reading.render(root, context),
         100,
@@ -324,33 +275,6 @@ export default class ExtendedMarkdown extends Plugin {
       }),
     );
     this.registerEvent(this.app.workspace.on('css-change', () => this.refresh()));
-    for (const action of ['accept', 'reject'] as const)
-      for (const all of [false, true])
-        this.addCommand({
-          id: `${action}-${all ? 'all-revisions' : 'revision'}`,
-          name: `${action === 'accept' ? 'Accept' : 'Reject'} ${all ? 'all revisions in note' : 'revision at cursor or in selection'}`,
-          editorCheckCallback: (checking, editor) => {
-            if (!this.available) return false;
-            const source = editor.getValue();
-            const edits = revisionEdits(
-              source,
-              this.analyze(source).markup,
-              action,
-              all ? 0 : editor.posToOffset(editor.getCursor('from')),
-              all ? source.length : editor.posToOffset(editor.getCursor('to')),
-            );
-            if (!edits.length) return false;
-            if (!checking)
-              editor.transaction({
-                changes: edits.map((edit) => ({
-                  from: editor.offsetToPos(edit.from),
-                  to: editor.offsetToPos(edit.to),
-                  text: edit.insert,
-                })),
-              });
-            return true;
-          },
-        });
     this.addCommand({
       id: 'show-diagnostics',
       name: 'Show Markdown diagnostics',

@@ -113,3 +113,13 @@ export function generatedLinks(
 }
 
 export type BindGeneratedLink = ReturnType<typeof generatedLinks>;
+
+const scopes = new WeakMap<Element, number>();
+let nextScope = 0;
+/** Sections share a scope; repeated embeds and panes receive separate generated identities. */
+export function navigationScope(root: HTMLElement, documentId: string): string {
+  const scope =
+    root.closest('.internal-embed,.markdown-preview-view,.markdown-source-view,.print') ?? root;
+  if (!scopes.has(scope)) scopes.set(scope, ++nextScope);
+  return documentId + '-' + scopes.get(scope);
+}

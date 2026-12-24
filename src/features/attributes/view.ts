@@ -1,5 +1,6 @@
 import type { PresentationPatch } from '../../view/patch';
 import { safeAttributes } from '../../document/attributes';
+import type { ViewFeature } from '../../view/feature';
 
 /** A sibling marker survives both native block images and inline image wrappers. */
 function previousImage(marker: HTMLElement, root: HTMLElement): HTMLElement | undefined {
@@ -20,7 +21,7 @@ function previousImage(marker: HTMLElement, root: HTMLElement): HTMLElement | un
 }
 
 /** Native heading compilation owns its anchor data; enhance the completed heading. */
-export function presentAttributes(root: HTMLElement, patch: PresentationPatch): void {
+function presentAttributes(root: HTMLElement, patch: PresentationPatch): void {
   const selector =
     'span[data-extended-markdown-heading-attributes], [data-extended-markdown-target-attributes], [data-extended-markdown-self-attributes], [data-extended-markdown-previous-attributes]';
   for (const span of [
@@ -82,3 +83,8 @@ export function presentAttributes(root: HTMLElement, patch: PresentationPatch): 
     }
   }
 }
+
+export const attributesView: ViewFeature = {
+  name: 'attributes',
+  present: ({ root, patch }) => presentAttributes(root, patch),
+};

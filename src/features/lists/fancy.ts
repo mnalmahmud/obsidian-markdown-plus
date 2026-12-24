@@ -1,5 +1,6 @@
 import type { NativeNode } from '../../core/syntax';
 import type { ListConvention } from '../../core/types';
+import { listCounterStyle } from '../../document/lists';
 
 type Eat = { (source: string): Add; now(): NonNullable<NativeNode['position']>['start'] };
 type Add = {
@@ -69,11 +70,7 @@ function marker(line: string, expected?: ListConvention) {
   };
 }
 
-export function listCounterStyle(convention: ListConvention): string {
-  if (!convention.prefix && convention.suffix === '. ') return convention.style;
-  return `extended-markdown-list-${convention.style}-${convention.prefix ? 'parens' : 'paren'}`;
-}
-
+/** Preserve the native list tokenizer and its exact source positions, nesting and block contents. */
 function fancyStart(first: NonNullable<ReturnType<typeof marker>>, source: string) {
   return (
     first.convention.style !== 'decimal' ||
@@ -82,7 +79,6 @@ function fancyStart(first: NonNullable<ReturnType<typeof marker>>, source: strin
   );
 }
 
-/** Preserve the native list tokenizer and its exact source positions, nesting and block contents. */
 export function withFancyLists(original: Function) {
   const tokenizer = function (
     this: { inList?: boolean },

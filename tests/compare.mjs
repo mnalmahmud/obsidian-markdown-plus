@@ -78,7 +78,9 @@ function numbered(result) {
   );
 }
 
-async function dump(root, input, output) {
+/** Both commits split the notes the same way, so generated numbers still match. */
+const parts = 4;
+async function dump(root, inputs, name) {
   const out = join(root, 'build/tests');
   mkdirSync(out, { recursive: true });
   await build({
@@ -103,11 +105,16 @@ async function dump(root, input, output) {
     external: ['jsdom', '@codemirror/state', '@codemirror/view'],
     outfile: join(out, 'compare-dump.cjs'),
   });
-  await promisify(execFile)(process.execPath, [join(out, 'compare-dump.cjs'), input, output], {
-    cwd: root,
-  });
-
-  return JSON.parse(readFileSync(output, 'utf8')).map(numbered);
+  const results = await Promise.all(
+    inputs.map(async (input) => {
+      const output = `${input}.${name}`;
+      await promisify(execFile)(process.execPath, [join(out, 'compare-dump.cjs'), input, output], {
+        cwd: root,
+      });
+      return JSON.parse(readFileSync(output, 'utf8'));
+    }),
+  );
+  return results.flat().map(numbered);
 }
 
 const before = mkdtempSync(join(tmpdir(), 'extended-markdown-compare-'));
@@ -119,11 +126,15 @@ try {
   symlinkSync(resolve('node_modules'), join(before, 'node_modules'));
   cpSync('src/generated', join(before, 'src/generated'), { recursive: true });
   const notes = corpus();
-  const input = join(before, 'notes.json');
-  writeFileSync(input, JSON.stringify(notes));
+  const size = Math.ceil(notes.length / parts);
+  const inputs = Array.from({ length: parts }, (_, index) => {
+    const input = join(before, `notes-${index}.json`);
+    writeFileSync(input, JSON.stringify(notes.slice(index * size, (index + 1) * size)));
+    return input;
+  });
   const [old, current] = await Promise.all([
-    dump(before, input, join(before, 'old.json')),
-    dump(resolve('.'), input, join(before, 'new.json')),
+    dump(before, inputs, 'old'),
+    dump(resolve('.'), inputs, 'new'),
   ]);
   let changed = 0;
   notes.forEach((note, index) => {

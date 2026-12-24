@@ -4,8 +4,9 @@ import { EditorState, Prec, Transaction } from '@codemirror/state';
 import { ImageSizing } from './sizing';
 import { relativeResize } from './resize';
 import { relativeImageReset, relativeImageResetMenu } from './reset';
+import type { ViewFeature } from '../../view/feature';
 
-export class ImageRenderChild extends MarkdownRenderChild {
+class ImageRenderChild extends MarkdownRenderChild {
   private sizing?: ImageSizing;
   onload() {
     this.sizing = new ImageSizing(this.containerEl);
@@ -14,7 +15,7 @@ export class ImageRenderChild extends MarkdownRenderChild {
     this.sizing?.dispose();
   }
 }
-export function imageEditorExtension() {
+function imageEditorExtension() {
   const views = new WeakMap<EditorState, EditorView>();
   const active = (view: EditorView) => !!view.state.field(editorLivePreviewField, false);
   return [
@@ -89,3 +90,14 @@ export function imageEditorExtension() {
     }),
   ];
 }
+
+export const imagesView: ViewFeature = {
+  name: 'images',
+  standalone: true,
+  editor: imageEditorExtension,
+  load: (host) => {
+    host.registerMarkdownPostProcessor((root, context) => {
+      context.addChild(new ImageRenderChild(root));
+    });
+  },
+};
