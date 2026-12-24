@@ -380,6 +380,16 @@ test('removed syntax stays visible as it was written', () => {
   }
 });
 
+test('an unknown attribute is left out and does not break the rest of its list', () => {
+  const figure = renderSpec(
+    '![Cap](a.png){#fig:x fig-alt="Alt"}\n\nSee [@fig:x].\n\n[a]{.b foo=1} [c]{foo=1} [d]{.b onclick=1}',
+    true,
+  );
+  assert.equal(figure.textContent!.includes('fig-alt'), false);
+  assert.match(figure.textContent!, /See Figure 1\.\s*a \[c\]\{foo=1\} \[d\]\{\.b onclick=1\}/);
+  figure.ownerDocument.defaultView?.close();
+});
+
 test('attribute policy rejects unsafe fragments and preserves literal regions and native links', () => {
   const source =
     '[Native][link]{.valid}\n\n[ignored]{onclick="example()"}\n\n`{:style: .literal}`\n\n[link]: https://example.com';

@@ -5,6 +5,7 @@ import {
   parseAttributeList,
   resolveAttributes,
   safeAttributes,
+  unknownAttribute,
 } from '../../document/attributes';
 
 import { advancePoint as advance, type SourcePoint as Point } from '../../core/positions';
@@ -339,7 +340,10 @@ function applyAttributes(root: NativeNode): void {
         };
       }
       for (const source of node.attributeSources)
-        for (const token of parseAttributeList(source)?.ignored ?? [])
+        for (const token of [
+          ...(parseAttributeList(source)?.ignored ?? []),
+          ...Object.keys(parseAttributes(source) ?? {}).filter(unknownAttribute),
+        ])
           if (!ignored.has(token)) {
             ignored.add(token);
             report(`Ignored attribute token: ${token}`);

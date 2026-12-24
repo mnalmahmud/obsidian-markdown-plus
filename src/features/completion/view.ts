@@ -57,19 +57,24 @@ class MarkdownSuggestions extends EditorSuggest<Completion> {
       editor = context.editor,
       trigger = completionTrigger(editor.getLine(context.end.line).slice(0, context.end.ch));
     if (!trigger || insideNativeLiteral(editor, context.end, trigger)) return [];
-    const source = editor.getValue();
+    // A table cell has its own editor, which holds only the cell. The labels are in the note.
+    const active = trigger.family === 'attributes' ? undefined : this.app.workspace.activeEditor;
+    const note =
+      active?.file && active.file.path === context.file?.path ? (active.editor ?? editor) : editor;
+    const source = note.getValue();
+    const offset = note.posToOffset(note === editor ? context.end : note.getCursor());
     const current = () => {
       const cursor = editor.getCursor();
       return (
         request === this.request &&
-        editor.getValue() === source &&
+        note.getValue() === source &&
+        (note === editor || this.app.workspace.activeEditor?.editor === note) &&
         cursor.line === context.end.line &&
         cursor.ch === context.end.ch
       );
     };
     const model = await this.documents.prepare(source);
-    if (!current() || !completionAllowed(model, editor.posToOffset(context.end), trigger))
-      return [];
+    if (!current() || !completionAllowed(model, offset, trigger)) return [];
     const resources =
       trigger.family === 'references' ? await this.resources.prepare(source) : undefined;
     if (!current()) return [];

@@ -119,7 +119,29 @@ export const textAttributes = [
   'hreflang',
 ] as const;
 
-/** Never expose event handlers, CSS source, URL overrides or internal identities. */
+/** Names that could run code, load something or change the page's style. */
+const unsafeAttribute =
+  /^(?:on.*|style|src|srcset|srcdoc|href|action|formaction|data-.*|xmlns.*)$/i;
+const checkedAttributes = [
+  'dir',
+  'width',
+  'startFrom',
+  'layout-ncol',
+  'emphasize-lines',
+  'number',
+  'id',
+];
+export const unknownAttribute = (name: string) =>
+  name !== 'class' &&
+  !(textAttributes as readonly string[]).includes(name) &&
+  !checkedAttributes.includes(name) &&
+  !/^aria-[a-z-]+$/.test(name) &&
+  !unsafeAttribute.test(name);
+
+/**
+ * Never expose event handlers, CSS source, URL overrides or internal identities. A name this
+ * plugin does not know is left out, unless the list has nothing else: that may be ordinary text.
+ */
 export function safeAttributes(
   attributes: Attributes,
   allowId = false,
@@ -147,8 +169,9 @@ export function safeAttributes(
       result.number = value;
     else if (name === 'id' && allowId && /^[^\s#]+$/.test(value)) result.id = value;
     else if (/^aria-[a-z-]+$/.test(name)) result[name] = value;
-    else return;
+    else if (!unknownAttribute(name)) return;
   }
+  if (Object.keys(attributes).length && !Object.keys(result).length) return;
   return result;
 }
 
