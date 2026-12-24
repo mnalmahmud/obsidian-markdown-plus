@@ -21,6 +21,7 @@ export const viewCases = [
   ['Footnote clipboard and rename preserve definitions and resolve collisions', copyFootnotes],
   ['Pandoc headings, equations and links work in both views', pandocForms, checkPandocForms],
   ['Contents and footnote commands edit the note', commands, checkCommands],
+  ['Code names, grids, theorems and image widths work in both views', layouts, checkLayouts],
   ['Nested Properties editing preserves YAML', properties, checkProperties],
   ['Chicago citations share Obsidian’s footnote sequence', citations, checkCitations],
   ['Native suggestions insert citation and footnote IDs', completeCitation],
@@ -568,6 +569,105 @@ function checkPandocForms(value) {
     label: false,
     number: '(1)',
     footnotes: true,
+  });
+}
+async function layouts() {
+  const code = Array.from({ length: 4 }, (_, i) => 'line ' + (i + 1)).join('\n');
+  const source = `Start.
+
+\`\`\`js {filename="run.js" emphasize-lines="2-3"}
+${code}
+\`\`\`
+
+::: {#fig:grid layout-ncol=2}
+
+![A](sample.svg)
+
+![B](sample.svg)
+
+Both.
+
+:::
+
+::: {#thm:line}
+
+## Line
+
+Text.
+
+:::
+
+a ![C](sample.svg){#pic width=50%} [m]{.mark}
+`;
+  const { open, reading: readingRoot, wait } = nativeTest;
+  const file = await app.vault.create('layouts.md', source);
+  const grid = (root) => {
+    const [a, b] = root.querySelectorAll('figure[layout-ncol] > figure');
+    if (!a?.clientWidth || !b?.clientWidth) return;
+    const [first, second] = [a, b].map((node) => node.getBoundingClientRect());
+    return first.top === second.top && second.left > first.right;
+  };
+  const share = (image) =>
+    Math.round((image.clientWidth / image.closest('p, .cm-line, .cm-content').clientWidth) * 100);
+  const root = readingRoot(await open(file.path));
+  await wait('the emphasized code', () => root.querySelector('.extended-markdown-emphasized-code'));
+  const image = await wait('the sized image', () => {
+    const node = root.querySelector('p > .internal-embed img, p > span .internal-embed img');
+    return node?.clientWidth && node;
+  });
+  await wait('the figures', () => grid(root) !== undefined);
+  const block = root.querySelector('.extended-markdown-emphasized-code > code');
+  const reading = {
+    filename: root.querySelector('.extended-markdown-code-filename')?.textContent,
+    background: getComputedStyle(block).backgroundImage.startsWith('linear-gradient'),
+    lines: Math.round(
+      block.getBoundingClientRect().height / parseFloat(getComputedStyle(block).lineHeight),
+    ),
+    marked: getComputedStyle(root.querySelector('.mark')).backgroundColor !== 'rgba(0, 0, 0, 0)',
+    grid: grid(root),
+    theorem: root.querySelector('h2')?.textContent.trim(),
+    share: share(image),
+  };
+  const live = await open(file.path, 'live');
+  live.editor.setCursor({ line: 0, ch: 0 });
+  const content = live.containerEl.querySelector('.cm-content');
+  await wait('the Live Preview grid', () => grid(content) !== undefined);
+  const sized = await wait('the Live Preview image', () => {
+    const node = content.querySelector('[data-extended-markdown-image-width] img');
+    return node?.clientWidth && node;
+  });
+  return {
+    reading,
+    live: {
+      filename: content.querySelector('[data-extended-markdown-code-filename]')?.dataset
+        .extendedMarkdownCodeFilename,
+      emphasized: [...content.querySelectorAll('.extended-markdown-emphasized-line')].map(
+        (line) => line.textContent,
+      ),
+      grid: grid(content),
+      theorem: content.querySelector('h2')?.textContent.trim(),
+      share: share(sized),
+    },
+  };
+}
+function checkLayouts({ reading, live }) {
+  for (const view of [reading, live]) {
+    assert.ok(Math.abs(view.share - 50) <= 2, 'The image is ' + view.share + '% wide');
+    delete view.share;
+  }
+  assert.deepEqual(reading, {
+    filename: 'run.js',
+    background: true,
+    lines: 4,
+    marked: true,
+    grid: true,
+    theorem: 'Theorem 1 (Line)',
+  });
+  assert.deepEqual(live, {
+    filename: 'run.js',
+    emphasized: ['line 2', 'line 3'],
+    grid: true,
+    theorem: 'Theorem 1 (Line)',
   });
 }
 async function commands() {

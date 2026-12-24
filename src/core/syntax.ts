@@ -20,6 +20,8 @@ export interface NativeNode {
   figure?: boolean;
   listing?: boolean;
   subfigures?: boolean;
+  /** The heading that names a theorem. It is not a section of the note. */
+  theoremTitle?: boolean;
   review?: boolean;
   editorCaption?: 'replace' | 'after';
   generatedLabel?: boolean;

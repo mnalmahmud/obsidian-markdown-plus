@@ -40,6 +40,17 @@ See [@lst:hello].
 
 `.numberLines` shows the gutter. A positive `startFrom` changes the initial line number. `.lineAnchors` adds anchors in Reading View and PDF. Hyphenated class names also work. A labelled listing can display a plain-text `caption` below Obsidian's native editable code block in Live Preview. Native highlighting and copied code remain intact. [Pandoc code attributes](https://pandoc.org/MANUAL.html#extension-fenced_code_attributes) · [pandoc-crossref listing labels](https://lierdakil.github.io/pandoc-crossref/#code-block-labels)
 
+## File names and emphasized lines
+
+````md
+```python {filename="run.py" emphasize-lines="2,4-5"}
+import sys
+print(sys.argv)
+```
+````
+
+`filename` appears above the code. `emphasize-lines` marks lines and ranges, counted from the first line of the block even with `startFrom`. In a block with emphasized lines, long lines scroll instead of wrapping in Reading View. [Quarto file names](https://quarto.org/docs/output-formats/html-code.html#code-filename) · [MyST line emphasis](https://mystmd.org/guide/code)
+
 ## Raw HTML and other formats
 
 ````md

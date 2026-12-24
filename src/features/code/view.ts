@@ -62,7 +62,8 @@ function presentCodeAttributes(root: HTMLElement, patch: PresentationPatch) {
     }
     if (!code || !ranges.length) continue;
     // A background leaves the highlighted tokens and the copied text alone.
-    const color = 'var(--text-highlight-bg)';
+    // Obsidian 1.9 only has the second name.
+    const color = 'var(--highlight-background, var(--text-highlight-bg))';
     const stops = ranges.map(
       ([first, last]) =>
         `transparent ${first - 1}lh, ${color} ${first - 1}lh, ${color} ${last}lh, transparent ${last}lh`,

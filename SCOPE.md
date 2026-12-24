@@ -19,23 +19,24 @@ When several specs write the same feature differently, support one form: the one
 
 ## Keep
 
-| Area                | Features                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| Attributes          | Spans, links, images, code, headings and display equations                                 |
-| Blocks              | Fenced Divs, columns, line blocks, definition lists, title blocks, raw HTML                |
-| Lists               | Fancy lists, example lists                                                                 |
-| Tables              | Simple, multiline and grid tables, captions                                                |
-| Inline              | Superscript, subscript, escaped spaces, smart punctuation, inline notes, heading links     |
-| Citations           | Bibliographies, CSL styles                                                                 |
-| Document references | Figures, tables, equations, listings, sections, subfigures, section numbers, caption lists |
-| Placement           | Contents list, footnotes, bibliography                                                     |
-| Writing help        | Completion, rename, footnote copy, paste, jump and renumber, list and table editing        |
+| Area                | Features                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| Attributes          | Spans, links, images, code, headings and display equations                                           |
+| Blocks              | Fenced Divs, columns, image grids, line blocks, definition lists, title blocks, raw HTML             |
+| Lists               | Fancy lists, example lists                                                                           |
+| Tables              | Simple, multiline and grid tables, captions                                                          |
+| Inline              | Superscript, subscript, escaped spaces, smart punctuation, inline notes, heading links               |
+| Citations           | Bibliographies, CSL styles                                                                           |
+| Document references | Figures, tables, equations, listings, sections, subfigures, theorems, section numbers, caption lists |
+| Placement           | Contents list, footnotes, bibliography                                                               |
+| Writing help        | Completion, rename, footnote copy, paste, jump and renumber, list and table editing                  |
 
 These need a stated reason to stay:
 
 | Feature                                        | Why it stays                                                                  |
 | ---------------------------------------------- | ----------------------------------------------------------------------------- |
 | `{{TOC}}`                                      | MultiMarkdown syntax for placing a contents list inside a note                |
+| `emphasize-lines` on code                      | MyST's option name, written as a Pandoc attribute like the other code options |
 | Tabs                                           | Useful on screen, and the content is still normal headings and text in Pandoc |
 | Relative image sizes such as `![[a.png\|50%]]` | Extends Obsidian's own image size syntax                                      |
 | Accept and reject revisions                    | Edits the CriticMarkup in a draft                                             |
@@ -61,6 +62,9 @@ These show in a note exactly as written.
 - Obsidian includes `{#sec:methods}` in a heading's name. The plugin hides it in the note and the Outline, but Obsidian's own heading links and search still show it. Attributes on the line above the heading avoid this.
 - `$$x$$ {#eq:energy}` must be on one line. Obsidian does not end a multi-line equation when text follows the closing `$$`, so put the attributes on the next line there.
 - A title block shows its title, authors and date. It does not set Obsidian Properties.
+- Theorem labels use a colon, as in `#thm:line`, to match `#fig:` and `#sec:`. Quarto uses a hyphen.
+- Obsidian's Outline lists the heading that names a theorem.
+- `||` in a table is an empty cell, as in Obsidian. MultiMarkdown would merge the cells. Use a grid table for that.
 - Inserting a footnote is not a command here because Obsidian already has one.
 
 ## Will not add
@@ -69,6 +73,8 @@ These show in a note exactly as written.
 - **Export** to Word, PDF or ePub. It makes other files instead of improving the note.
 - **Reference manager features**, such as browsing a Zotero library.
 - **Text color and highlight menus.** Use a class.
+
+- **Second ways to write something**, such as MyST's `:::{note}`, list tables, and Quarto shortcodes.
 
 ## Before adding or removing anything
 

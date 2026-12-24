@@ -52,7 +52,7 @@ ol[data-extended-markdown-system] > li::marker {
 }
 :is(.markdown-rendered, .markdown-source-view) .mark {
   color: inherit;
-  background-color: var(--text-highlight-bg);
+  background-color: var(--highlight-background, var(--text-highlight-bg));
 }
 :is(.markdown-rendered, .markdown-source-view) .smallcaps {
   font-variant: small-caps;
@@ -253,7 +253,10 @@ pre.extended-markdown-numbered-code {
   print-color-adjust: exact;
 }
 .cm-line.extended-markdown-emphasized-line {
-  background-image: linear-gradient(var(--text-highlight-bg), var(--text-highlight-bg));
+  background-image: linear-gradient(
+    var(--highlight-background, var(--text-highlight-bg)),
+    var(--highlight-background, var(--text-highlight-bg))
+  );
 }
 .cm-gutter.extended-markdown-code-lines {
   color: var(--text-faint);
@@ -301,6 +304,16 @@ pre.extended-markdown-numbered-code {
   flex: 1 1 0;
   min-width: min(100%, 14rem);
   overflow-wrap: anywhere;
+}
+/* A theorem's name is a heading in the note, but not a section heading on the page. */
+.markdown-rendered :is(h1, h2, h3, h4, h5, h6):has([data-extended-markdown-theorem-title]),
+.markdown-rendered p[data-extended-markdown-theorem-title] {
+  margin-block: 0 0.25em;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: var(--font-bold);
+  line-height: inherit;
 }
 [layout-ncol] {
   display: grid;

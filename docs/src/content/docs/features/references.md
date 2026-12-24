@@ -18,7 +18,7 @@ Place the cursor on a cross-reference ID or its directly written target ID and c
 
 In Live Preview, references to unique headings and Obsidian block IDs use native link navigation. Ctrl-click or Cmd-click uses Obsidian's new-tab behavior for those links. References to generated targets and duplicate headings jump to their exact location in the current editor.
 
-Use `[-@fig:diagram]` to omit the kind prefix. Consecutive plain references of the same kind can share a prefix. Runs of three or more consecutive ordinals can become linked ranges. Ranges stop at chapter, subfigure and numeral-system boundaries. A group with both bibliography and document references remains literal. Unknown or ambiguous targets also remain visible. [pandoc-crossref labels and references](https://lierdakil.github.io/pandoc-crossref/#syntax)
+Use `[-@fig:diagram]` to omit the kind prefix. A prefix you write replaces the default one, so `[Plate @fig:diagram]` shows “Plate 1”. `@Fig:diagram` capitalizes the prefix, for the start of a sentence. Consecutive plain references of the same kind can share a prefix. Runs of three or more consecutive ordinals can become linked ranges. Ranges stop at chapter, subfigure and numeral-system boundaries. A group with both bibliography and document references remains literal. Unknown or ambiguous targets also remain visible. [pandoc-crossref labels and references](https://lierdakil.github.io/pandoc-crossref/#syntax)
 
 ## Links to headings
 
@@ -32,7 +32,7 @@ A heading's name in brackets links to that heading. A link definition with the s
 
 ## Chapters, panels and custom labels
 
-Set `chapters: true` in note Properties to restart figure, table, equation and listing sequences at each chapter and prefix them with its number. `chaptersDepth` selects a heading level from 1 to 6 and defaults to 1. Set `figPrefix`, `tblPrefix`, `eqnPrefix`, `lstPrefix` or `secPrefix` to customize a kind label. Each accepts a string or an array indexed by group size, using the last value for larger groups.
+Set `chapters: true` in note Properties to restart figure, table, equation and listing sequences at each chapter and prefix them with its number. `chaptersDepth` selects a heading level from 1 to 6 and defaults to 1. Set `figPrefix`, `tblPrefix`, `eqnPrefix`, `lstPrefix`, `secPrefix` or a theorem kind such as `thmPrefix` to customize a kind label. Each accepts a string or an array indexed by group size, using the last value for larger groups.
 
 A figure-labelled Div can contain multiple standalone images followed by a caption paragraph. The group has one number. The panels use alphabetic suffixes, and an explicit panel alias makes that panel referenceable.
 
@@ -51,6 +51,37 @@ See [@fig:comparison] and [@fig:before; @fig:after].
 ```
 
 On a target, `number="10"` sets the sequence counter and `label="A"` sets a literal display label. The next ordinal is 11. A custom label prevents compression into a range. A section's custom label also supplies its chapter prefix. [pandoc-crossref subfigures](https://lierdakil.github.io/pandoc-crossref/#subfigures) · [Manual numbering](https://lierdakil.github.io/pandoc-crossref/#manual-numbering-adjustment)
+
+## Theorems, definitions and proofs
+
+```md
+::: {#thm:pythagoras}
+
+## Pythagoras
+
+In a right triangle, $a^2 + b^2 = c^2$.
+
+:::
+
+::: {.proof}
+
+Compare the areas of the squares.
+
+:::
+
+See [@thm:pythagoras].
+```
+
+The block shows “Theorem 1 (Pythagoras)”. The first heading is its name, and you can leave it out. Contents lists and section numbers skip that heading, but Obsidian's Outline still lists it.
+
+| Prefix | Kind        | Prefix | Kind       |
+| ------ | ----------- | ------ | ---------- |
+| `thm:` | Theorem     | `cnj:` | Conjecture |
+| `lem:` | Lemma       | `def:` | Definition |
+| `cor:` | Corollary   | `exm:` | Example    |
+| `prp:` | Proposition | `exr:` | Exercise   |
+
+Each kind has its own sequence. A `.proof` has no number. Quarto writes these labels with a hyphen, as in `#thm-pythagoras`. Here they use a colon, like every other label. [Quarto theorems](https://quarto.org/docs/authoring/cross-references.html#theorems-and-proofs)
 
 ## Equation numbers
 

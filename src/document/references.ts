@@ -1,4 +1,4 @@
-import type { CitationItem, ReferenceKind, ReferenceOptions } from '../core/types';
+import type { CitationItem, ReferenceKind, ReferenceOptions, TheoremKind } from '../core/types';
 export type { ReferenceKind, ReferenceOptions } from '../core/types';
 export function advanceSection(
   counters: number[],
@@ -13,12 +13,23 @@ export function advanceSection(
 /** The generated page id of a referenced target. */
 export const referenceId = (scope: string, name: string) =>
   `extended-markdown-reference-${encodeURIComponent(scope)}-${encodeURIComponent(name)}`;
+export const theoremKinds: Record<TheoremKind, string> = {
+  thm: 'Theorem',
+  lem: 'Lemma',
+  cor: 'Corollary',
+  prp: 'Proposition',
+  cnj: 'Conjecture',
+  def: 'Definition',
+  exm: 'Example',
+  exr: 'Exercise',
+};
 export const referenceKinds: Record<ReferenceKind, string> = {
   fig: 'Figure',
   tbl: 'Table',
   eq: 'Equation',
   lst: 'Listing',
   sec: 'Section',
+  ...theoremKinds,
 };
 export const referenceKind = (id: string) => {
   const kind = /^([a-z]+):./.exec(id)?.[1];
@@ -41,14 +52,8 @@ export interface ReferenceTarget {
 export function readReferenceOptions(value: unknown): ReferenceOptions {
   const data = value as Record<string, unknown> | undefined,
     prefixes: ReferenceOptions['prefixes'] = {};
-  for (const [kind, key] of [
-    ['fig', 'figPrefix'],
-    ['tbl', 'tblPrefix'],
-    ['eq', 'eqnPrefix'],
-    ['lst', 'lstPrefix'],
-    ['sec', 'secPrefix'],
-  ] as const) {
-    const value = data?.[key];
+  for (const kind of Object.keys(referenceKinds) as ReferenceKind[]) {
+    const value = data?.[(kind === 'eq' ? 'eqn' : kind) + 'Prefix'];
     if (typeof value === 'string') prefixes[kind] = [value];
     else if (Array.isArray(value) && value.length && value.every((v) => typeof v === 'string'))
       prefixes[kind] = value;
@@ -112,7 +117,9 @@ export function referenceParts(
       first['suppress-author'] || first.prefix
         ? ''
         : (custom?.[Math.min(group.length - 1, custom.length - 1)] ??
-            referenceKinds[target.kind] + (group.length > 1 ? 's' : '')) + ' ';
+            (group.length > 1
+              ? referenceKinds[target.kind].replace(/y$/, 'ie') + 's'
+              : referenceKinds[target.kind])) + ' ';
     if (first.capital) prefix = prefix.replace(/(^|\s)\p{Ll}/gu, (letter) => letter.toUpperCase());
     for (let i = 0; i < group.length; i++) {
       let last = i;

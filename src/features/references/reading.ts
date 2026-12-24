@@ -26,6 +26,27 @@ export function presentReferences({
   const embed = root.closest('.internal-embed'),
     id = (name: string) => referenceId(scope, name);
   const targets = binding.document.targets;
+  const options = binding.document.referenceOptions ?? {};
+  for (const title of root.querySelectorAll<HTMLElement>(
+    '[data-extended-markdown-theorem-title]',
+  )) {
+    if (title.closest('.internal-embed') !== embed) continue;
+    const theorem = (title.closest('h1, h2, h3, h4, h5, h6') ?? title).parentElement,
+      target = targets?.get(theorem?.dataset.extendedMarkdownReferenceTarget ?? '');
+    let label = title.dataset.extendedMarkdownTheoremTitle!;
+    if (target)
+      label =
+        (options.prefixes?.[target.kind]?.[0] ?? label) +
+        ' ' +
+        referenceLabel(target, (value) => registry.format(value, target.context.system).text);
+    const named = !!title.textContent?.trim(),
+      before = title.ownerDocument.createTextNode(label + (named ? ' (' : '')),
+      after = title.ownerDocument.createTextNode(named ? ')' : '');
+    title.prepend(before);
+    title.append(after);
+    patch.inserted(before);
+    patch.inserted(after);
+  }
   if (!targets?.size) return;
   for (const target of root.querySelectorAll<HTMLElement>(
     '[data-extended-markdown-reference-target]',
@@ -72,7 +93,7 @@ export function presentReferences({
     const parts = referenceParts(
       items,
       targets,
-      binding.document.referenceOptions ?? {},
+      options,
       (target, value) => registry.format(value, target.context!.system).text,
     );
     if (!parts.length) continue;

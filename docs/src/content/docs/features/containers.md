@@ -29,6 +29,20 @@ Right passage.
 
 The presentation column convention also works in notes. Columns wrap when space runs out. Percentage widths divide the space remaining after gaps. Explicit widths accept `px`, `em`, `rem`, `vw` or `ch`. [Columns in Beamer](https://quarto.org/docs/presentations/beamer.html#multiple-columns)
 
+## Image grids
+
+```md
+::: {layout-ncol=2}
+
+![Before](before.png)
+
+![After](after.png)
+
+:::
+```
+
+`layout-ncol` puts the blocks of a Div in 1 to 12 equal columns. Leave a blank line between blocks. It also works on a figure group such as `::: {#fig:comparison layout-ncol=2}`, whose caption goes below the grid. For columns of different widths, use `.columns`. [Quarto figure panels](https://quarto.org/docs/authoring/figures.html#figure-panels)
+
 ## Tabs
 
 ```md

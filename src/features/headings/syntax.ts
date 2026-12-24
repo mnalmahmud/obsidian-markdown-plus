@@ -25,10 +25,12 @@ function prepareHeadings(root: NativeNode, properties: Record<string, unknown>) 
     if (sections && node.type === 'heading' && node.depth) {
       const attributes = node.presentation?.attributes ?? {},
         classes = attributes.className?.split(/\s+/) ?? [];
-      const unnumbered = classes.includes('unnumbered');
+      const unnumbered = classes.includes('unnumbered') || !!node.theoremTitle;
       if (!unnumbered) advanceSection(counters, node.depth, numbered, attributes.number);
-      labels[node.depth - 1] = attributes.label;
-      labels.fill(undefined, node.depth);
+      if (!node.theoremTitle) {
+        labels[node.depth - 1] = attributes.label;
+        labels.fill(undefined, node.depth);
+      }
       const overflow = !counters.slice(0, node.depth).every(Number.isSafeInteger);
       if (overflow)
         (root.diagnostics ??= []).push(
@@ -44,7 +46,10 @@ function prepareHeadings(root: NativeNode, properties: Record<string, unknown>) 
         parts,
         unnumbered: unnumbered || overflow,
         ...(numbered && !unnumbered && !overflow && node.depth <= depth ? { numbers: parts } : {}),
-        excluded: classes.includes('no_toc') || (unnumbered && classes.includes('unlisted')),
+        excluded:
+          node.theoremTitle ||
+          classes.includes('no_toc') ||
+          (unnumbered && classes.includes('unlisted')),
       };
       const marker: NativeNode = {
         type: 'paragraph',

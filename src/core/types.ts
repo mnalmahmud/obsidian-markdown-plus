@@ -16,7 +16,8 @@ export interface CitationSyntax {
   narrative: boolean;
   length: number;
 }
-export type ReferenceKind = 'fig' | 'tbl' | 'eq' | 'lst' | 'sec';
+export type TheoremKind = 'thm' | 'lem' | 'cor' | 'prp' | 'cnj' | 'def' | 'exm' | 'exr';
+export type ReferenceKind = 'fig' | 'tbl' | 'eq' | 'lst' | 'sec' | TheoremKind;
 export interface ReferenceOptions {
   prefixes?: Partial<Record<ReferenceKind, string[]>>;
   chapters?: boolean;

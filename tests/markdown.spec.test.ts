@@ -205,7 +205,7 @@ const cases: Rule[] = [
     attributes: {
       code: {
         style:
-          '--extended-markdown-emphasis: linear-gradient(to bottom, transparent 0lh, var(--text-highlight-bg) 0lh, var(--text-highlight-bg) 2lh, transparent 2lh, transparent 2lh, var(--text-highlight-bg) 2lh, var(--text-highlight-bg) 3lh, transparent 3lh);',
+          '--extended-markdown-emphasis: linear-gradient(to bottom, transparent 0lh, var(--highlight-background, var(--text-highlight-bg)) 0lh, var(--highlight-background, var(--text-highlight-bg)) 2lh, transparent 2lh, transparent 2lh, var(--highlight-background, var(--text-highlight-bg)) 2lh, var(--highlight-background, var(--text-highlight-bg)) 3lh, transparent 3lh);',
       },
     },
     presentation: true,
@@ -229,6 +229,24 @@ const cases: Rule[] = [
       '.panel-tabset > section > h2': ['North', 'South'],
       '.panel-tabset > section > p': ['One.', 'Two.'],
     },
+  },
+  {
+    spec: quarto + '/authoring/cross-references.html#theorems-and-proofs',
+    name: 'theorems are numbered by kind, and their names are not sections',
+    source:
+      '---\nnumberSections: true\nsectionsDepth: -1\n---\n\n{{TOC}}\n\n# One\n\n::: {#thm:line}\n\n## Line *L* {.wide}\n\nText.\n\n:::\n\n::: {#cor:a}\n\nFirst.\n\n:::\n\n::: {#cor:b}\n:::\n\n::: {.proof}\n\nClear.\n\n:::\n\n## Two\n\nSee @thm:line, [@cor:a; @cor:b] and @sec:two.\n\n{#sec:two}\n### Three',
+    text: {
+      '[data-extended-markdown-theorem-title]': [
+        'Theorem 1 (Line L)',
+        'Corollary 1',
+        'Corollary 2',
+        'Proof',
+      ],
+      'nav a': ['1 One', '1.1 Two', '1.1.1 Three'],
+      'h2:not(:has([data-extended-markdown-theorem-title]))': ['1.1 Two'],
+      'body > p': ['See Theorem 1, Corollaries 1, 2 and Section 1.1.1.'],
+    },
+    presentation: true,
   },
   {
     spec: quarto + '/authoring/figures.html#figure-panels',

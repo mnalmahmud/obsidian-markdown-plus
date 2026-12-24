@@ -8,6 +8,9 @@ import {
   alphabetic,
   referenceItem,
   referenceKind,
+  referenceKinds,
+  theoremKinds,
+  type ReferenceKind,
 } from '../../document/references';
 import type { SyntaxFeature } from '../../document/feature';
 
@@ -113,7 +116,10 @@ function enhanceReferences(
   root.referenceOptions = options;
   let chapter: (number | string)[] = [];
   const targets = new Map<string, NativeNode | undefined>(),
-    counters = { fig: 0, tbl: 0, eq: 0, lst: 0 };
+    counters = Object.fromEntries(Object.keys(referenceKinds).map((kind) => [kind, 0])) as Record<
+      ReferenceKind,
+      number
+    >;
   const report = (message: string) => (root.diagnostics ??= []).push(message);
   const visit = (
     node: NativeNode,
@@ -126,11 +132,12 @@ function enhanceReferences(
       sections &&
       node.type === 'heading' &&
       node.depth &&
+      !node.theoremTitle &&
       !node.presentation?.attributes.className?.split(/\s+/).includes('unnumbered')
     ) {
       chapter = node.outline?.parts.slice(0, options.chaptersDepth) ?? [];
       if (options.chapters && node.depth <= options.chaptersDepth!)
-        for (const kind of Object.keys(counters) as (keyof typeof counters)[]) counters[kind] = 0;
+        for (const kind of Object.keys(counters) as ReferenceKind[]) counters[kind] = 0;
     }
     if (node.figure) {
       const marker = node.children?.find((child) => child.presentation?.element === 'embed');
@@ -165,7 +172,9 @@ function enhanceReferences(
               ? node.type === 'math'
               : kind === 'sec'
                 ? !!node.outline
-                : node.children?.[0]?.type === 'code';
+                : kind in theoremKinds
+                  ? !!node.div
+                  : node.children?.[0]?.type === 'code';
       if (compatible) {
         const attributes = node.presentation?.attributes;
         const section = kind === 'sec' ? node.outline : undefined;
@@ -173,16 +182,16 @@ function enhanceReferences(
         if (section) ordinal = section.ordinal;
         else if (group?.documentTarget) ordinal = group.documentTarget.ordinal;
         else {
-          const sequence = kind as keyof typeof counters;
           ordinal =
-            attributes?.number === undefined ? counters[sequence] + 1 : Number(attributes.number);
-          counters[sequence] = ordinal;
+            attributes?.number === undefined ? counters[kind] + 1 : Number(attributes.number);
+          counters[kind] = ordinal;
         }
         if (!Number.isSafeInteger(ordinal)) {
           report(`Reference number exceeds the exact integer range: ${id}`);
         } else {
-          const caption = node.children?.find((child) =>
-            ['figcaption', 'caption'].includes(child.data?.hName ?? ''),
+          const caption = node.children?.find(
+            (child) =>
+              child.theoremTitle || ['figcaption', 'caption'].includes(child.data?.hName ?? ''),
           );
           node.documentTarget = {
             ...(caption ? { caption: plainLabel(caption) } : {}),
@@ -367,10 +376,57 @@ function prepareSubfigures(root: NativeNode): void {
   visit(root);
 }
 
+/** A labelled Div such as `::: {#thm:line}`, or a `.proof`. Its first heading is its name. */
+function prepareTheorems(root: NativeNode): void {
+  const visit = (node: NativeNode) => {
+    if (literal.has(node.type)) return;
+    node.children?.forEach(visit);
+    if (!node.div) return;
+    const id = node.presentation?.attributes.id ?? node.attributeId ?? node.div.id,
+      kind = id && referenceKind(id);
+    const name =
+      kind && kind in theoremKinds
+        ? referenceKinds[kind]
+        : node.div.class?.split(/\s+/).includes('proof')
+          ? 'Proof'
+          : undefined;
+    if (!name) return;
+    const title: NativeNode = {
+      type: 'paragraph',
+      data: { hProperties: { 'data-extended-markdown-theorem-title': name } },
+      children: [],
+    };
+    const heading = node.children?.find((child) => child.type !== 'comment');
+    if (heading?.type !== 'heading') {
+      (node.children ??= []).unshift(title);
+      return;
+    }
+    heading.theoremTitle = true;
+    // Obsidian drops properties of the heading itself, and its own attributes come first.
+    const attributes = heading.children?.[0],
+      owner =
+        attributes?.data?.hProperties?.['data-extended-markdown-heading-attributes'] !== undefined
+          ? attributes
+          : heading;
+    title.data!.hName = 'span';
+    // Obsidian reads the heading's name from this range.
+    const first = owner.children?.[0]?.position,
+      last = owner.children?.at(-1)?.position ?? first;
+    if (first && last) title.position = { start: first.start, end: last.end };
+    title.children = owner.children;
+    const text = title.children?.filter((child) => child.type === 'text').at(-1);
+    if (text === title.children?.filter((child) => child.data?.hName !== 'span').at(-1) && text)
+      text.value = text.value!.trimEnd();
+    owner.children = [title];
+  };
+  visit(root);
+}
+
 export const references: SyntaxFeature = {
   name: 'references',
   group: (root, { inline }) => prepareFigures(root, inline),
   arrange: (root) => {
+    prepareTheorems(root);
     prepareSubfigures(root);
     prepareListings(root);
   },

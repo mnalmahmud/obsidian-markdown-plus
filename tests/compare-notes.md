@@ -176,3 +176,17 @@ After^[Inline.].
 $$x$$ {#eq:energy}
 
 See [Methods x], [@sec:methods] and [@eq:energy]. `<b>x</b>`{=html}
+=====
+::: {#thm:line layout-ncol=2}
+
+## Line {.wide}
+
+[Plate @fig:a] and @Fig:a, by @thm:line.
+
+![A](a.png){#fig:a width=50%}
+
+:::
+
+```js {filename="a.js" emphasize-lines="1"}
+a
+```
