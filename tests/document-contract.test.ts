@@ -17,6 +17,8 @@ import { revisionEdits } from '../src/features/revisions/editing';
 import { documentCitations } from '../src/features/citations/order';
 import { copyWithFootnotes, pasteWithFootnotes } from '../src/features/footnotes/clipboard-text';
 import { footnoteAt, renameFootnote } from '../src/features/footnotes/rename-text';
+import { footnoteJump, renumberFootnotes } from '../src/features/footnotes/numbering-text';
+import { insertBlock } from '../src/view/insert';
 import { extractionFootnotes, mergeFootnoteIds } from '../src/features/footnotes/extraction';
 import { crossReferenceAt, renameCrossReference } from '../src/features/references/rename-text';
 
@@ -373,4 +375,54 @@ test('revision edits affect only native recognized source ranges', () => {
     source.slice(0, change.from) + change.insert + source.slice(change.to),
     'One new. `{++literal++}`',
   );
+});
+
+const edited = (source: string, edits: readonly { from: number; to: number; text: string }[]) =>
+  [...edits]
+    .sort((a, b) => b.from - a.from)
+    .reduce((text, { from, to, text: now }) => text.slice(0, from) + now + text.slice(to), source);
+
+test('Renumber footnotes gives each numbered footnote the number readers see', () => {
+  const read = (source: string) => analyze(source, new NumberingRegistry());
+  const renumber = (source: string) => {
+    const plan = renumberFootnotes(read(source), read);
+    return 'error' in plan ? plan.error : edited(source, plan.changes);
+  };
+  assert.equal(
+    renumber(
+      'A[^7] b[^name] c^[inline] d[^2] e[^7].\n\n`[^2]`\n\n[^2]: Two.\n[^name]: Name.\n[^7]: Seven, see[^2].\n[^9]: Unused.',
+    ),
+    'A[^1] b[^name] c^[inline] d[^4] e[^1].\n\n`[^2]`\n\n[^4]: Two.\n[^name]: Name.\n[^1]: Seven, see[^4].\n[^5]: Unused.',
+  );
+  assert.equal(renumber('A[^2].\n\n[^2]: One.\n[^2]: Two.'), 'Footnote 2 has more than one text.');
+  assert.equal(renumber('A[^1].\n\n[^1]: One.'), 'A[^1].\n\n[^1]: One.');
+});
+
+test('Jump goes from a footnote reference to its text and back', () => {
+  const source = 'A[^a] and[^missing].\n\nPlain.\n\n[^a]:   Text.\n    More.';
+  const model = analyze(source, new NumberingRegistry());
+  assert.equal(footnoteJump(model, source.indexOf('[^a]') + 4), source.indexOf('Text.'));
+  assert.equal(footnoteJump(model, source.indexOf('More')), source.indexOf('[^a]'));
+  assert.equal(footnoteJump(model, source.indexOf('[^missing]') + 2), undefined);
+  assert.equal(footnoteJump(model, source.indexOf('Plain')), undefined);
+});
+
+test('An inserted block gets its own lines and never splits what is there', () => {
+  const insert = (marked: string) => {
+    const offset = marked.indexOf('|'),
+      source = marked.replace('|', '');
+    const { edits, cursor } = insertBlock(analyze(source, new NumberingRegistry()), offset, 'X');
+    const result = edited(source, edits);
+    return result.slice(0, cursor) + '|' + result.slice(cursor);
+  };
+  for (const [before, after] of [
+    ['|', 'X|'],
+    ['One|\ntwo\n\nthree', 'One\ntwo\n\nX|\n\nthree'],
+    ['One\n|\ntwo', 'One\n\nX|\n\ntwo'],
+    ['One\n\n|\n\ntwo', 'One\n\nX|\n\ntwo'],
+    ['|One\n', 'One\n\nX|\n'],
+    ['```\na|\n\nb\n```\n\nend', '```\na\n\nb\n```\n\nX|\n\nend'],
+    ['---\nti|tle: a\n---\nText', '---\ntitle: a\n---\n\nX|\n\nText'],
+  ])
+    assert.equal(insert(before), after);
 });

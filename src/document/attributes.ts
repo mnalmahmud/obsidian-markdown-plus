@@ -2,7 +2,6 @@ export type Attributes = Readonly<Record<string, string>>;
 export interface AttributeList {
   kramdown: boolean;
   /** A list marked `{:toc}` or `{:footnotes}` is replaced by the generated one. */
-  placement?: 'toc' | 'footnotes';
   attributes: Record<string, string>;
   ignored: string[];
   operations: { name: string; value: string; append?: boolean }[];
@@ -39,7 +38,6 @@ export function parseAttributeList(
   const attributes: Record<string, string> = Object.create(null),
     operations: AttributeList['operations'] = [],
     ignored: string[] = [];
-  let placement: AttributeList['placement'];
   while (rest) {
     if (!kramdown && /^(?:-)(?:\s|$)/.test(rest)) {
       mergeAttributes(attributes, { class: 'unnumbered' });
@@ -48,11 +46,12 @@ export function parseAttributeList(
       continue;
     }
     const match =
-      /^(?:([#.])([^\s{}]+)|([\w:-]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^\s"'=<>`{}]+))|([\w][\w-]*))(?=\s|$)/.exec(
+      /^(?:([#.])([^\s{}]+)|([\w:-]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^\s"'=<>`{}]+)))(?=\s|$)/.exec(
         rest,
       );
     if (!match) {
-      if (!kramdown) return;
+      // A bare word is a kramdown feature that this plugin does not have; keep it visible.
+      if (!kramdown || /^\w[\w-]*(?=\s|$)/.test(rest)) return;
       const invalid = /^\S+/.exec(rest)![0];
       ignored.push(invalid);
       rest = rest.slice(invalid.length).trimStart();
@@ -68,9 +67,6 @@ export function parseAttributeList(
       if (kramdown && /[.#]/.test(match[2])) return;
       mergeAttributes(attributes, { class: match[2] });
       operations.push({ name: 'class', value: match[2], append: true });
-    } else if (match[7]) {
-      if (!kramdown || placement || (match[7] !== 'toc' && match[7] !== 'footnotes')) return;
-      placement = match[7];
     } else {
       if (kramdown && (match[6] !== undefined || !/^[\w][\w-]*$/.test(match[3]))) return;
       attributes[match[3]] = (match[4] ?? match[5] ?? match[6]).replace(/\\([\\"'{}])/g, '$1');
@@ -84,7 +80,7 @@ export function parseAttributeList(
     }
     rest = rest.slice(match[0].length).trimStart();
   }
-  return { kramdown, placement, attributes, operations, ignored };
+  return { kramdown, attributes, operations, ignored };
 }
 
 function applyOperations(target: Record<string, string>, operations: AttributeList['operations']) {

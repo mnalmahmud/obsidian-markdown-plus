@@ -1,6 +1,7 @@
 import { Notice, type Editor, type MarkdownFileInfo, type Plugin } from 'obsidian';
 import { registerRename, type AnalyzeDocument } from '../../view/rename';
 import { copyWithFootnotes, pasteWithFootnotes } from './clipboard-text';
+import { footnoteJump, renumberFootnotes } from './numbering-text';
 import { footnoteAt, renameFootnote } from './rename-text';
 
 export function registerFootnoteActions(
@@ -15,6 +16,45 @@ export function registerFootnoteActions(
     signal: '[^',
     at: footnoteAt,
     rename: renameFootnote,
+  });
+  // Obsidian already has a command that inserts a footnote.
+  plugin.addCommand({
+    id: 'jump-footnote',
+    name: 'Jump between footnote reference and text',
+    editorCheckCallback: (checking, editor) => {
+      if (!enabled() || editor.listSelections().length !== 1) return false;
+      const model = analyze(editor.getValue());
+      const target = model && footnoteJump(model, editor.posToOffset(editor.getCursor()));
+      if (target === undefined) return false;
+      if (!checking) {
+        const position = editor.offsetToPos(target);
+        editor.setCursor(position);
+        editor.scrollIntoView({ from: position, to: position }, true);
+      }
+      return true;
+    },
+  });
+  plugin.addCommand({
+    id: 'renumber-footnotes',
+    name: 'Renumber footnotes',
+    editorCheckCallback: (checking, editor) => {
+      if (!enabled() || !editor.getValue().includes('[^')) return false;
+      if (checking) return true;
+      const model = analyze(editor.getValue());
+      if (!model) return true;
+      const plan = renumberFootnotes(model, analyze);
+      if ('error' in plan) new Notice(plan.error);
+      else if (!plan.changes.length) new Notice('The footnotes are already in order.');
+      else
+        editor.transaction({
+          changes: plan.changes.map(({ from, to, text }) => ({
+            from: editor.offsetToPos(from),
+            to: editor.offsetToPos(to),
+            text,
+          })),
+        });
+      return true;
+    },
   });
   const clipboardText = (editor: Editor) => {
     if (!enabled() || editor.listSelections().length !== 1 || !editor.getSelection().includes('[^'))

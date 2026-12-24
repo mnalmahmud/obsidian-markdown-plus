@@ -26,7 +26,6 @@ export interface NativeNode {
   collection?: {
     kind: 'toc' | 'fig' | 'tbl' | 'lst' | 'footnotes';
     levels?: number[];
-    ordered?: boolean;
   };
   outline?: {
     index: number;

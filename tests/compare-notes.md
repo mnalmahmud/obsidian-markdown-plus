@@ -148,3 +148,21 @@ Text[^a] and[^b] and[^a].
 > [!note] Title[^a]
 > 3. Third
 > 4. Fourth
+
+=====
+{.numbered title="On this page"}
+{{TOC}}
+
+# First
+
+## Inner
+
+=====
+One[^a].
+
+> ::: {#footnotes .notes}
+> :::
+
+After^[Inline.].
+
+[^a]: Note.

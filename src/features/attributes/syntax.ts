@@ -135,7 +135,7 @@ function applyAttributes(root: NativeNode): void {
       const previous = children.at(-1);
       if (child.type === 'extendedAttributes') {
         const list = parseAttributeList(child.value!)!;
-        if (list.kramdown && !list.placement && !Object.keys(list.attributes).length) {
+        if (list.kramdown && !Object.keys(list.attributes).length) {
           conceal(child);
           children.push(child);
           continue;
@@ -193,7 +193,7 @@ function applyAttributes(root: NativeNode): void {
           continue;
         }
         if (list.kramdown) {
-          if (list.placement || Object.keys(list.attributes).length)
+          if (Object.keys(list.attributes).length)
             report(`Unattached inline attributes at line ${child.position?.start.line}`);
           conceal(child);
         } else child.type = 'text';
@@ -237,14 +237,6 @@ function applyAttributes(root: NativeNode): void {
         continue;
       }
       const sources = group.map((item) => item.value!);
-      const builtins =
-        target.type === 'list'
-          ? (['toc', 'footnotes'] as const).filter((name) =>
-              group.some((item) => parseAttributeList(item.value!)?.placement === name),
-            )
-          : [];
-      const builtin = builtins.length === 1 ? builtins[0] : undefined;
-      if (builtins.length > 1) report('A list cannot place both contents and footnotes.');
       if (
         !safeAttributes(resolveAttributes([...(target.attributeSources ?? []), ...sources]), true)
       ) {
@@ -256,11 +248,6 @@ function applyAttributes(root: NativeNode): void {
         }
         i += group.length - 1;
         continue;
-      }
-      if (builtin) {
-        target.collection = { kind: builtin, ordered: !!target.ordered };
-        if (target.position && group.at(-1)!.position!.end.offset > target.position.end.offset)
-          target.position.end = { ...group.at(-1)!.position!.end };
       }
       (target.attributeSources ??= []).push(...sources);
       target.presentation ??= { attributes: {}, hidden: [] };

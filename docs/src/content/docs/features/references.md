@@ -64,14 +64,16 @@ Live Preview displays the number alongside Obsidian's native math widget.
 
 ## Table of contents and section numbering
 
-Put `{{TOC}}` on its own line for a contents list. Use `{{TOC:2}}` for one level or `{{TOC:2-3}}` for a range. The kramdown form takes its list style from the placeholder.
+Put `{{TOC}}` on its own line for a contents list. Use `{{TOC:2}}` for one level or `{{TOC:2-3}}` for a range. The **Insert contents list** command adds it below the current paragraph.
+
+For a title or a numbered list, put attributes on the line above:
 
 ```md
-* Contents
-{:toc .contents}
+{.numbered title="On this page"}
+{{TOC}}
 ```
 
-Set `toc_levels: "1,3..4"` in note Properties for TOCs without an explicit range. Native heading names stay intact. Generated links distinguish duplicate headings. A section embed lists headings in its selected scope and retains source numbering. [MultiMarkdown contents](https://fletcher.github.io/MultiMarkdown-6/syntax/index.html#tableofcontents) · [kramdown TOC](https://kramdown.gettalong.org/converter/html.html#automatic-table-of-contents-generation)
+Set `toc_levels: "1,3..4"` in note Properties for TOCs without an explicit range. Native heading names stay intact. Generated links distinguish duplicate headings. A section embed lists headings in its selected scope and retains source numbering. [MultiMarkdown contents](https://fletcher.github.io/MultiMarkdown-6/syntax/index.html#tableofcontents)
 
 ```yaml
 ---

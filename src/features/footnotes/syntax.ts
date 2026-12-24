@@ -1,9 +1,9 @@
 import type { NativeNode } from '../../core/syntax';
 import type { SyntaxFeature } from '../../document/feature';
-import { placeFootnotes } from './placement';
+import { markPlacement, placeFootnotes } from './placement';
 
 /** Apply content semantics before Obsidian assigns ordinals, footers and targets. */
-function prepareFootnotes(root: NativeNode): NativeNode {
+function prepareFootnotes(root: NativeNode): void {
   const definitions = new Set<string>();
   function collect(node: NativeNode) {
     if (node.type === 'comment') return;
@@ -54,11 +54,13 @@ function prepareFootnotes(root: NativeNode): NativeNode {
   }
   collect(root);
   visit(root);
-  return root;
 }
 
 export const footnotes: SyntaxFeature = {
   name: 'footnotes',
-  attach: prepareFootnotes,
+  attach: (root) => {
+    prepareFootnotes(root);
+    markPlacement(root);
+  },
   resolve: placeFootnotes,
 };

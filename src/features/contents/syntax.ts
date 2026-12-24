@@ -56,6 +56,17 @@ function levels(value: unknown): number[] | undefined {
   return [...result];
 }
 
+/** The title is shown above the list, so it is not also a tooltip. */
+function withoutTitle(properties: Record<string, unknown> = {}): Record<string, unknown> {
+  const { title: _title, ...rest } = properties,
+    key = 'data-extended-markdown-self-attributes';
+  if (typeof rest[key] === 'string') {
+    const { title: _title, ...attributes } = JSON.parse(rest[key]) as Record<string, string>;
+    rest[key] = JSON.stringify(attributes);
+  }
+  return rest;
+}
+
 /** One document index supplies every TOC and caption list. */
 function documentNavigation(root: NativeNode, properties: Record<string, unknown>) {
   const headings: NativeNode[] = [],
@@ -97,7 +108,9 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
     (root.diagnostics ??= []).push('Invalid toc_levels; using heading levels 1 through 6.');
   collections.forEach((node, index) => {
     const collection = node.collection!,
-      ordered = collection.kind !== 'toc' || collection.ordered === true,
+      attributes = node.presentation?.attributes ?? {},
+      ordered =
+        collection.kind !== 'toc' || !!attributes.className?.split(/\s+/).includes('numbered'),
       list = element(ordered ? 'ol' : 'ul', []);
     if (collection.kind === 'toc') {
       const stack = [{ depth: 0, list }];
@@ -152,7 +165,7 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
     node.data = {
       hName: 'nav',
       hProperties: {
-        ...node.data?.hProperties,
+        ...withoutTitle(node.data?.hProperties),
         className:
           collection.kind === 'toc' ? 'extended-markdown-toc' : `list list-of-${collection.kind}`,
         'data-extended-markdown-collection': String(index),
@@ -165,9 +178,11 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
       { fig: 'List of Figures', tbl: 'List of Tables', lst: 'List of Listings' } as const
     )[collection.kind as 'fig' | 'tbl' | 'lst'];
     const title =
-      titleKey && typeof properties[titleKey] === 'string'
-        ? String(properties[titleKey])
-        : defaultTitle;
+      collection.kind === 'toc'
+        ? attributes.title && '## ' + attributes.title
+        : typeof properties[titleKey] === 'string'
+          ? String(properties[titleKey])
+          : defaultTitle;
     const titleHeading = title && /^(#{1,6})\s+/.exec(title);
     node.children = [
       ...(title

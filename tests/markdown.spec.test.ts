@@ -114,6 +114,20 @@ const cases: Rule[] = [
     presentation: true,
   },
   {
+    spec: mmd,
+    name: 'a contents list can have a title and numbers',
+    source: '{.numbered title="On this page"}\n{{TOC}}\n\n# First\n\n## Inner',
+    text: { 'nav > h2': ['On this page'], 'nav > ol > li > ol > li > a': ['Inner'] },
+    presentation: true,
+  },
+  {
+    spec: mmd,
+    name: 'an empty footnotes block holds the footnotes',
+    source: 'One[^a].\n\n::: {#footnotes}\n:::\n\nAfter^[Inline.].\n\n[^a]: Note.',
+    text: { '#footnotes > section > ol > li > p': ['Note.↩︎'], '#footnotes + p': ['After[2].'] },
+    presentation: true,
+  },
+  {
     spec: critic,
     name: 'revision delimiters produce the five documented mark types',
     source: '{++add++} {--drop--} {~~before~>after~~} {==marked==}{>>review<<}',
@@ -216,6 +230,8 @@ test('removed syntax stays visible as it was written', () => {
     'The title is [%title].',
     '*[HTML]: Hypertext Markup Language',
     '{:important: .highlight}',
+    '{:toc}',
+    '{:footnotes .notes}',
     'Some **text**{:important}.',
   ]) {
     const root = renderSpec('---\ntitle: Note\n---\n\n' + line, true);

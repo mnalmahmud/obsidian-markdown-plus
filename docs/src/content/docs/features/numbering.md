@@ -38,17 +38,19 @@ Choose **Paste with footnotes** to insert that Markdown and append the definitio
 
 Type `[^` to find existing footnote IDs by name or definition text. To rename a footnote, place the cursor on its ID in a reference or definition and choose **Rename footnote** from the editor menu or command palette. Rename updates the definition and its references in one undo step.
 
+**Jump between footnote reference and text** moves the cursor from a reference to its text, or from the text to its first reference. **Renumber footnotes** gives footnotes such as `[^7]` the numbers that readers see. Names such as `[^source]` stay the same. To add a footnote, use Obsidian's own **Insert footnote** command.
+
 ## Footnote placement
 
 ```md
 A claim[^note].
 
-* Footnotes
-{:footnotes .notes}
+::: {#footnotes}
+:::
 
 Text after the footnote section.
 
 [^note]: Supporting detail.
 ```
 
-The first eligible placeholder places Obsidian's complete footer, including later references, inline notes and backreferences. Later placeholders keep their list content and produce a diagnostic. If placement is unavailable, the footer stays at the end. [kramdown footnote placement](https://kramdown.gettalong.org/converter/html.html#footnotes)
+The first empty `::: {#footnotes}` block holds all of the note's footnotes, including later references and inline notes. This works like Pandoc's `::: {#refs}` for the bibliography, but Pandoc itself does not know the name. Write a heading above the block, not inside it. If placement is unavailable, the footnotes stay at the end.

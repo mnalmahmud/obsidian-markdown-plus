@@ -1,6 +1,7 @@
 import { headingId, headingNumber } from '../../document/headings';
 import { referenceId, referenceLabel } from '../../document/references';
 import type { ReadingContext, ViewFeature } from '../../view/feature';
+import { applyInsertion, insertBlock } from '../../view/insert';
 
 function presentContents({ root, binding, registry, patch, scope, linkTarget }: ReadingContext) {
   const embed = root.closest('.internal-embed');
@@ -41,4 +42,23 @@ function presentContents({ root, binding, registry, patch, scope, linkTarget }: 
   }
 }
 
-export const contentsView: ViewFeature = { name: 'contents', present: presentContents };
+export const contentsView: ViewFeature = {
+  name: 'contents',
+  present: presentContents,
+  load: (host) =>
+    host.addCommand({
+      id: 'insert-contents',
+      name: 'Insert contents list',
+      editorCheckCallback: (checking, editor) => {
+        if (!host.ready) return false;
+        if (checking) return true;
+        const model = host.tryAnalyze(editor.getValue());
+        if (model)
+          applyInsertion(
+            editor,
+            insertBlock(model, editor.posToOffset(editor.getCursor()), '{{TOC}}'),
+          );
+        return true;
+      },
+    }),
+};
