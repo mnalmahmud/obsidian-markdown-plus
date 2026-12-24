@@ -37,9 +37,6 @@ export function preparePresentation(
   document: SemanticDocument,
   registry: NumberingRegistry,
 ): DocumentModel {
-  const glossary = new Map(
-    document.glossaryDefinitions?.map((definition) => [definition.key, definition]),
-  );
   const markup = document.markup.map((mark) => {
     if (mark.heading) {
       const { numbers, context } = mark.heading;
@@ -75,13 +72,6 @@ export function preparePresentation(
         };
       }
     }
-    const term = mark.glossaryReference && glossary.get(mark.glossaryReference);
-    if (term)
-      return {
-        ...mark,
-        target: term.from,
-        links: [{ text: mark.text!, plainText: mark.text!, target: term.from }],
-      };
     const example = mark.exampleReference && document.examples.get(mark.exampleReference);
     return example
       ? {
@@ -106,8 +96,6 @@ export function preparePresentation(
       document.lists,
       document.definitions,
       document.divs,
-      document.attributeDefinitions ?? [],
-      document.glossaryDefinitions ?? [],
       document.citations,
       document.frontmatter ? [document.frontmatter] : [],
     ])

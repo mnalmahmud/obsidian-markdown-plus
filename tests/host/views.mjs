@@ -15,9 +15,8 @@ export const viewCases = [
   ['Section and block embeds across panes', embeds, checkEmbeds],
   ['Extended Markdown alongside native links and embeds', syntax, checkSyntax],
   ['Live Preview cross-references follow native destinations', liveReferences],
-  ['Live Preview reusable attribute edits', attributes, checkAttributes],
+  ['Live Preview attribute edits', attributes, checkAttributes],
   ['Smart list commands keep fancy-list items intact', fancyListEditing],
-  ['Live Preview table row actions stay within a body', sectionedTableEditing],
   ['Captions retain native table, image and code controls', nativeCaptions],
   ['Footnote clipboard and rename preserve definitions and resolve collisions', copyFootnotes],
   ['Nested Properties editing preserves YAML', properties, checkProperties],
@@ -460,149 +459,6 @@ async function copyFootnotes(client) {
       await open('syntax.md', 'live', view.leaf);
       await app.vault.delete(file);
       await app.vault.delete(destination);
-    }
-  });
-  assert.equal(result, true);
-}
-
-async function sectionedTableEditing(client) {
-  const result = await client.run(async () => {
-    const { open, wait } = nativeTest;
-    const view = await open('syntax.md', 'live');
-    const editor = view.editor;
-    const original = editor.getValue();
-    const source = [
-      'Start',
-      '',
-      '| Name | Score |',
-      '| --- | --- |',
-      '| Zed | 2 |',
-      '| Anne | 1 |',
-      '{.tbody}',
-      '| C | 4 |',
-      '| B | 3 |',
-      '{.tfoot}',
-      '| Total | 10 |',
-    ].join('\n');
-    try {
-      editor.setValue(source);
-      editor.setCursor({ line: 0, ch: 0 });
-      const action = async (title, row = 0) => {
-        const cell = await wait(
-          'the sectioned pipe table cell',
-          () =>
-            view.containerEl.querySelector('table[data-extended-markdown-table-line]')?.tBodies[1]
-              ?.rows[row]?.cells[0],
-        );
-        cell.dispatchEvent(
-          new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 }),
-        );
-        const item = await wait(title, () =>
-          [...document.querySelectorAll('.menu-item')].find(
-            (el) => el.textContent.trim() === title,
-          ),
-        );
-        item.click();
-      };
-      await action('Sort ascending');
-      const sorted = source.replace('| C | 4 |\n| B | 3 |', '| B | 3 |\n| C | 4 |');
-      if (editor.getValue() !== sorted) throw Error('Sorting changed more than one table body');
-      await action('Move row down');
-      if (editor.getValue() !== source) throw Error('Moving a row changed its table section');
-      await action('Insert row below');
-      if (editor.getValue() !== source.replace('| C | 4 |', '| C | 4 |\n|   |   |'))
-        throw Error('The blank row was inserted outside the selected section');
-      await action('Delete row', 1);
-      if (editor.getValue() !== source)
-        throw Error('Deleting the inserted row did not restore the table');
-      editor.undo();
-      if (!editor.getValue().includes('|   |   |'))
-        throw Error('Table row deletion must be undoable');
-      editor.setValue(source);
-      editor.setCursor({ line: 0, ch: 0 });
-      await action('Center column');
-      const centered = source.replace('| --- | --- |', '| :---: | --- |');
-      if (editor.getValue() !== centered)
-        throw Error('Column alignment did not update the divider');
-      await action('Move column right');
-      const moved = centered
-        .split('\n')
-        .map((line) => {
-          const cells = /^\|([^|]+)\|([^|]+)\|$/.exec(line);
-          return cells ? '|' + cells[2] + '|' + cells[1] + '|' : line;
-        })
-        .join('\n');
-      if (editor.getValue() !== moved)
-        throw Error('Column move changed the section boundaries or cells');
-      await action('Insert column left');
-      if (
-        editor.getValue() !==
-        moved.replace(/^\|/gm, '|   |').replace('|   | --- |', '| --- | --- |')
-      )
-        throw Error('Column insert did not update every row and divider');
-      await action('Delete column');
-      if (editor.getValue() !== moved)
-        throw Error('Deleting the new column did not restore the table');
-      const uneven =
-        source
-          .replace('{.tbody}', '{.tbody .extra-group lang=bn}')
-          .replace('| C | 4 |', '| [[numbering\\|Alias]] |')
-          .replace('{.tfoot}', '{.tfoot .totals}') + '\n\nTable: **Results**';
-      editor.setValue(uneven);
-      editor.setCursor({ line: 0, ch: 0 });
-      const table = () =>
-        view.containerEl.querySelector('table[data-extended-markdown-table-line]');
-      const rendered = () =>
-        table()?.caption?.textContent.trim() === 'Results' &&
-        table().tBodies[1]?.matches('.extra-group[lang="bn"]') &&
-        table().tFoot?.matches('.totals');
-      await wait('the uneven table with its caption and section attributes', rendered);
-      await action('Move column right');
-      const unevenMoved =
-        moved
-          .replace(':---:', '---')
-          .replace('{.tbody}', '{.tbody .extra-group lang=bn}')
-          .replace('| 4 | C |', '|   | [[numbering\\|Alias]] |')
-          .replace('{.tfoot}', '{.tfoot .totals}') + '\n\nTable: **Results**';
-      if (editor.getValue() !== unevenMoved)
-        throw Error(
-          'Moving an uneven column changed source outside its cells: ' + editor.getValue(),
-        );
-      await wait(
-        'the moved link and preserved section attributes',
-        () =>
-          rendered() &&
-          table().tBodies[1].rows[0]?.cells[1]?.querySelector('a')?.textContent === 'Alias',
-      );
-      editor.undo();
-      if (editor.getValue() !== uneven) throw Error('The uneven column move must undo exactly');
-      await action('Edit cell');
-      if (editor.getSelection() !== '[[numbering\\|Alias]]')
-        throw Error('Edit cell selected a different cell or included its padding');
-      editor.replaceSelection('Changed');
-      if (editor.getValue() !== uneven.replace('[[numbering\\|Alias]]', 'Changed'))
-        throw Error('Editing a cell changed its section or neighboring cells');
-      editor.undo();
-      if (editor.getValue() !== uneven) throw Error('Editing a sectioned cell must undo exactly');
-      editor.setCursor({ line: 0, ch: 0 });
-      const second = await wait(
-        'the second body cell after editing',
-        () => table()?.tBodies[1]?.rows[1]?.cells[1],
-      );
-      second.dispatchEvent(
-        new PointerEvent('pointerdown', {
-          pointerType: 'mouse',
-          button: 0,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-      if (editor.getSelection() !== '3')
-        throw Error('Clicking a sectioned cell selected the wrong source');
-      return true;
-    } finally {
-      editor.setValue(original);
-      await view.save();
     }
   });
   assert.equal(result, true);
@@ -1061,23 +917,20 @@ async function syntax() {
   const view = await open('syntax.md');
   const root = reading(view);
   await wait(
-    'the table of contents and reusable attributes',
+    'the table of contents and styled paragraph',
     () =>
       root.querySelector('nav.extended-markdown-toc a') && root.querySelector('.styled.important'),
   );
   const content = {
-    attribute: root.querySelector('.styled.sample')?.title,
+    attribute: root.querySelector('.styled.important')?.title,
     emphasis: root.querySelector('strong.important')?.textContent,
-    title: root.textContent.includes('The title is Field guide.'),
     links: !!root.querySelector('.outer > .inner a.internal-link[data-href="properties"]'),
     scripts: all(root, '.inner sub, .inner sup').map((el) => el.textContent),
     image: all(root, '.image-embed').find((node) => node.style.width)?.style.width,
     figure: root.querySelector('figure figcaption')?.textContent,
     caption: root.querySelector('table caption')?.textContent,
     contents: all(root, 'nav.extended-markdown-toc a').map((link) => link.textContent),
-    raw: ['{:base:', '{:important', '{{TOC}}', '[@fig:sample]', '[%documentTitle]'].filter(
-      (token) => root.textContent.includes(token),
-    ),
+    raw: ['{:.', '{{TOC}}', '[@fig:sample]'].filter((token) => root.textContent.includes(token)),
   };
   await wait('native heading metadata', () =>
     app.metadataCache
@@ -1264,7 +1117,7 @@ function checkSyntax(result) {
   assert.equal(result.duplicateHeading, true);
   assert.equal(result.attribute, 'Direct');
   assert.equal(result.emphasis, 'emphasized');
-  assert.ok(result.title && result.links, JSON.stringify(result));
+  assert.ok(result.links, JSON.stringify(result));
   assert.deepEqual(result.scripts, ['2', '2']);
   assert.equal(result.image, '50%');
   assert.match(result.figure, /Reference figure/);
@@ -1450,19 +1303,19 @@ async function attributes() {
   const definition = editor.offsetToPos(source.indexOf('.sample'));
   try {
     editor.setCursor({ line: 0, ch: 0 });
-    await wait('the emphasis to inherit the attribute definition', () =>
+    await wait('the emphasis to take its attributes', () =>
       content(view).querySelector('.sample.important'),
     );
     editor.setCursor(definition);
-    await wait('the attribute definition source to reveal', () =>
-      content(view).textContent.includes('{:base:'),
+    await wait('the attribute source to reveal', () =>
+      content(view).textContent.includes('{:.sample'),
     );
     editor.replaceRange('.updated', definition, {
       ...definition,
       ch: definition.ch + '.sample'.length,
     });
     editor.setCursor({ line: 0, ch: 0 });
-    await wait('the edited definition to update a different block', () =>
+    await wait('the edited attributes to update the emphasis', () =>
       content(view).querySelector('.updated.important'),
     );
     editor.undo();

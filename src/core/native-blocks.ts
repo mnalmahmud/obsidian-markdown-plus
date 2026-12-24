@@ -14,12 +14,11 @@ export const isNativeBlock = (node: NativeNode): boolean =>
     node.div ||
     ((node.figure || node.listing) && !node.children?.some((child) => child.editorCaption)) ||
     node.review ||
-    node.collection ||
-    node.previewNode
+    node.collection
   );
 
 const isDefinition = (node: NativeNode): boolean =>
-  node.type === 'definition' || node.type === 'footnoteDefinition' || !!node.glossary?.definition;
+  node.type === 'definition' || node.type === 'footnoteDefinition';
 
 /** Keep full preview roots and external definitions, plus the paths leading to them. */
 export function previewTree(root: NativeNode): NativeNode {
@@ -56,8 +55,7 @@ export class NativeBlocks {
       if (node.position) {
         const from = point(node.position.start),
           to = point(node.position.end);
-        if (isNativeBlock(node))
-          this.blocks.set(`${from}:${to}`, { node: node.previewNode ?? node, containers });
+        if (isNativeBlock(node)) this.blocks.set(`${from}:${to}`, { node, containers });
         if (isDefinition(node)) this.definitions.push({ from, to, node });
       }
       const nested = node.div ? [...containers, node] : containers;

@@ -1,17 +1,13 @@
 ---
-documentTitle: Field guide
 numberSections: true
 ---
-
-{:base: .sample title="Inherited"}
-{:important: base .important}
 
 # Overview
 
 Styled paragraph.
-{:important .styled title="Direct"}
+{:.styled .important title="Direct"}
 
-This is **emphasized**{:important}. The title is [%documentTitle].
+This is **emphasized**{:.sample .important title="Emphasis"}.
 
 ![Reference figure](sample.svg){#fig:sample}
 

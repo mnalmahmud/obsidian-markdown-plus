@@ -50,9 +50,7 @@ export function resolveDocument(
   const outline: NonNullable<DocumentModel['outline']>[number][] = [];
   const citations: import('../core/types').CitationModel[] = [];
   const frontmatterRange = tree.children.find((node) => node.type === 'yaml')?.range;
-  const markup = [...structure.markup],
-    attributeDefinitions = [...structure.attributeDefinitions],
-    glossaryDefinitions = structure.glossaryDefinitions;
+  const markup = [...structure.markup];
   const properties = frontmatter as Record<string, unknown> | undefined;
   const metadata: Metadata = {
     lang: typeof properties?.lang === 'string' ? properties.lang : undefined,
@@ -64,7 +62,6 @@ export function resolveDocument(
     diagnostics.push('Invalid YAML frontmatter');
   function prose(node: DocumentNode): string {
     if (node.collection) return '';
-    if (node.substitution?.text !== undefined) return node.substitution.text;
     if (node.citation || node.documentReference || node.generatedLabel) return '';
     if (
       [
@@ -75,7 +72,6 @@ export function resolveDocument(
         'yaml',
         'html',
         'footnoteDefinition',
-        'glossaryDefinition',
         'footnoteReference',
         'footnote',
         'image',
@@ -86,7 +82,7 @@ export function resolveDocument(
       ].includes(node.type)
     )
       return '';
-    if (node.type === 'text' || node.type === 'glossaryReference') return node.value ?? '';
+    if (node.type === 'text') return node.value ?? '';
     if (node.type === 'ilink') return node.title ?? '';
     if (node.type === 'link' && !raw(node).startsWith('[')) return '';
     return (node.children ?? [])
@@ -173,11 +169,6 @@ export function resolveDocument(
       const bounds = span(node),
         text = prose(node),
         override = nodeMetadata(node);
-      if (node.attributeDefinition) {
-        if (scope.previous && /^\s*$/.test(source.slice(scope.previous.to, bounds.from)))
-          scope.previous.to = bounds.to;
-        continue;
-      }
       if (node.documentTarget && node.range)
         targets.set(node.documentTarget.id, {
           ...node.documentTarget,
@@ -332,15 +323,6 @@ export function resolveDocument(
           }
         continue;
       }
-      if (node.type === 'glossaryDefinition') {
-        blocks(
-          node.children,
-          { context: local(override, inherited(scope), scope), headings: [] },
-          undefined,
-        );
-        scope.previous = undefined;
-        continue;
-      }
       if (node.type === 'footnoteDefinition') {
         const id = String(node.identifier).toLowerCase();
         const opening = source.indexOf('[^', node.range?.from ?? bounds.from);
@@ -487,8 +469,6 @@ export function resolveDocument(
       crossReferenceKeys: structure.crossReferenceKeys,
       referenceOptions: structure.referenceOptions,
       frontmatter: frontmatterRange,
-      glossaryDefinitions,
-      attributeDefinitions: attributeDefinitions.sort((a, b) => a.from - b.from),
       citations,
       examples,
       markup,

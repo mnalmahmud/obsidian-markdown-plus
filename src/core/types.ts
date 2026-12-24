@@ -63,7 +63,6 @@ export interface FootnoteDefinition extends Span {
   readonly ambiguous?: boolean;
 }
 interface PresentationData extends Span {
-  readonly glossaryReference?: string;
   readonly heading?: { numbers: readonly (number | string)[]; context: Context };
   readonly collection?: boolean;
   readonly prefix?: string;
@@ -84,15 +83,6 @@ interface PresentationData extends Span {
   readonly feature: keyof FeatureFlags;
   readonly tag?: string;
   readonly text?: string;
-  readonly pipeTable?: {
-    readonly line: number;
-    readonly columns: number;
-    readonly groups: readonly {
-      readonly kind: 'thead' | 'tbody' | 'tfoot';
-      readonly boundary?: number;
-      readonly rows: readonly { readonly line: number; readonly column: number }[];
-    }[];
-  };
   readonly plainText?: string;
   readonly links?: readonly {
     text: string;
@@ -149,11 +139,6 @@ export interface DocumentModel {
   readonly referenceOptions?: import('../features/references/format').ReferenceOptions;
   readonly targets?: ReadonlyMap<string, DocumentTarget>;
   readonly crossReferenceKeys?: readonly (Span & { id: string })[];
-  readonly attributeDefinitions?: readonly Span[];
-  readonly glossaryDefinitions?: readonly (Span & {
-    readonly key: string;
-    readonly term: string;
-  })[];
   readonly frontmatter?: Span;
   readonly citations: readonly CitationModel[];
   readonly examples: ReadonlyMap<string, { ordinal: number; context: Context; target: number }>;

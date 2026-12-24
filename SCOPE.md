@@ -41,10 +41,9 @@ These have no Pandoc syntax, or are not syntax at all. Each stays for a stated r
 
 ## Change
 
-| Today                                  | Change to                   | Why                                              |
-| -------------------------------------- | --------------------------- | ------------------------------------------------ |
-| Footnote placement with `{:footnotes}` | `::: {#footnotes}`          | Matches bibliography placement, `::: {#refs}`    |
-| Table footers with `{: .tfoot}`        | Pandoc's grid table footers | Pandoc already has a syntax. Not yet tested here |
+| Today                                  | Change to          | Why                                           |
+| -------------------------------------- | ------------------ | --------------------------------------------- |
+| Footnote placement with `{:footnotes}` | `::: {#footnotes}` | Matches bibliography placement, `::: {#refs}` |
 
 Remove the old form only after the new one works.
 

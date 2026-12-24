@@ -27,9 +27,7 @@ export interface DocumentNode {
   readonly key?: string;
   readonly index?: number;
   readonly generatedLabel?: boolean;
-  readonly substitution?: { key: string; text?: string };
   readonly collection?: boolean;
-  readonly attributeDefinition?: string;
   readonly div?: { opening: Span; closing?: Span; metadata: Metadata };
   readonly documentTarget?: {
     id: string;
@@ -64,7 +62,5 @@ export interface DocumentStructure {
   readonly diagnostics: readonly string[];
   readonly markup: readonly Markup[];
   readonly crossReferenceKeys?: readonly (Span & { id: string })[];
-  readonly attributeDefinitions: readonly Span[];
-  readonly glossaryDefinitions: readonly (Span & { key: string; term: string })[];
   readonly protectedRanges: readonly ProtectedRange[];
 }

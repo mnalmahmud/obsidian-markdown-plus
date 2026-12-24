@@ -2,7 +2,6 @@ import type { NativeNode } from './syntax';
 
 /** Plain labels avoid duplicating footnotes, citations or nested interactive links in indexes. */
 export function plainLabel(node: NativeNode): string {
-  if (node.substitution?.text !== undefined) return node.substitution.text;
   if (
     node.generatedLabel ||
     node.type === 'comment' ||

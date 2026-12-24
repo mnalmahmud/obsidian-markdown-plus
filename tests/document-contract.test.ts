@@ -19,7 +19,6 @@ import { documentCitations } from '../src/features/citations/order';
 import { copyWithFootnotes, pasteWithFootnotes } from '../src/features/footnotes/clipboard-text';
 import { footnoteAt, renameFootnote } from '../src/features/footnotes/rename-text';
 import { extractionFootnotes, mergeFootnoteIds } from '../src/features/footnotes/extraction';
-import { editPipeColumn } from '../src/features/tables/columns';
 import { crossReferenceAt, renameCrossReference } from '../src/features/references/rename-text';
 
 const registry = new NumberingRegistry();
@@ -137,21 +136,6 @@ test('extraction preserves transitive shared definitions and scopes collisions t
       ['3', 1],
       ['child', 1],
     ],
-  );
-});
-
-test('column edits retain raw cell text and move the divider alignment with its column', () => {
-  assert.equal(
-    editPipeColumn('| [[file\\|alias]] | **B** |', 2, { type: 'move', at: 1, to: 0 }, false),
-    '| **B** | [[file\\|alias]] |',
-  );
-  assert.equal(
-    editPipeColumn(' :--- | ---: ', 2, { type: 'move', at: 1, to: 0 }, true),
-    '  ---:|:---  ',
-  );
-  assert.equal(
-    editPipeColumn('| :--- | ---: |', 2, { type: 'align', at: 0, align: 'center' }, true),
-    '| :---: | ---: |',
   );
 });
 
@@ -327,15 +311,12 @@ test('analysis retains preview roots and external definitions without storing or
 
 test('completion combines semantic sources, preserves surrounding text, and skips literal syntax', () => {
   const source =
-    '---\nflag: false\nnested: {name: A}\n---\n{:accent: .strong}\n\n![Map](map.svg){#fig:map}\n\n(@line) Text.\n\n[?term]: Glossary details.\n\n`[%fl]`';
+    '---\nflag: false\nnested: {name: A}\n---\n![Map](map.svg){#fig:map}\n\n(@line) Text.\n\n`(@li`';
   const model = analyze(source, registry);
   for (const [prefix, label] of [
     ['[@fig:m', 'fig:map'],
     ['@book', 'book2024'],
-    ['[?te', 'term'],
     ['See (@li', 'line'],
-    ['[%fl', 'flag'],
-    ['{:ac', 'accent'],
     ['{dir="r', 'rtl'],
   ]) {
     const trigger = completionTrigger(prefix, defaultFeatures)!;
@@ -350,7 +331,7 @@ test('completion combines semantic sources, preserves surrounding text, and skip
       prefix,
     );
   }
-  const marker = '[%fl',
+  const marker = '(@li',
     trigger = completionTrigger(marker, defaultFeatures)!;
   assert.equal(
     completionAllowed(model, source.lastIndexOf(marker) + marker.length, trigger),

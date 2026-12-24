@@ -18,17 +18,8 @@ export interface NativeNode {
   listing?: boolean;
   subfigures?: boolean;
   review?: boolean;
-  glossary?: {
-    term: string;
-    key?: string;
-    definition?: boolean;
-    inline?: boolean;
-    target?: string;
-  };
-  previewNode?: NativeNode;
   editorCaption?: 'replace' | 'after';
   generatedLabel?: boolean;
-  substitution?: { key: string; text?: string };
   collection?: {
     kind: 'toc' | 'fig' | 'tbl' | 'lst' | 'footnotes';
     levels?: number[];
@@ -72,7 +63,6 @@ export interface NativeNode {
   attributeId?: string;
   attributeSources?: string[];
   referenceSource?: string;
-  attributeDefinition?: string;
   title?: string;
   lang?: string;
   meta?: string;
@@ -97,7 +87,6 @@ export interface NativeNode {
   table?: {
     kind: 'grid' | 'simple' | 'pipe';
     columns: number;
-    sectioned?: boolean;
     nativeCells?: boolean[][];
   };
   caption?: { prefix: string; suffix: string; attributes?: Record<string, string> };

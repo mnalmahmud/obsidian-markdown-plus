@@ -1,5 +1,4 @@
 import { generatedLinks, type ViewNavigation } from './navigation';
-import { presentGlossary } from '../features/glossary/reading';
 import { presentLayouts } from '../features/containers/reading';
 import { presentReferences } from '../features/references/reading';
 import { presentCodeLines } from '../features/code/integration';
@@ -67,7 +66,6 @@ export function presentReading(
   const scope = navigationScope(root, options.documentId ?? binding.native.key);
   const linkTarget = generatedLinks(root, patch, options.navigate, options.nativeLink);
   presentLayouts(root, patch, scope, options.sourcePath, options.viewNavigation);
-  presentGlossary(root, patch, scope, binding, linkTarget);
   presentReferences(root, binding, registry, patch, scope, linkTarget, options.localize !== false);
   presentNavigation(root, binding, registry, patch, scope, linkTarget, options.localize !== false);
   const exampleId = (name: string) =>

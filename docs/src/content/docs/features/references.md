@@ -15,7 +15,7 @@ See [@sec:methods] and [@fig:diagram].
 
 Use `fig:`, `tbl:`, `eq:`, `lst:` or `sec:` aliases in an attribute list. Forward references work within the note. Section aliases preserve native heading names and links. Table aliases can go on captions, and display math accepts an immediately following attribute line. Each target kind has its own sequence. The target's context determines its displayed numerals.
 
-Place the cursor on a cross-reference ID or its directly written target ID and choose **Rename cross-reference**. Keep the existing prefix. The command updates the target and references in the current note in one undo step. For an ID inherited from a reusable attribute definition, edit the definition and its references in the source.
+Place the cursor on a cross-reference ID or its directly written target ID and choose **Rename cross-reference**. Keep the existing prefix. The command updates the target and references in the current note in one undo step.
 
 In Live Preview, references to unique headings and Obsidian block IDs use native link navigation. Ctrl-click or Cmd-click uses Obsidian's new-tab behavior for those links. References to generated targets and duplicate headings jump to their exact location in the current editor.
 
@@ -71,7 +71,7 @@ Put `{{TOC}}` on its own line for a contents list. Use `{{TOC:2}}` for one level
 {:toc .contents}
 ```
 
-Set `toc_levels: "1,3..4"` in note Properties for TOCs without an explicit range. A reusable definition named `toc` takes precedence over `{:toc}`, and `{{TOC}}` still works. Native heading names stay intact. Generated links distinguish duplicate headings. A section embed lists headings in its selected scope and retains source numbering. [MultiMarkdown contents](https://fletcher.github.io/MultiMarkdown-6/syntax/index.html#tableofcontents) · [kramdown TOC](https://kramdown.gettalong.org/converter/html.html#automatic-table-of-contents-generation)
+Set `toc_levels: "1,3..4"` in note Properties for TOCs without an explicit range. Native heading names stay intact. Generated links distinguish duplicate headings. A section embed lists headings in its selected scope and retains source numbering. [MultiMarkdown contents](https://fletcher.github.io/MultiMarkdown-6/syntax/index.html#tableofcontents) · [kramdown TOC](https://kramdown.gettalong.org/converter/html.html#automatic-table-of-contents-generation)
 
 ```yaml
 ---

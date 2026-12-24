@@ -1,47 +1,8 @@
 {
   "engine": "kramdown",
   "version": "2.5.2",
-  "specification": "https://kramdown.gettalong.org/syntax.html#attribute-list-definitions",
+  "specification": "https://kramdown.gettalong.org/syntax.html#block-ials",
   "cases": [
-    {
-      "name": "forward repeated definitions",
-      "source": "Paragraph.\n{:important .rounded title=\"Direct\"}\n\n{:important: base .highlight title=\"Inherited\"}\n{:important: .bordered}\n{:base: .base lang=\"en\"}",
-      "targets": [
-        {
-          "selector": "p",
-          "attributes": {
-            "class": "base highlight bordered rounded",
-            "lang": "en",
-            "title": "Direct"
-          }
-        }
-      ]
-    },
-    {
-      "name": "references before direct values",
-      "source": "{:base: title=\"Inherited\" .base}\n\nText.\n{:title=\"Direct\" base}",
-      "targets": [
-        {
-          "selector": "p",
-          "attributes": {
-            "title": "Direct",
-            "class": "base"
-          }
-        }
-      ]
-    },
-    {
-      "name": "definition class assignment",
-      "source": "{:a: .a}\n{:a: class=\"b\" .c}\n\nText.\n{:a}",
-      "targets": [
-        {
-          "selector": "p",
-          "attributes": {
-            "class": "b c"
-          }
-        }
-      ]
-    },
     {
       "name": "multiple block IALs",
       "source": "{:.before}\n## Heading\n{:title=\"After\"}\n{:.after}\nParagraph.",
@@ -62,7 +23,7 @@
     },
     {
       "name": "inline emphasis and strong",
-      "source": "Some *emphasis*{:style} and **strong**{:style}.\n\n{:style: .styled title=\"Example\"}",
+      "source": "Some *emphasis*{:.styled title=\"Example\"} and **strong**{:.styled title=\"Example\"}.",
       "targets": [
         {
           "selector": "em",
@@ -108,7 +69,7 @@
     },
     {
       "name": "list item IALs",
-      "source": "* {:style} Item\n* Normal\n\n{:style: .item title=\"Item\"}",
+      "source": "* {:.item title=\"Item\"} Item\n* Normal",
       "targets": [
         {
           "selector": "li:first-child",
@@ -125,7 +86,7 @@
     },
     {
       "name": "list block IAL",
-      "source": "* Item\n{:style}\n\n{:style: .items}",
+      "source": "* Item\n{:.items}",
       "targets": [
         {
           "selector": "ul",
@@ -137,7 +98,7 @@
     },
     {
       "name": "blockquote IAL",
-      "source": "> Quote\n{:style}\n\n{:style: .quote title=\"Quote\"}",
+      "source": "> Quote\n{:.quote title=\"Quote\"}",
       "targets": [
         {
           "selector": "blockquote",
@@ -150,7 +111,7 @@
     },
     {
       "name": "indented quote paragraph IAL",
-      "source": "> Paragraph.\n> {:style}\n\n{:style: .inner}",
+      "source": "> Paragraph.\n> {:.inner}",
       "targets": [
         {
           "selector": "blockquote p",
@@ -162,7 +123,7 @@
     },
     {
       "name": "inline links and images",
-      "source": "[Link](https://example.test){:style} and ![Image](image.png){:style}.\n\n{:style: .asset title=\"Asset\"}",
+      "source": "[Link](https://example.test){:.asset title=\"Asset\"} and ![Image](image.png){:.asset title=\"Asset\"}.",
       "targets": [
         {
           "selector": "a",
@@ -182,25 +143,13 @@
     },
     {
       "name": "quoted escaping",
-      "source": "{:style: title=\"A \\\"quote\\\" and \\}\" lang='en'}\n\nText.\n{:style}",
+      "source": "Text.\n{:title=\"A \\\"quote\\\" and \\}\" lang='en'}",
       "targets": [
         {
           "selector": "p",
           "attributes": {
             "title": "A \"quote\" and }",
             "lang": "en"
-          }
-        }
-      ]
-    },
-    {
-      "name": "missing references",
-      "source": "Text.\n{:missing .local}",
-      "targets": [
-        {
-          "selector": "p",
-          "attributes": {
-            "class": "local"
           }
         }
       ]
@@ -219,20 +168,8 @@
       ]
     },
     {
-      "name": "nested references",
-      "source": "Text.\n{:critical}\n\n{:critical: warning .critical}\n{:warning: base .warning}\n{:base: .bordered .rounded}",
-      "targets": [
-        {
-          "selector": "p",
-          "attributes": {
-            "class": "bordered rounded warning critical"
-          }
-        }
-      ]
-    },
-    {
       "name": "native code protection",
-      "source": "`{:style}` and **safe**{:style}.\n\n{:style: .styled}",
+      "source": "`{:.styled}` and **safe**{:.styled}.",
       "targets": [
         {
           "selector": "code",
@@ -280,32 +217,6 @@
       "difference": "documented-adjacency"
     },
     {
-      "name": "reference override order",
-      "source": "{:a: .a title=\"A\"}\n{:b: .b title=\"B\"}\n\nText.\n{:a b}",
-      "targets": [
-        {
-          "selector": "p",
-          "attributes": {
-            "class": "a b",
-            "title": "B"
-          }
-        }
-      ]
-    },
-    {
-      "name": "consecutive inline IAL precedence",
-      "source": "{:base: title=\"Inherited\" .base}\n\n**inline**{:title=\"Direct\"}{:base}",
-      "targets": [
-        {
-          "selector": "strong",
-          "attributes": {
-            "title": "Inherited",
-            "class": "base"
-          }
-        }
-      ]
-    },
-    {
       "name": "consecutive block IAL class assignment",
       "source": "Block.\n{:.a}\n{:class=\"b\" .c}",
       "targets": [
@@ -316,19 +227,6 @@
           }
         }
       ]
-    },
-    {
-      "name": "consecutive block IAL direct precedence",
-      "source": "{:base: title=\"Inherited\" .base}\n\nBlock.\n{:title=\"Direct\"}\n{:base}",
-      "targets": [
-        {
-          "selector": "p",
-          "attributes": {
-            "title": "Direct",
-            "class": "base"
-          }
-        }
-      ]
     }
   ],
   "differences": {
@@ -336,5 +234,6 @@
     "native links and images": "Native classes and local-image embed wrappers are preserved.",
     "isolated block IAL": "Follow documented direct adjacency; kramdown 2.5.2 attaches across blank lines contrary to its manual.",
     "classes": "Duplicate class tokens are coalesced without changing CSS semantics."
-  }
+  },
+  "note": "Recorded with reusable definitions, which are no longer supported. Their values are now written directly in each source."
 }

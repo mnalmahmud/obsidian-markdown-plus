@@ -21,8 +21,6 @@ const sharedFields: ReadonlySet<string> = new Set([
   'exampleList',
   'example',
   'generatedLabel',
-  'substitution',
-  'attributeDefinition',
   'documentTarget',
   'documentReference',
   'outline',
@@ -46,71 +44,29 @@ export function documentStructure(
   const targetMarkers = new Map<string, Span>();
   const referenceKeys = new Map<number, Span & { id: string }>();
   const locatorTerms = new Map<string, string>();
-  const markup: Markup[] = [],
-    attributeDefinitions: Span[] = [],
-    glossaryDefinitions: (Span & { key: string; term: string })[] = [];
-  const presented = new Set<string>(),
-    previews: NativeNode[] = [];
+  const markup: Markup[] = [];
+  const presented = new Set<string>();
   const collectMarkup = (node: NativeNode) => {
     if (node.documentTarget) {
       const marker = authoredTarget(source, node, span);
       if (marker) targetMarkers.set(node.documentTarget.id, marker);
     }
-    if (node.previewNode) previews.push(node.previewNode);
     const positionKey =
       node.presentation && node.position
         ? `${point(node.position.start)}:${point(node.position.end)}:${node.presentation.feature ?? 'attributes'}:${node.presentation.tag ?? ''}`
         : undefined;
     const duplicate = positionKey !== undefined && presented.has(positionKey);
     if (positionKey) presented.add(positionKey);
-    if (
-      (node.glossary?.definition || node.glossary?.inline) &&
-      node.glossary.key !== undefined &&
-      node.position
-    )
-      glossaryDefinitions.push({
-        key: node.glossary.key,
-        term: node.glossary.term,
-        from: point(node.position.start),
-        to: point(node.position.end),
-      });
-    if (node.attributeDefinition && node.position)
-      attributeDefinitions.push({ from: point(node.position.start), to: point(node.position.end) });
     const preview = isNativeBlock(node);
     const tableStart =
-      node.table?.kind === 'pipe' && !node.table.sectioned
+      node.table?.kind === 'pipe'
         ? (node.type === 'table'
             ? node.children?.[0]
             : node.children?.find((child) => child.data?.hName === 'thead')?.children?.[0]
           )?.position?.start
         : undefined;
-    const tableLine = Number(node.data?.hProperties?.['data-extended-markdown-table-line']);
-    const pipeTable: Markup['pipeTable'] =
-      node.table?.kind === 'pipe' && node.table.columns > 0 && Number.isInteger(tableLine)
-        ? {
-            line: tableLine,
-            columns: node.table.columns,
-            groups: (node.children ?? []).flatMap((group) => {
-              const kind = group.data?.hName;
-              if (kind !== 'thead' && kind !== 'tbody' && kind !== 'tfoot') return [];
-              return [
-                {
-                  kind,
-                  boundary: group.position?.start.line,
-                  rows: (group.children ?? []).flatMap((row) => {
-                    if (!row.position) return [];
-                    const { line, column } = row.position.start;
-                    return [{ line, column }];
-                  }),
-                },
-              ];
-            }),
-          }
-        : undefined;
-
     if (node.presentation && node.position && !duplicate)
       markup.push({
-        glossaryReference: node.glossary?.target,
         collection: !!node.collection,
         codeLines: node.codeLines,
         documentReference: node.documentReference?.items,
@@ -124,7 +80,6 @@ export function documentStructure(
           : {}),
         tag: node.presentation.tag,
         text: node.presentation.text,
-        ...(pipeTable ? { pipeTable } : {}),
         exampleReference: node.exampleReference,
         from: point(node.position.start),
         to: point(node.position.end),
@@ -180,7 +135,6 @@ export function documentStructure(
     node.children?.forEach(collectMarkup);
   };
   collectMarkup(tree);
-  for (const preview of previews) collectMarkup(preview);
 
   const protectedRanges: ProtectedRange[] = [];
   const literal = new Set([
@@ -217,11 +171,7 @@ export function documentStructure(
     const value: {
       -readonly [Key in keyof DocumentNode]: DocumentNode[Key];
     } = {
-      type: node.glossary?.definition
-        ? 'glossaryDefinition'
-        : node.glossary
-          ? 'glossaryReference'
-          : (node.sourceType ?? node.type),
+      type: node.sourceType ?? node.type,
       children: node.children?.length ? node.children.map(convert) : noChildren,
     };
     if (range) value.range = range;
@@ -252,8 +202,7 @@ export function documentStructure(
       )
         for (const key of keys) referenceKeys.set(key.from, key);
     }
-    const label = node.glossary && !node.glossary.definition ? node.glossary.term : node.value;
-    if (label !== undefined) value.value = label;
+    if (node.value !== undefined) value.value = node.value;
     const attributes = metadata(node.presentation?.attributes);
     if (attributes) value.metadata = attributes;
     const key = node.identity?.node ?? node.data?.hProperties?.['data-extended-markdown-key'];
@@ -275,8 +224,6 @@ export function documentStructure(
     diagnostics: tree.diagnostics ?? [],
     markup,
     ...(referenceKeys.size ? { crossReferenceKeys: [...referenceKeys.values()] } : {}),
-    attributeDefinitions,
-    glossaryDefinitions,
     protectedRanges,
   };
 }

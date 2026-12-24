@@ -352,7 +352,6 @@ export function prepareSubfigures(root: NativeNode): void {
     const id = node.presentation?.attributes.id ?? node.attributeId ?? node.div?.id;
     if (!node.div || !id?.startsWith('fig:')) return;
     const nonContent = (child: NativeNode): boolean =>
-      !!child.attributeDefinition ||
       child.type === 'comment' ||
       (child.type === 'paragraph' && !!child.children?.every(nonContent));
     const children = (node.children ?? []).filter((child) => !nonContent(child));

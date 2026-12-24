@@ -3,9 +3,8 @@ import {
   attributeEnd,
   parseAttributes,
   parseAttributeList,
-  AttributeResolver,
+  resolveAttributes,
   safeAttributes,
-  type AttributeList,
 } from './parse';
 
 import { advancePoint as advance, type SourcePoint as Point } from '../../core/positions';
@@ -18,8 +17,7 @@ const range = (start: Point, source: string) => ({ start, end: advance(start, so
 
 export function attributeToken(eat: Eat, source: string, silent?: boolean) {
   const end = attributeEnd(source);
-  const list = end && parseAttributeList(source.slice(0, end));
-  if (!end || !list || list.definition) return;
+  if (!end || !parseAttributeList(source.slice(0, end))) return;
   if (silent) return true;
   return eat(source.slice(0, end))({ type: 'extendedAttributes', value: source.slice(0, end) });
 }
@@ -94,7 +92,6 @@ const eligible = (node?: NativeNode) =>
     'definition',
     'footnoteDefinition',
     'extendedBlockAttributes',
-    'extendedAttributeDefinition',
     'extendedInvalidAttributes',
   ].includes(node.type);
 function conceal(node: NativeNode) {
@@ -107,24 +104,16 @@ function conceal(node: NativeNode) {
 /** Attach syntax to native AST owners, then resolve every feature through one document index. */
 export function applyAttributes(root: NativeNode, navigation = true, footnotes = true): void {
   const report = (message: string) => (root.diagnostics ??= []).push(message),
-    resolver = new AttributeResolver(report),
-    definitions: { offset: number; list: AttributeList }[] = [];
+    ignored = new Set<string>();
   const collect = (node: NativeNode) => {
     if (literal.has(node.type)) return;
-    if (node.type === 'extendedAttributeDefinition') {
-      const list = parseAttributeList(node.value!)!;
-      node.attributeDefinition = list.definition;
-      definitions.push({ offset: node.position?.start.offset ?? 0, list });
-      conceal(node);
-    } else if (node.type === 'extendedInvalidAttributes') {
+    if (node.type === 'extendedInvalidAttributes') {
       report(`Invalid attribute syntax at line ${node.position?.start.line}`);
       node.type = 'paragraph';
       node.children = [{ type: 'text', value: node.value, position: node.position }];
     } else node.children?.forEach(collect);
   };
   collect(root);
-  for (const definition of definitions.sort((a, b) => a.offset - b.offset))
-    resolver.define(definition.list);
   const attach = (node: NativeNode) => {
     if (literal.has(node.type) || !node.children) return;
     if (node.type === 'listItem' || ['dt', 'dd'].includes(node.data?.hName ?? '')) {
@@ -145,7 +134,7 @@ export function applyAttributes(root: NativeNode, navigation = true, footnotes =
       const previous = children.at(-1);
       if (child.type === 'extendedAttributes') {
         const list = parseAttributeList(child.value!)!;
-        if (list.kramdown && !list.references.length && !Object.keys(list.attributes).length) {
+        if (list.kramdown && !list.placement && !Object.keys(list.attributes).length) {
           conceal(child);
           children.push(child);
           continue;
@@ -203,7 +192,7 @@ export function applyAttributes(root: NativeNode, navigation = true, footnotes =
           continue;
         }
         if (list.kramdown) {
-          if (list.references.length || Object.keys(list.attributes).length)
+          if (list.placement || Object.keys(list.attributes).length)
             report(`Unattached inline attributes at line ${child.position?.start.line}`);
           conceal(child);
         } else child.type = 'text';
@@ -249,31 +238,16 @@ export function applyAttributes(root: NativeNode, navigation = true, footnotes =
       const sources = group.map((item) => item.value!);
       const builtins =
         target.type === 'list'
-          ? ['toc', 'footnotes'].filter(
+          ? (['toc', 'footnotes'] as const).filter(
               (name) =>
                 (name === 'toc' ? navigation : footnotes) &&
-                !resolver.has(name) &&
-                group.some((item) => parseAttributeList(item.value!)?.references.includes(name)),
+                group.some((item) => parseAttributeList(item.value!)?.placement === name),
             )
           : [];
-      const builtin = builtins.length === 1 ? (builtins[0] as 'toc' | 'footnotes') : undefined;
+      const builtin = builtins.length === 1 ? builtins[0] : undefined;
       if (builtins.length > 1) report('A list cannot place both contents and footnotes.');
-      if (builtin) {
-        for (let index = 0; index < sources.length; index++) {
-          const parsed = parseAttributeList(sources[index])!;
-          sources[index] =
-            '{: ' +
-            [
-              ...parsed.references.filter((name) => name !== builtin),
-              ...Object.entries(parsed.attributes).map(
-                ([key, value]) => key + '=' + JSON.stringify(value),
-              ),
-            ].join(' ') +
-            '}';
-        }
-      }
       if (
-        !safeAttributes(resolver.resolve([...(target.attributeSources ?? []), ...sources]), true)
+        !safeAttributes(resolveAttributes([...(target.attributeSources ?? []), ...sources]), true)
       ) {
         // Keep rejected block syntax beside its owner, never as a table row or list item.
         for (const item of group) {
@@ -318,8 +292,14 @@ export function applyAttributes(root: NativeNode, navigation = true, footnotes =
           hProperties: { 'data-extended-markdown-target-attributes': '{}' },
         };
       }
+      for (const source of node.attributeSources)
+        for (const token of parseAttributeList(source)?.ignored ?? [])
+          if (!ignored.has(token)) {
+            ignored.add(token);
+            report(`Ignored attribute token: ${token}`);
+          }
       const parsed = {
-        ...resolver.resolve(
+        ...resolveAttributes(
           node.attributeSources,
           inline.has(node.type) || node.data?.hName === 'span',
         ),
@@ -483,17 +463,19 @@ export function blockAttributes(eat: Eat, source: string, silent?: boolean) {
   const list = parseAttributeList(trimmed);
   if (!list) {
     if (!/^\{:(?:[\w-]+:|[.#\s])/.test(trimmed)) return;
+    // Text after the closing brace makes this an inline list, such as `- {:.done} Item`.
+    if ((attributeEnd(trimmed) ?? trimmed.length) < trimmed.length) return;
     if (silent) return true;
     return eat(line)({ type: 'extendedInvalidAttributes', value: line });
   }
   if (silent) return true;
   return eat(line)({
-    type: list.definition ? 'extendedAttributeDefinition' : 'extendedBlockAttributes',
+    type: 'extendedBlockAttributes',
     value: trimmed,
   });
 }
 
-/** ALDs/IALs terminate native lazy container continuation at their structural indentation. */
+/** Attribute lines terminate native lazy container continuation at their structural indentation. */
 export function withAttributeBoundaries(original: Function, kind: 'list' | 'blockquote') {
   const tokenizer = function (this: InlineParser, eat: Eat, source: string, silent?: boolean) {
     const opening = (

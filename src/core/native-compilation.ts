@@ -21,19 +21,18 @@ export class NativeCompilation {
     if (this.bom) offsetNode(node, 1);
     return node;
   }
-  private capture(root: NativeNode, pairs: Pair[], previews: boolean): NativeNode {
+  private capture(root: NativeNode, pairs: Pair[]): NativeNode {
     const tree = copy(root);
     const visit = (original: NativeNode, snapshot: NativeNode) => {
       pairs.push([original, snapshot]);
       this.shift(snapshot);
       original.children?.forEach((child, i) => visit(child, snapshot.children![i]));
-      if (previews && original.previewNode) visit(original.previewNode, snapshot.previewNode!);
     };
     visit(root, tree);
     return tree;
   }
   sourceParsed(root: NativeNode) {
-    this.sourceTree = this.capture(root, this.sourceNodes, false);
+    this.sourceTree = this.capture(root, this.sourceNodes);
   }
   projected(root: NativeNode) {
     if (this.tree) return;
@@ -51,7 +50,6 @@ export class NativeCompilation {
         'exampleReference',
         'start',
         'numbering',
-        'substitution',
         'generatedLabel',
         'diagnostics',
       ] as const) {
@@ -61,7 +59,7 @@ export class NativeCompilation {
       }
       if (original.citation && original.type === 'footnote') snapshot.type = 'footnote';
     }
-    this.tree = this.capture(root, this.renderNodes, true);
+    this.tree = this.capture(root, this.renderNodes);
   }
   private callouts(pairs: readonly Pair[], rendering: boolean) {
     const copies = new Map(pairs);

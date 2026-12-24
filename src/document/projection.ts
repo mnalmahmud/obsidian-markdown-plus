@@ -53,13 +53,6 @@ export function projectDocument(
   const enclosingEnd = model.divs.filter(
     (div) => div.opening.from < to && (!div.closing || div.closing.to > to),
   );
-  const reusableDefinitions = [
-    ...(model.attributeDefinitions ?? []),
-    ...(model.glossaryDefinitions ?? []),
-  ].sort((a, b) => a.from - b.from);
-  const attributeDefinitions = reusableDefinitions.some((part) => part.from < from || part.to > to)
-    ? reusableDefinitions
-    : [];
   const attributes = model.markup
     .filter((mark) => mark.kind === 'block' && mark.from === from)
     .flatMap((mark) => mark.hidden.filter((part) => part.from < from));
@@ -68,48 +61,26 @@ export function projectDocument(
     !force &&
     !enclosingStart.length &&
     !enclosingEnd.length &&
-    !attributes.length &&
-    !attributeDefinitions?.length
+    !attributes.length
   )
     return;
   const metadata =
-    (model.citations?.length ||
-      model.targets?.size ||
-      model.outline?.length ||
-      model.markup.some((mark) => mark.feature === 'substitutions')) &&
+    (model.citations?.length || model.targets?.size || model.outline?.length) &&
     model.frontmatter &&
     model.frontmatter.to <= from
       ? model.source.slice(model.frontmatter.from, model.frontmatter.to)
       : '';
-  const definitionSegments: SourceSegment[] = [];
-  let definitionsPrefix = '';
-  for (const part of attributeDefinitions ?? []) {
-    const start = (metadata ? metadata.length + 2 : 0) + definitionsPrefix.length;
-    const text = model.source.slice(part.from, part.to);
-    definitionsPrefix += text + '\n';
-    definitionSegments.push({ from: start, to: start + text.length, origin: part.from });
-  }
   const prefix =
     (metadata ? metadata + '\n\n' : '') +
-    definitionsPrefix +
     enclosingStart
       .map((div) => model.source.slice(div.opening.from, div.opening.to) + '\n\n')
       .join('');
   const attributeStart = attributes.length
     ? Math.min(...attributes.map((part) => part.from))
     : from;
-  let body = model.source.slice(attributeStart, to);
-  for (const part of [...(attributeDefinitions ?? [])].reverse())
-    if (part.from >= attributeStart && part.to <= to) {
-      const start = part.from - attributeStart,
-        end = part.to - attributeStart;
-      body =
-        body.slice(0, start) + body.slice(start, end).replace(/[^\r\n]/g, ' ') + body.slice(end);
-    }
-  let source = prefix + body;
+  let source = prefix + model.source.slice(attributeStart, to);
   const segments: SourceSegment[] = [
     ...(metadata ? [{ from: 0, to: metadata.length, origin: model.frontmatter!.from }] : []),
-    ...definitionSegments,
     { from: prefix.length, to: source.length, origin: attributeStart },
   ];
   source += '\n\n:::'.repeat(enclosingEnd.length);

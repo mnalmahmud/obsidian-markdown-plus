@@ -96,27 +96,22 @@ const cases: Rule[] = [
     text: { 'table caption strong': ['Survey'], 'table tbody td': ['Hill', '3'] },
   },
   {
-    spec: 'https://kramdown.gettalong.org/syntax.html#tables',
-    name: 'explicit table boundaries adapt kramdown row groups to Obsidian pipe syntax',
+    spec: pandoc + '#extension-grid_tables',
+    name: 'the last pair of double lines marks a grid table footer',
     source:
-      '| Key | Count |\n| --- | ----: |\n| A | 1 |\n{: .tbody}\n| B | 2 |\n{: .tfoot}\n| Total | 3 |',
+      '+-------+---+\n| Key   | N |\n+=======+===+\n| A     | 1 |\n+-------+---+\n| B     | 2 |\n+=======+===+\n| Total | 3 |\n+=======+===+',
     text: {
-      'table > tbody > tr > td:first-child': ['A', 'B'],
+      'table > thead > tr > th': ['Key', 'N'],
+      'table > tbody > tr > td': ['A', '1', 'B', '2'],
       'table > tfoot > tr > td': ['Total', '3'],
     },
   },
   {
     spec: mmd,
-    name: 'TOC and metadata substitutions use document values',
-    source: '---\ntitle: My note\n---\n\n{{TOC}}\n\n# First\n\n[%title]',
-    text: { 'nav a': ['First'], '[data-extended-markdown-property]': ['My note'] },
+    name: 'a contents list links to the headings',
+    source: '{{TOC}}\n\n# First\n\n# Second',
+    text: { 'nav a': ['First', 'Second'] },
     presentation: true,
-  },
-  {
-    spec: mmd,
-    name: 'a forward glossary reference renders its named definition',
-    source: 'Use [?datum].\n\n[?datum]: A single observation.',
-    text: { 'dl dt': ['datum'], 'dl dd': ['A single observation.'] },
   },
   {
     spec: critic,
@@ -170,7 +165,7 @@ for (const rule of cases) {
     }
   });
 }
-test('reusable attributes conform to independently generated kramdown 2.5.2 results', async () => {
+test('attribute lists conform to recorded kramdown 2.5.2 results', async () => {
   const reference = JSON.parse(readFileSync('tests/kramdown.json', 'utf8')) as {
     cases: {
       name: string;
@@ -211,6 +206,22 @@ test('reusable attributes conform to independently generated kramdown 2.5.2 resu
         assert.equal(element.getAttribute(name), value, example.name + ': ' + name);
       }
     }
+  }
+});
+
+test('removed syntax stays visible as it was written', () => {
+  for (const line of [
+    'A [?term] here.',
+    '[?term]: A definition.',
+    'The title is [%title].',
+    '*[HTML]: Hypertext Markup Language',
+    '{:important: .highlight}',
+    'Some **text**{:important}.',
+  ]) {
+    const root = renderSpec('---\ntitle: Note\n---\n\n' + line, true);
+    root.querySelector('.frontmatter')?.remove();
+    assert.equal(root.textContent?.trim(), line.replaceAll('**', ''), line);
+    root.ownerDocument.defaultView?.close();
   }
 });
 

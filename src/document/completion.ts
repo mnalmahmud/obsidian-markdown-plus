@@ -1,11 +1,11 @@
 import type { DocumentModel } from '../core/types';
 import type { FeatureFlags } from '../core/features';
 import type { BibliographyItem } from '../features/citations/types';
-import { textAttributes, parseAttributeList } from '../features/attributes/parse';
+import { textAttributes } from '../features/attributes/parse';
 import { footnoteIdPrefix, validFootnoteId } from '../features/footnotes/rename-text';
 
 export interface CompletionTrigger {
-  family: 'references' | 'glossary' | 'examples' | 'properties' | 'attributes' | 'footnotes';
+  family: 'references' | 'examples' | 'attributes' | 'footnotes';
   from: number;
   query: string;
   attribute?: string;
@@ -64,15 +64,9 @@ export function completionTrigger(
     if (footnoteIdPrefix(query).length === query.length)
       return { family: 'footnotes', query, from: opening + 2 };
   }
-  for (const [family, pattern, enabled] of [
-    ['glossary', /\[\?([^\]\r\n()]*)$/, flags.glossaries],
-    ['properties', /\[%([^\]\r\n]*)$/, flags.substitutions],
-    ['examples', /\(@([\p{L}\p{N}_-]*)$/u, flags.exampleLists],
-  ] as const) {
-    const match = enabled && pattern.exec(line);
-    if (match && !escaped(line, match.index))
-      return { family, query: match[1], from: line.length - match[1].length };
-  }
+  const example = flags.exampleLists && /\(@([\p{L}\p{N}_-]*)$/u.exec(line);
+  if (example && !escaped(line, example.index))
+    return { family: 'examples', query: example[1], from: line.length - example[1].length };
   if (flags.citations || flags.crossReferences) {
     const match = /(-?@)(\{[^{}\r\n]*|[\p{L}\p{N}_:.#$%&+?<>~\/-]*)$/u.exec(line);
     if (
@@ -186,19 +180,8 @@ export function completionCandidates(
       const id = model.source.slice(marker.from, marker.to);
       if (validFootnoteId(id)) add(id, text);
     }
-  } else if (trigger.family === 'glossary') {
-    const definitions = model.glossaryDefinitions ?? [];
-    const counts = new Map<string, number>();
-    for (const definition of definitions)
-      counts.set(definition.key, (counts.get(definition.key) ?? 0) + 1);
-    for (const definition of definitions)
-      if (counts.get(definition.key) === 1) add(definition.term, 'Glossary term');
   } else if (trigger.family === 'examples') {
     for (const [name, example] of model.examples) add(name, `Example ${example.ordinal}`);
-  } else if (trigger.family === 'properties') {
-    for (const [name, value] of Object.entries(model.properties))
-      if (value === null || ['string', 'number', 'boolean'].includes(typeof value))
-        add(name, value === null ? 'Empty text' : String(value));
   } else {
     const usedClasses = new Set(classes);
     const languages = new Set<string>(model.metadata.lang ? [model.metadata.lang] : []);
@@ -206,13 +189,6 @@ export function completionCandidates(
       for (const name of mark.attributes.className?.split(/\s+/) ?? [])
         if (name && !name.startsWith('extended-markdown-')) usedClasses.add(name);
       if (mark.attributes.lang) languages.add(mark.attributes.lang);
-    }
-    for (const span of model.attributeDefinitions ?? []) {
-      const attributes = parseAttributeList(
-        model.source.slice(span.from, span.to).trim(),
-      )?.attributes;
-      for (const name of attributes?.class?.split(/\s+/) ?? []) usedClasses.add(name);
-      if (attributes?.lang) languages.add(attributes.lang);
     }
     if (trigger.classes || trigger.attribute === 'class') {
       for (const name of usedClasses) add((trigger.classes ? '.' : '') + name, 'CSS class');
@@ -222,10 +198,6 @@ export function completionCandidates(
         : (values[trigger.attribute] ?? []))
         add(value, trigger.attribute);
     } else {
-      for (const span of trigger.kramdown ? (model.attributeDefinitions ?? []) : []) {
-        const name = /^\s*\{:([\w-]+):/.exec(model.source.slice(span.from, span.to))?.[1];
-        if (name) add(name, 'Reusable attributes');
-      }
       for (const name of new Set([
         ...textAttributes,
         'class',
@@ -292,10 +264,9 @@ export function completionEdit(
     if (!closed) text += ']';
     caret = trigger.from + text.length + Number(closed);
   } else if (trigger.family !== 'attributes') {
-    const close = trigger.family === 'examples' ? ')' : ']';
-    const at = tail.indexOf(close);
+    const at = tail.indexOf(')');
     to += at >= 0 ? at : /^[\p{L}\p{M}\p{N}_-]*/u.exec(tail)![0].length;
-    if (at < 0) text += close;
+    if (at < 0) text += ')';
   } else if (trigger.attribute) {
     if (trigger.quote && !['class', 'rel'].includes(trigger.attribute)) {
       while (to < line.length && line[to] !== trigger.quote && line[to] !== '}')

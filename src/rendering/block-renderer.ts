@@ -4,7 +4,6 @@ import type { DocumentModel, BlockPlan } from '../core/types';
 import type { DocumentService } from '../document/service';
 import type { RenderedDocuments } from './controller';
 import { RenderBinding } from '../document/binding';
-import { editSectionedCell, pipeTableMenu } from '../features/tables/editing';
 
 interface Host {
   documents: DocumentService;
@@ -90,29 +89,9 @@ export async function renderBlock(
   };
   events.addEventListener('mouseover', hover, true);
   events.addEventListener('click', navigate, true);
-  const menu = (event: MouseEvent) => {
-    try {
-      pipeTableMenu(event, view, element, markup, document, () => host.editorDocument(view));
-    } catch {
-      // Keep the editor's normal menu when this widget no longer matches its source.
-    }
-  };
-  const edit = (event: MouseEvent) => {
-    try {
-      editSectionedCell(event, view, element, markup, document, () => host.editorDocument(view));
-    } catch {
-      // A stale widget leaves source navigation to the editor.
-    }
-  };
-  if (events === element && markup.pipeTable) {
-    element.addEventListener('contextmenu', menu);
-    element.addEventListener('pointerdown', edit);
-  }
   component.register(() => {
     events.removeEventListener('mouseover', hover, true);
     events.removeEventListener('click', navigate, true);
-    element.removeEventListener('contextmenu', menu);
-    element.removeEventListener('pointerdown', edit);
   });
   if (cancelled || !host.active()) return;
   await host.reading.renderContent(

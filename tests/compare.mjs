@@ -62,6 +62,21 @@ function corpus() {
   return ignored ? all.filter((note) => !new RegExp(ignored, 'm').test(note)) : all;
 }
 
+/** A list that is missing and a list that is empty mean the same thing. */
+const same = (a, b) =>
+  isDeepStrictEqual(a, b) || [a, b].every((v) => v === undefined || v?.length === 0);
+
+/** Replace content hashes by their order, so that a renamed internal field is not a difference. */
+function numbered(result) {
+  const known = new Map();
+  return JSON.parse(
+    JSON.stringify(result).replace(/\b[0-9a-z]{4,7}-[0-9a-z]{4,7}-[0-9a-z]{1,4}\b/g, (key) => {
+      if (!known.has(key)) known.set(key, 'key' + known.size);
+      return known.get(key);
+    }),
+  );
+}
+
 async function dump(root, input, output) {
   const out = join(root, 'build/tests');
   mkdirSync(out, { recursive: true });
@@ -87,7 +102,7 @@ async function dump(root, input, output) {
     cwd: root,
   });
 
-  return JSON.parse(readFileSync(output, 'utf8'));
+  return JSON.parse(readFileSync(output, 'utf8')).map(numbered);
 }
 
 const before = mkdtempSync(join(tmpdir(), 'extended-markdown-compare-'));
@@ -113,7 +128,7 @@ try {
     const fields = [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((key) =>
       key === 'model'
         ? [...new Set([...Object.keys(a.model ?? {}), ...Object.keys(b.model ?? {})])]
-            .filter((name) => !isDeepStrictEqual(a.model?.[name], b.model?.[name]))
+            .filter((name) => !same(a.model?.[name], b.model?.[name]))
             .map((name) => ['model.' + name, a.model?.[name], b.model?.[name]])
         : isDeepStrictEqual(a[key], b[key])
           ? []

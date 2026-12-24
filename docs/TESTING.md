@@ -7,7 +7,13 @@ OBSIDIAN_ASAR=/path/to/obsidian.asar pnpm check
 OBSIDIAN_ASAR=/path/to/obsidian.asar pnpm test:spec
 ```
 
-`pnpm check` checks formatting and types, builds the plugin and runs the automated suite. `test:spec` runs the Markdown syntax cases, including reusable attribute comparisons against recorded kramdown 2.5.2 output. The automated suite runs without launching Obsidian.
+`pnpm check` checks formatting and types, builds the plugin and runs the automated suite. `test:spec` runs the Markdown syntax cases, including attribute comparisons against recorded kramdown 2.5.2 output. The automated suite runs without launching Obsidian.
+
+To see what a change does to rendered notes, compare the working tree with an earlier commit. The script renders the test vault, the documented examples and 400 shuffled mixes, then lists every note whose output changed. Skip syntax you changed on purpose with `--ignore=<regular expression>`.
+
+```sh
+OBSIDIAN_ASAR=/path/to/obsidian.asar node tests/compare.mjs HEAD
+```
 
 ## Native Obsidian
 

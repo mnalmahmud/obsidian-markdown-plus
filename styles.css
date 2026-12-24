@@ -306,11 +306,6 @@ pre.extended-markdown-numbered-code {
   margin-inline-start: auto;
   unicode-bidi: isolate;
 }
-@media print {
-  .extended-markdown-glossary > dt {
-    break-after: avoid;
-  }
-}
 [data-extended-markdown-relative-image]:not(
   [data-extended-markdown-relative-image='resizable'][width]
 ) {

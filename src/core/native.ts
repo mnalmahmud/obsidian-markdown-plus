@@ -130,7 +130,6 @@ export function installNativeDriver(
         const shift = (node: NativeNode) => {
           offsetNode(node, -1);
           node.children?.forEach(shift);
-          if (node.previewNode) shift(node.previewNode);
         };
         shift(provided);
       }

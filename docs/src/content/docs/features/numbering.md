@@ -51,4 +51,4 @@ Text after the footnote section.
 [^note]: Supporting detail.
 ```
 
-The first eligible placeholder places Obsidian's complete footer, including later references, inline notes and backreferences. A reusable definition named `footnotes` takes precedence. Later placeholders keep their list content and produce a diagnostic. If placement is unavailable, the footer stays at the end. [kramdown footnote placement](https://kramdown.gettalong.org/converter/html.html#footnotes)
+The first eligible placeholder places Obsidian's complete footer, including later references, inline notes and backreferences. Later placeholders keep their list content and produce a diagnostic. If placement is unavailable, the footer stays at the end. [kramdown footnote placement](https://kramdown.gettalong.org/converter/html.html#footnotes)

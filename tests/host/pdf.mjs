@@ -102,17 +102,17 @@ const verifySyntax = (path) => {
       'Styled paragraph.',
       'Reference figure',
       'Result summary',
-      'The title is Field guide.',
+      'emphasized',
       'Details',
       'native link',
     ],
-    ['{:base:', '{:important', '{{TOC}}', '[%documentTitle]', '[@fig:sample]', ':::'],
+    ['{:.', '{{TOC}}', '[@fig:sample]', ':::'],
   );
   assert.match(poppler('pdfinfo', '-dests', path), /extended-markdown-reference-/);
   const xml = poppler('pdftohtml', '-xml', '-i', '-stdout', path);
   for (const [phrase, color] of [
     ['Styled paragraph\\.', '#ff0000'],
-    ['The title is', '#000000'],
+    ['This is', '#000000'],
   ]) {
     const font = new RegExp(`<text[^>]*font="(\\d+)"[^>]*>[^\\n]*${phrase}`).exec(xml)?.[1];
     assert.ok(font, `No printed text run for ${phrase}`);

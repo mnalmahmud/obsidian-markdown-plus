@@ -31,11 +31,6 @@ export function presentNavigation(
     ].filter((node) => node.closest('.internal-embed') === embed);
   const headingId = (index: number) =>
     `extended-markdown-heading-${encodeURIComponent(scope)}-${index}`;
-  for (const property of nodes('[data-extended-markdown-property]')) {
-    const value = property.dataset.extendedMarkdownProperty!;
-    const child = property.firstChild;
-    if (child?.nodeType === 3) patch.text(child as Text, value);
-  }
   for (const marker of nodes('[data-extended-markdown-heading-target]')) {
     const heading = binding.heading(Number(marker.dataset.extendedMarkdownHeadingTarget));
     if (!heading) continue;

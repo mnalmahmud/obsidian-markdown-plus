@@ -22,29 +22,13 @@ Use **Up**, **Down**, **Tab**, or **Shift+Tab** to navigate through expanded nes
 
 The nested rows use Obsidian’s own controls for text, numbers, checkboxes, dates, date and time, and lists of text. Scalar edits preserve the surrounding YAML. Collection edits can normalize formatting inside the edited collection. [Obsidian Properties](https://help.obsidian.md/properties)
 
-## Properties in prose
-
-```md
----
-edition: 2
-title: Research notes
----
-
-This is [%title], edition [%edition].
-```
-
-Extended Markdown reads MultiMarkdown-style variables from Obsidian's YAML Properties. An exact key wins. Otherwise, lookup ignores case and spaces. Strings, numbers and booleans appear as plain text, and null appears empty. Missing, ambiguous and structured values remain literal with a diagnostic.
-
-Substitutions work in prose, headings and table cells. Native heading names and Outline labels retain the source syntax. Generated TOC labels use the displayed value. [MultiMarkdown metadata variables](https://fletcher.github.io/MultiMarkdown-6/syntax/index.html#metadatavariables)
-
 ## Editor completion
 
-| Type                            | Suggestions                                                       |
-| ------------------------------- | ----------------------------------------------------------------- |
-| `@` or `[@`                     | Bibliography keys and document references                         |
-| `[?`                            | Glossary terms                                                    |
-| `(@`                            | Named examples                                                    |
-| `[%`                            | Scalar Properties                                                 |
-| `{.`, `{dir=`, `{lang=` or `{:` | CSS classes, direction, existing languages or reusable attributes |
+| Type                      | Suggestions                                      |
+| ------------------------- | ------------------------------------------------ |
+| `@` or `[@`               | Bibliography keys and document references        |
+| `(@`                      | Named examples                                   |
+| `[^`                      | Footnotes                                        |
+| `{.`, `{dir=` or `{lang=` | CSS classes, direction or languages already used |
 
 Suggestions use the current note and the native editor menu.

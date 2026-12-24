@@ -78,18 +78,6 @@ scripts.locator = (source: string, from: number) => {
     b = source.indexOf('~', from);
   return a < 0 ? b : b < 0 ? a : Math.min(a, b);
 };
-export function abbreviation(eat: Eat, source: string, silent?: boolean) {
-  const match = /^ {0,3}\*\[[^\]\n]+\]:[^\n]*(?:\n[ \t]+[^\n]+)*/.exec(source);
-  if (!match) return;
-  if (silent) return true;
-  const start = eat.now(),
-    end = advance(start, match[0]);
-  return eat(match[0])({
-    type: 'comment',
-    value: '',
-    presentation: { feature: 'abbreviations', attributes: {}, hidden: [{ start, end }] },
-  });
-}
 interface Quotes {
   single: boolean;
   double: boolean;

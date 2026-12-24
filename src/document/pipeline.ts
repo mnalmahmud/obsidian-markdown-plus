@@ -1,4 +1,3 @@
-import { resolveGlossary } from '../features/glossary/native';
 import { prepareLayouts } from '../features/containers/layout';
 import { installNativeDriver } from '../core/native';
 import { nativeSectionHtml, type NativeNode, type NativeSections } from '../core/syntax';
@@ -20,7 +19,6 @@ import { prepareCitations, placeBibliography } from '../features/citations/nativ
 import type { CitationEnvironment } from '../features/citations/types';
 import { resolveExamples } from '../features/lists/examples';
 import { documentNavigation, prepareHeadings } from '../features/navigation/native';
-import { substituteProperties } from '../features/substitutions/native';
 import { createFrontmatterReader } from '../core/frontmatter';
 import { placeFootnotes } from '../features/footnotes/placement';
 
@@ -48,23 +46,17 @@ export function installNativeSemantics(
           () => prepareFigures(tree, (source, point) => parser.tokenizeInline(source, point)),
           flags,
         );
-      if (flags.attributes || flags.citations || flags.crossReferences || flags.glossaries)
+      if (flags.attributes || flags.citations || flags.crossReferences)
         restoreNativeLinks(tree, parser, flags);
       const yaml = tree.children?.find((node) => node.type === 'yaml')?.value ?? '';
       const properties =
-        flags.substitutions ||
-        flags.navigation ||
-        flags.crossReferences ||
-        flags.figures ||
-        flags.codeLines
+        flags.navigation || flags.crossReferences || flags.figures || flags.codeLines
           ? (readFrontmatter(yaml) ?? {})
           : {};
-      if (flags.substitutions) substituteProperties(tree, properties);
       if (flags.attributes) applyAttributes(tree, flags.navigation, flags.footnotes);
       if (flags.localization || flags.footnotes) prepareFootnotes(tree);
       capture(tree);
       if (flags.containers) prepareLayouts(tree);
-      if (flags.glossaries) resolveGlossary(tree);
       if (flags.figures && flags.crossReferences) prepareSubfigures(tree);
       if (flags.crossReferences) prepareListings(tree);
       const environment = flags.citations ? citations(tree) : undefined;

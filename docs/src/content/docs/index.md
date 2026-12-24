@@ -11,13 +11,13 @@ Copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins
 
 ## Features
 
-- [Attributes](./features/attributes/) for headings, blocks, spans, links, images and code, with reusable definitions.
+- [Attributes](./features/attributes/) for headings, blocks, spans, links, images and code.
 - [Containers](./features/containers/) for fenced Divs, columns and tabs.
 - [Lists and line blocks](./features/lists/) for alphabetic and Roman lists, definitions, examples and verse.
-- [Tables](./features/tables/) for simple, multiline and grid tables, captions, bodies and footers.
-- [Typography and revisions](./features/typography/) for scripts, escaped spaces, abbreviations, glossaries and CriticMarkup.
+- [Tables](./features/tables/) for simple, multiline and grid tables, captions and footers.
+- [Typography and revisions](./features/typography/) for scripts, escaped spaces and CriticMarkup.
 - [Document references and contents](./features/references/) for figures, equations, listings, headings, section numbers, TOCs and caption lists.
 - [Citations](./features/citations/) for local bibliographies and CSL styles.
 - [Numbering and footnotes](./features/numbering/) for language scopes, Unicode numerals, inline notes and footer placement.
 - [Images and code](./features/images-and-code/) for responsive dimensions, figures and code lines.
-- [Properties and completion](./features/properties/) for nested YAML, substitutions and editor suggestions.
+- [Properties and completion](./features/properties/) for nested YAML and editor suggestions.

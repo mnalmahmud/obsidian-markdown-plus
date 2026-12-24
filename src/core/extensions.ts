@@ -1,18 +1,16 @@
-import { glossaryDefinition, glossaryReference } from '../features/glossary/native';
 import { revisionInline, revisionBlock } from '../features/revisions/native';
 import { citationToken } from '../features/citations/native';
 import type { NativeNode } from './syntax';
 import type { NativeTokenizerContext } from './native-adapter';
 import { advancePoint } from './positions';
-import { extendedTable, sectionedPipeTable, withTableCaptions } from '../features/tables/native';
-import { scripts, abbreviation, nonbreakingSpace } from '../features/typography/native';
+import { extendedTable, withTableCaptions } from '../features/tables/native';
+import { scripts, nonbreakingSpace } from '../features/typography/native';
 import { lineBlock, definitionList } from '../features/blocks/native';
 import { defaultFeatures, type FeatureFlags } from './features';
 import { divFence } from '../features/containers/native';
 import { withFancyLists } from '../features/lists/fancy';
 import { exampleList, exampleReference } from '../features/lists/examples';
 import { collectionToken } from '../features/navigation/native';
-import { substitutionToken } from '../features/substitutions/native';
 import {
   attributeToken,
   spanToken,
@@ -52,8 +50,6 @@ export function restoreNativeLinks(
           ...features,
           citations: false,
           crossReferences: false,
-          substitutions: false,
-          glossaries: false,
         },
       )[0];
       if (reference?.type === 'linkReference' && definitions.has(reference.identifier!)) {
@@ -101,12 +97,10 @@ export function withMarkdownExtensions<T>(
     throw Error('Native block tokenizer registration is unavailable');
   try {
     const blocks = {
-      ...(features.glossaries ? { extendedGlossaryDefinition: glossaryDefinition } : {}),
       ...(features.navigation ? { extendedCollection: collectionToken } : {}),
       ...(features.revisions ? { extendedRevisionBlock: revisionBlock } : {}),
       ...(features.containers ? { extendedMarkdownDivFence: divFence } : {}),
       ...(features.attributes ? { extendedBlockAttributes: blockAttributes } : {}),
-      ...(features.abbreviations ? { extendedAbbreviation: abbreviation } : {}),
       ...(features.lineBlocks ? { extendedLineBlock: lineBlock } : {}),
       ...(features.definitionLists ? { extendedDefinitionList: definitionList } : {}),
       ...(features.exampleLists ? { extendedExampleList: exampleList } : {}),
@@ -115,8 +109,7 @@ export function withMarkdownExtensions<T>(
     if (features.tables) {
       target.blockTokenizers = {
         ...target.blockTokenizers,
-        extendedTable: extendedTable(features.tableSections),
-        ...(features.tableSections ? { sectionedPipeTable } : {}),
+        extendedTable,
       };
       if (typeof target.blockTokenizers.paragraph === 'function')
         target.blockTokenizers.paragraph = withTableCaptions(target.blockTokenizers.paragraph);
@@ -139,14 +132,7 @@ export function withMarkdownExtensions<T>(
       ...target.blockMethods.slice(at),
     ];
     if (features.tables)
-      target.blockMethods.splice(
-        target.blockMethods.indexOf('thematicBreak'),
-        0,
-        ...(features.tableSections ? ['sectionedPipeTable'] : []),
-        'extendedTable',
-      );
-    if (features.abbreviations)
-      target.interruptParagraph = [['extendedAbbreviation'], ...target.interruptParagraph];
+      target.blockMethods.splice(target.blockMethods.indexOf('thematicBreak'), 0, 'extendedTable');
     if (features.attributes)
       target.interruptParagraph = [['extendedBlockAttributes'], ...target.interruptParagraph];
     if (features.containers)
@@ -155,8 +141,6 @@ export function withMarkdownExtensions<T>(
       target.inlineMethods = [...target.inlineMethods];
       const index = target.inlineMethods.indexOf('reference');
       const added: Record<string, unknown> = {};
-      if (features.glossaries) added.extendedGlossaryReference = glossaryReference;
-      if (features.substitutions) added.extendedSubstitution = substitutionToken;
       if (features.revisions) added.extendedRevision = revisionInline;
       if (features.attributes)
         Object.assign(added, { extendedSpan: spanToken, extendedAttributes: attributeToken });

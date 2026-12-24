@@ -1,6 +1,6 @@
 # Extended Markdown
 
-Extended Markdown adds reusable attributes, containers, structured lists and tables, and citations to Obsidian. It also localizes list and footnote numbers, adds responsive image sizes and improves nested Properties editing. The plugin extends Obsidian's parser and preserves note source during rendering.
+Extended Markdown adds attributes, containers, structured lists and tables, and citations to Obsidian. It also localizes list and footnote numbers, adds responsive image sizes and improves nested Properties editing. The plugin extends Obsidian's parser and preserves note source during rendering.
 
 Requires **Obsidian 1.9.10 or later**. Reading View, Live Preview and native PDF export are tested on desktop. See [platform coverage](docs/TESTING.md#native-obsidian).
 
@@ -29,12 +29,10 @@ Use a language scope to localize a list. This renders the three items with Benga
 :::
 ```
 
-Define attributes once and reuse them within a note. Use your theme or CSS snippets to style the classes.
+Add classes and other attributes to text. Use your theme or CSS snippets to style the classes.
 
 ```md
-{:important: .highlight title="Important"}
-
-This is **important**{:important}.
+This is [important]{.highlight title="Important"}.
 ```
 
 Use `{{TOC}}` for a table of contents, `[@fig:diagram]` for a figure reference, or `![[image.png|50%]]` for a responsive image. Type `@` for citation and document-reference suggestions. In Live Preview, use the native **Add property** button and select **Nested** from the property type menu to create an object or list.
