@@ -126,7 +126,8 @@ const cases: Rule[] = [
     spec: mmd,
     name: 'an empty footnotes block holds the footnotes',
     source: 'One[^a].\n\n::: {#footnotes}\n:::\n\nAfter^[Inline.].\n\n[^a]: Note.',
-    text: { '#footnotes > section > ol > li > p': ['Note.↩︎'], '#footnotes + p': ['After[2].'] },
+    text: { '#footnotes > section > ol > li > p': ['Note.↩︎'] },
+    attributes: { '#footnotes + p a': { href: '#fn-2' } },
     presentation: true,
   },
   {

@@ -778,7 +778,7 @@ async function nativeCaptions(client) {
           () =>
             root
               .querySelector('.cm-table-widget table td a[data-extended-markdown-footnote="note"]')
-              ?.textContent.trim() === (withCaption ? '[১]' : '[1]'),
+              ?.textContent.replace(/[[\]\s]/g, '') === (withCaption ? '১' : '1'),
         );
         await wait('a formatted citation and equation reference in the native table', () => {
           const cell = root.querySelector('.cm-table-widget table td:nth-child(2)');
@@ -848,7 +848,7 @@ async function readingNumbering() {
       root.querySelector(`ol[data-extended-markdown-system="${system}"]`),
     ),
   );
-  await wait('the repeated localized reference', () => labels(root).includes('[১-১]'));
+  await wait('the repeated localized reference', () => labels(root).includes('১-১'));
   const links = all(root, refs);
   const ids = targets(root);
   const lastRepeat = links[1];
@@ -915,7 +915,7 @@ function checkNumbering(result) {
     ],
     rtl: 'rtl',
     sharedCounters: true,
-    references: ['[১]', '[১-১]', '[٢]', '[٣]'],
+    references: ['১', '১-১', '٢', '٣'],
     definitions: 3,
     forward: true,
     backward: true,
@@ -1068,7 +1068,7 @@ async function checkNativeFootnoteHover(client) {
 async function boundaries() {
   const { open, reading, all, labels, defs, wait } = nativeTest;
   const root = reading(await open('boundaries.md'));
-  await wait('localized repeated reference', () => labels(root).includes('[١-١]'));
+  await wait('localized repeated reference', () => labels(root).includes('١-١'));
   return {
     refs: labels(root),
     definitions: all(root, defs).length,
@@ -1079,7 +1079,7 @@ async function boundaries() {
 }
 function checkBoundaries(result) {
   assert.deepEqual(result, {
-    refs: ['[١]', '[١-١]'],
+    refs: ['١', '١-١'],
     definitions: 1,
     literal: true,
     code: true,
@@ -1099,7 +1099,7 @@ async function embeds() {
       `${mode} embeds and source ordinals`,
       () =>
         sections().length === 2 &&
-        sections().every((section) => labels(section).includes('[২-১]')) &&
+        sections().every((section) => labels(section).includes('২-১')) &&
         item()?.getAttribute('value') === '6',
     );
     const ids = targets(root);
@@ -1135,8 +1135,8 @@ async function embeds() {
 function checkEmbeds({ reading, live }) {
   const expected = {
     sections: [
-      ['[২]', '[২-১]'],
-      ['[২]', '[২-১]'],
+      ['২', '২-১'],
+      ['২', '২-১'],
     ],
     item: '6',
     navigation: true,
@@ -1611,8 +1611,13 @@ async function properties() {
       throw Error(
         'Native type inference must preserve quoted dates, duplicate values, and large integers',
       );
-    const date = tree.querySelector('input[type="date"][aria-label="since"]');
-    if (date.value !== '2026-01-08')
+    // Obsidian 1.16 replaced the date input with a group of parts, which accepts a pasted date.
+    const date = tree.querySelector('[aria-label="since"]');
+    const parts = date.querySelectorAll('[contenteditable]');
+    const part = (type) =>
+      date.querySelector(`[data-segment-type="${type}"]`)?.getAttribute('aria-valuenow');
+    const shown = date.value ?? ['year', 'month', 'day'].map(part).join('-');
+    if (shown !== (parts.length ? '2026-1-8' : '2026-01-08'))
       throw Error('Expected the native date widget to retain the date');
     const owner = tree.closest('.extended-markdown-property-owner');
     const row =
@@ -1656,10 +1661,19 @@ async function properties() {
     textType.click();
     await wait('the nested Properties menu to close', () => !document.querySelector('.menu'));
     if (editor.getValue() !== source) throw Error('Selecting the current nested type changed YAML');
-    date.focus();
-    date.value = '2026-05-03';
-    date.dispatchEvent(new Event('input', { bubbles: true }));
-    date.blur();
+    if (parts.length) {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', '2026-05-03');
+      parts[0].focus();
+      parts[0].dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }));
+      // Obsidian calls this when it leaves the note, and throws if a control lacks it.
+      view.metadataEditor.finishPendingEdits();
+    } else {
+      date.focus();
+      date.value = '2026-05-03';
+      date.dispatchEvent(new Event('input', { bubbles: true }));
+      date.blur();
+    }
     await wait(
       'the native date edit',
       () => editor.getValue() === source.replace('2026-01-08', '2026-05-03'),
@@ -1812,6 +1826,16 @@ function checkCitations(result) {
 }
 
 async function completeCitation(client) {
+  // Typed text must not hold line breaks: the editor of Obsidian 1.16 loses lines on them.
+  const typeParagraph = async (text) => {
+    await client.run(() => {
+      const { editor } = app.workspace.activeLeaf.view;
+      const end = editor.offsetToPos(editor.getValue().length);
+      editor.replaceRange('\n\n', end);
+      editor.setCursor(editor.offsetToPos(editor.getValue().length));
+    });
+    await client.send('Input.insertText', { text });
+  };
   await client.run(async () => {
     const citations = app.vault.getAbstractFileByPath('citations.md');
     const code = '\n\n```text\n@sm\n```\n';
@@ -1840,7 +1864,7 @@ async function completeCitation(client) {
       .map(Number);
     return major > 1 || minor > 15 || (minor === 15 && patch >= 1) ? 'Fírst' : 'First';
   });
-  await client.send('Input.insertText', { text: '\n\n@' + query });
+  await typeParagraph('@' + query);
   await client.run(() =>
     nativeTest.wait('the Smith citation suggestion', () =>
       [...document.querySelectorAll('.suggestion-container .suggestion-item')].some(
@@ -1857,7 +1881,7 @@ async function completeCitation(client) {
     });
   const current = await client.run(() => app.workspace.activeLeaf.view.editor.getValue());
   assert.ok(current.endsWith('@smith2024'), 'Selecting the suggestion did not insert its key');
-  await client.send('Input.insertText', { text: '\n\nFootnote [^ex' });
+  await typeParagraph('Footnote [^ex');
   await client.run(() =>
     nativeTest.wait('the existing footnote suggestion and its definition', () =>
       [...document.querySelectorAll('.suggestion-container .suggestion-item')].some(
@@ -1886,6 +1910,11 @@ async function completeCitation(client) {
     const end = editor.offsetToPos(editor.getValue().length);
     editor.replaceRange('\n\n| Cell |\n| ---- |\n| Here |', end);
     editor.focus();
+    // The table is drawn only while the cursor is outside it.
+    editor.setCursor(end);
+    await nativeTest.wait('the native table', () =>
+      view.containerEl.querySelector('.cm-table-widget'),
+    );
     editor.setCursor(editor.offsetToPos(editor.getValue().lastIndexOf('Here') + 4));
     await nativeTest.wait('the native table cell editor', () =>
       view.containerEl.querySelector(

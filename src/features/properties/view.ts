@@ -3,6 +3,7 @@ import type { App } from 'obsidian';
 import { replaceMethod } from '../../core/hooks';
 import {
   NestedPropertyEditor,
+  type NativePropertyControl,
   type NativePropertyControls,
   type NativePropertyType,
 } from './editor';
@@ -24,11 +25,7 @@ interface Widget {
   type: string;
   icon: string;
   name: () => string;
-  render: (
-    element: HTMLElement,
-    value: unknown,
-    context: PropertyContext,
-  ) => { focus?: () => void };
+  render: (element: HTMLElement, value: unknown, context: PropertyContext) => NativePropertyControl;
 }
 interface TypeInfo {
   expected: Widget;
@@ -145,8 +142,11 @@ function installNestedProperties(
             const control = nativeWidgets
               .get(type)
               ?.render(target, value, { ...context, key: label, onChange, blur });
-            target.querySelector('input, [contenteditable]')?.setAttribute('aria-label', label);
-            if (typeof control?.focus === 'function') return () => control.focus?.();
+            // The date control of Obsidian 1.16 is a group of labelled parts.
+            target
+              .querySelector('[role="group"], input, [contenteditable]')
+              ?.setAttribute('aria-label', label);
+            return control;
           },
         },
         state,

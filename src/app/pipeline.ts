@@ -47,7 +47,7 @@ export function installNativeSemantics(
     const html = nativeSectionHtml(invoke(probe));
     if (
       !html.some((section) => /<div lang="ar"/.test(section)) ||
-      !html.some((section) => /href="#fn-1"[^>]*>\[1\]/.test(section)) ||
+      !html.some((section) => /href="#fn-1"[^>]*>\[?1\b/.test(section)) ||
       html.some((section) => /data-footnote-id="fn-2"/.test(section))
     )
       throw Error('Native AST hook failed its numbering capability check');

@@ -50,7 +50,9 @@ export function installPageHelpers() {
         node,
       ]),
     );
-  const labels = (root, selector = refs) => all(root, selector).map((link) => link.textContent);
+  // Obsidian 1.16 dropped the brackets around footnote numbers.
+  const labels = (root, selector = refs) =>
+    all(root, selector).map((link) => link.textContent.replace(/^\[|\]$/g, ''));
   const inView = (root, node) => {
     if (!node?.isConnected) return false;
     const outer = root.getBoundingClientRect();

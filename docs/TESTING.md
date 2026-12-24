@@ -23,7 +23,7 @@ pnpm test:host /path/to/obsidian --pdf --fonts
 
 Use a desktop display server, or run under `dbus-run-session` and `xvfb-run` as CI does. The runner creates an isolated vault and profile from the notes in `tests/vault/`. It checks Reading View, Live Preview, editor changes, navigation and byte-for-byte preservation of the input files. Keep the BOM and CRLF line endings in `boundaries.md`. Set `EXTENDED_MARKDOWN_TEST_ONLY` to a pattern to run only the view tests whose name matches.
 
-`--pdf` runs native export and requires Poppler for text, navigation, styling and pagination checks. `--fonts` adds the pinned test font for CJK markers. Reports and PDFs go to `build/host/`. The report identifies the Obsidian version, runtime and bundle checksum. Desktop runs on 1.9.10 and 1.15.1 have passed. Android, iOS, physical input methods and screen readers require separate verification.
+`--pdf` runs native export and requires Poppler for text, navigation, styling and pagination checks. `--fonts` adds the pinned test font for CJK markers. Reports and PDFs go to `build/host/`. The report identifies the Obsidian version, runtime and bundle checksum. Desktop runs on 1.9.10, 1.15.1 and 1.16.2 have passed. Android, iOS, physical input methods and screen readers require separate verification.
 
 ## Reference comparison
 

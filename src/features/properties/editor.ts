@@ -19,6 +19,10 @@ interface PropertyName {
   name: string;
   icon?: string;
 }
+export interface NativePropertyControl {
+  focus?(): void;
+  finishPopoverEdit?(): void;
+}
 export interface NativePropertyControls {
   types: ReadonlyMap<NativePropertyType, { name: string; icon: string }>;
   infer?(value: unknown): NativePropertyType | undefined;
@@ -30,7 +34,7 @@ export interface NativePropertyControls {
     label: string,
     change: (value: unknown) => void,
     blur: () => void,
-  ): (() => void) | undefined;
+  ): NativePropertyControl | undefined;
 }
 
 class PropertyNameSuggest extends AbstractInputSuggest<PropertyName & { matches?: SearchMatches }> {
@@ -108,6 +112,7 @@ export class NestedPropertyEditor extends Component {
   private pending = 0;
   private alive = true;
   private focusPath?: string;
+  private rendered = new Map<HTMLElement, NativePropertyControl>();
 
   constructor(
     private app: App,
@@ -150,6 +155,11 @@ export class NestedPropertyEditor extends Component {
     target?.focus();
   }
 
+  /** Obsidian 1.16 calls this on every property before it leaves the note. */
+  finishPopoverEdit() {
+    for (const control of this.rendered.values()) control.finishPopoverEdit?.();
+  }
+
   private async source() {
     const source = await this.sources.current(this.path);
     if (source === undefined) throw Error('The note no longer exists');
@@ -182,6 +192,7 @@ export class NestedPropertyEditor extends Component {
       this.suggestions = undefined;
       this.containerEl.empty();
       this.tree?.remove();
+      this.rendered.clear();
       const property = this.containerEl.closest<HTMLElement>('.extended-markdown-property-owner');
       const panel = property?.parentElement ?? undefined;
       if (panel !== this.panel) {
@@ -528,7 +539,7 @@ export class NestedPropertyEditor extends Component {
       value.dataset.propertyType = type;
       value.empty();
       let previous = initial;
-      return this.controls.render(
+      const control = this.controls.render(
         value,
         type,
         initial,
@@ -554,6 +565,8 @@ export class NestedPropertyEditor extends Component {
         },
         () => row.focus(),
       );
+      if (control) this.rendered.set(value, control);
+      return control;
     };
     const menu = (event: MouseEvent) => {
       event.preventDefault();
@@ -567,7 +580,7 @@ export class NestedPropertyEditor extends Component {
           .onClick(() => {
             if (!manualType || !savedType) return;
             manualType = false;
-            renderValue(savedType, currentValue)?.();
+            renderValue(savedType, currentValue)?.focus?.();
           }),
       );
       const addNested = () => {
@@ -595,7 +608,7 @@ export class NestedPropertyEditor extends Component {
               .onClick(() => {
                 manualType = true;
                 if (type === currentType) return;
-                renderValue(type, type === savedType ? currentValue : null)?.();
+                renderValue(type, type === savedType ? currentValue : null)?.focus?.();
               }),
           );
           if (type === 'multitext') addNested();
