@@ -315,3 +315,6 @@ pre.extended-markdown-numbered-code {
   max-width: none !important;
   height: auto !important;
 }
+[data-extended-markdown-image-width] img {
+  width: 100%;
+}

@@ -11,6 +11,8 @@ function renderSpec(source: string, presentation = false) {
   const root = new JSDOM(nativeHtml(source)).window.document.body;
   if (presentation) {
     const registry = new NumberingRegistry();
+    // Obsidian marks an equation when its math library has drawn it.
+    root.querySelectorAll('.math').forEach((math) => math.classList.add('is-loaded'));
     presentReading(root, new RenderBinding(analyze(source, registry)), registry);
   }
   return root;

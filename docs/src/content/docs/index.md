@@ -15,9 +15,9 @@ Copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins
 - [Containers](./features/containers/) for fenced Divs, columns and tabs.
 - [Lists and line blocks](./features/lists/) for alphabetic and Roman lists, definitions, examples and verse.
 - [Tables](./features/tables/) for simple, multiline and grid tables, captions and footers.
-- [Typography and revisions](./features/typography/) for scripts, escaped spaces and CriticMarkup.
-- [Document references and contents](./features/references/) for figures, equations, listings, headings, section numbers, TOCs and caption lists.
+- [Typography and revisions](./features/typography/) for scripts, escaped spaces, CriticMarkup and title blocks.
+- [Document references and contents](./features/references/) for figures, equations, listings, headings, heading links, section numbers, TOCs and caption lists.
 - [Citations](./features/citations/) for local bibliographies and CSL styles.
 - [Numbering and footnotes](./features/numbering/) for language scopes, Unicode numerals, inline notes and footer placement.
-- [Images and code](./features/images-and-code/) for responsive dimensions, figures and code lines.
+- [Images and code](./features/images-and-code/) for responsive dimensions, figures, code lines and raw HTML.
 - [Properties and completion](./features/properties/) for nested YAML and editor suggestions.

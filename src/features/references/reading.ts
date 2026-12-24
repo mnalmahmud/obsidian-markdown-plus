@@ -1,6 +1,18 @@
 import type { ReadingContext } from '../../view/feature';
+import type { PresentationPatch } from '../../view/patch';
 import { referenceId, referenceParts, referenceLabel } from '../../document/references';
 import type { CitationItem } from '../../document/citations';
+
+/** Obsidian reads an equation's source from its HTML and then replaces everything in it. */
+function whenMathLoads(math: HTMLElement, patch: PresentationPatch, present: () => void) {
+  const observer = new math.ownerDocument.defaultView!.MutationObserver(() => {
+    if (!math.classList.contains('is-loaded')) return;
+    observer.disconnect();
+    present();
+  });
+  observer.observe(math, { attributeFilter: ['class'] });
+  patch.cleanup(() => observer.disconnect());
+}
 
 /** Per-render anchors preserve native target IDs and isolate repeated embedded notes. */
 export function presentReferences({
@@ -21,21 +33,28 @@ export function presentReferences({
     if (target.closest('.internal-embed') !== embed) continue;
     const name = target.dataset.extendedMarkdownReferenceTarget!;
     if (!targets.has(name)) continue;
-    const anchor = target.ownerDocument.createElement('span');
-    anchor.id = id(name);
-    target.prepend(anchor);
-    patch.inserted(anchor);
     const resolved = targets.get(name)!;
-    if (resolved.kind === 'eq' && target.hasAttribute('data-extended-markdown-equation-number')) {
-      const number = target.ownerDocument.createElement('span');
-      number.className = 'extended-markdown-equation-number';
-      number.textContent =
-        '(' +
-        referenceLabel(resolved, (value) => registry.format(value, resolved.context.system).text) +
-        ')';
-      target.append(number);
-      patch.inserted(number);
-    }
+    const present = () => {
+      const anchor = target.ownerDocument.createElement('span');
+      anchor.id = id(name);
+      target.prepend(anchor);
+      patch.inserted(anchor);
+      if (resolved.kind === 'eq' && target.hasAttribute('data-extended-markdown-equation-number')) {
+        const number = target.ownerDocument.createElement('span');
+        number.className = 'extended-markdown-equation-number';
+        number.textContent =
+          '(' +
+          referenceLabel(
+            resolved,
+            (value) => registry.format(value, resolved.context.system).text,
+          ) +
+          ')';
+        target.append(number);
+        patch.inserted(number);
+      }
+    };
+    if (target.matches('.math:not(.is-loaded)')) whenMathLoads(target, patch, present);
+    else present();
   }
   for (const original of root.querySelectorAll<HTMLElement>(
     '[data-extended-markdown-reference-cluster],a[data-extended-markdown-reference]',

@@ -5,15 +5,19 @@ title: Attributes
 ## Blocks and spans
 
 ```md
+## Methods {#sec:methods .centered}
+
+## Preface {-}
+
 {.centered}
-## Methods
+A centered paragraph.
 
 [Key result]{.underline} and [Details](methods.md){title="Study methods"}.
 
 `n`{.variable}
 ```
 
-Put Pandoc-style block attributes on the preceding line, directly above the block. This keeps attributes out of native heading names and Obsidian's Outline. A blank line breaks attachment. Spans use brackets followed by attributes. Links, images and code can take trailing attributes. Class names use your theme or CSS snippets.
+Put block attributes on the preceding line, directly above the block. A blank line breaks attachment. A heading also accepts them at the end of its own line, which other apps read too. Notes and the Outline hide them there, but Obsidian includes them in the heading's name, so its own heading links and search still show them. To keep the name clean, put them on the line above. Spans use brackets followed by attributes. Links, images and code can take trailing attributes. Class names use your theme or CSS snippets.
 
 Native reference-link definitions take precedence over spans and citations, including forward definitions. Attributes can still style the resolved link. [Pandoc heading attributes](https://pandoc.org/MANUAL.html#extension-header_attributes) · [Pandoc link attributes](https://pandoc.org/MANUAL.html#extension-link_attributes) · [Pandoc spans](https://pandoc.org/MANUAL.html#extension-bracketed_spans)
 

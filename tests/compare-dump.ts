@@ -16,7 +16,9 @@ const results = (JSON.parse(readFileSync(input, 'utf8')) as string[]).map((sourc
     const model = analyze(source, registry);
     const dom = new JSDOM('<article>' + html + '</article>');
     const root = dom.window.document.querySelector('article')!;
+    root.querySelectorAll('.math').forEach((math) => math.classList.add('is-loaded'));
     presentReading(root, new RenderBinding(model), registry);
+    root.querySelectorAll('.math').forEach((math) => math.classList.remove('is-loaded'));
     const reading = root.innerHTML;
     dom.window.close();
     const cited = nativeCitations(source, {

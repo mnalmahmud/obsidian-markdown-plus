@@ -5,21 +5,30 @@ title: Document references and contents
 ## Cross-references
 
 ```md
-{#sec:methods}
-## Methods
+## Methods {#sec:methods}
 
 ![Diagram](diagram.png){#fig:diagram}
 
 See [@sec:methods] and [@fig:diagram].
 ```
 
-Use `fig:`, `tbl:`, `eq:`, `lst:` or `sec:` aliases in an attribute list. Forward references work within the note. Section aliases preserve native heading names and links. Table aliases can go on captions, and display math accepts an immediately following attribute line. Each target kind has its own sequence. The target's context determines its displayed numerals.
+Use `fig:`, `tbl:`, `eq:`, `lst:` or `sec:` aliases in an attribute list. Forward references work within the note. A section alias can go at the end of the heading or on the line above it. Table aliases can go on captions. Each target kind has its own sequence. The target's context determines its displayed numerals.
 
 Place the cursor on a cross-reference ID or its directly written target ID and choose **Rename cross-reference**. Keep the existing prefix. The command updates the target and references in the current note in one undo step.
 
 In Live Preview, references to unique headings and Obsidian block IDs use native link navigation. Ctrl-click or Cmd-click uses Obsidian's new-tab behavior for those links. References to generated targets and duplicate headings jump to their exact location in the current editor.
 
 Use `[-@fig:diagram]` to omit the kind prefix. Consecutive plain references of the same kind can share a prefix. Runs of three or more consecutive ordinals can become linked ranges. Ranges stop at chapter, subfigure and numeral-system boundaries. A group with both bibliography and document references remains literal. Unknown or ambiguous targets also remain visible. [pandoc-crossref labels and references](https://lierdakil.github.io/pandoc-crossref/#syntax)
+
+## Links to headings
+
+```md
+See [Methods] or [the methods][Methods].
+
+## Methods
+```
+
+A heading's name in brackets links to that heading. A link definition with the same name wins, and a name that matches no heading stays as written. The first of several equal headings is used. [Pandoc heading references](https://pandoc.org/MANUAL.html#extension-implicit_header_references)
 
 ## Chapters, panels and custom labels
 
@@ -50,15 +59,12 @@ On a target, `number="10"` sets the sequence counter and `label="A"` sets a lite
 autoEqnLabels: true
 ---
 
-$$
-E = mc^2
-$$
-{#eq:energy}
+$$E = mc^2$$ {#eq:energy}
 
 See [@eq:energy].
 ```
 
-With `autoEqnLabels` enabled, unlabelled display equations share the same counter as explicitly labelled equations. Use an explicit alias to reference an equation. Existing MathJax tags keep their visible output. An explicit `label` sets a custom reference label. [pandoc-crossref equation labels](https://lierdakil.github.io/pandoc-crossref/#equation-labels)
+For an equation on several lines, put the attributes on the line after the closing `$$`. With `autoEqnLabels` enabled, unlabelled display equations share the same counter as explicitly labelled equations. Use an explicit alias to reference an equation. Existing MathJax tags keep their visible output. An explicit `label` sets a custom reference label. [pandoc-crossref equation labels](https://lierdakil.github.io/pandoc-crossref/#equation-labels)
 
 Live Preview displays the number alongside Obsidian's native math widget.
 

@@ -1,6 +1,6 @@
 # Scope
 
-**Promise:** Better Markdown in Obsidian, using Pandoc's syntax wherever Pandoc has one.
+**Promise:** The useful features from every Markdown spec, working in Obsidian.
 
 **For:** anyone who writes structured notes and documents in Obsidian, including papers and reports.
 
@@ -9,76 +9,59 @@
 A feature must **add Markdown syntax or help you write it**. It must also pass these checks:
 
 1. Obsidian does not already do it well.
-2. It uses the syntax in the [Pandoc manual](https://pandoc.org/MANUAL.html#pandocs-markdown) or [pandoc-crossref](https://lierdakil.github.io/pandoc-crossref/) if they have one. If they do not, it needs a strong reason to exist.
+2. Its syntax comes from an existing Markdown spec or tool, if one has it. If none does, it needs a strong reason to exist.
 3. There is only one way to write it.
 4. It never breaks Obsidian's own links, headings, Properties or editing.
 
-When Pandoc and Obsidian disagree, Obsidian's behavior wins and the difference is documented.
+No spec comes first. Sources include CommonMark, GitHub, [Pandoc](https://pandoc.org/MANUAL.html#pandocs-markdown), [pandoc-crossref](https://lierdakil.github.io/pandoc-crossref/), [MultiMarkdown](https://fletcher.github.io/MultiMarkdown-6/MMD_Users_Guide.pdf), [kramdown](https://kramdown.gettalong.org/syntax.html), PHP Markdown Extra, [Quarto](https://quarto.org/docs/), MyST and [CriticMarkup](https://github.com/CriticMarkup/CriticMarkup-toolkit).
+
+When several specs write the same feature differently, support one form: the one that fits Obsidian best and that most other apps read. When a spec and Obsidian disagree, Obsidian's behavior wins and the difference is documented.
 
 ## Keep
 
 | Area                | Features                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------ |
-| Attributes          | Spans, links, images, code and headings                                                    |
-| Blocks              | Fenced Divs, columns, line blocks, definition lists                                        |
+| Attributes          | Spans, links, images, code, headings and display equations                                 |
+| Blocks              | Fenced Divs, columns, line blocks, definition lists, title blocks, raw HTML                |
 | Lists               | Fancy lists, example lists                                                                 |
 | Tables              | Simple, multiline and grid tables, captions                                                |
-| Inline              | Superscript, subscript, escaped spaces, smart punctuation, inline notes                    |
+| Inline              | Superscript, subscript, escaped spaces, smart punctuation, inline notes, heading links     |
 | Citations           | Bibliographies, CSL styles                                                                 |
 | Document references | Figures, tables, equations, listings, sections, subfigures, section numbers, caption lists |
-| Writing help        | Completion, rename, footnote copy and paste, list and table editing                        |
+| Placement           | Contents list, footnotes, bibliography                                                     |
+| Writing help        | Completion, rename, footnote copy, paste, jump and renumber, list and table editing        |
 
-These have no Pandoc syntax, or are not syntax at all. Each stays for a stated reason:
+These need a stated reason to stay:
 
 | Feature                                        | Why it stays                                                                  |
 | ---------------------------------------------- | ----------------------------------------------------------------------------- |
-| `{{TOC}}`                                      | Pandoc has no marker for placing a contents list inside a note                |
+| `{{TOC}}`                                      | MultiMarkdown syntax for placing a contents list inside a note                |
 | Tabs                                           | Useful on screen, and the content is still normal headings and text in Pandoc |
 | Relative image sizes such as `![[a.png\|50%]]` | Extends Obsidian's own image size syntax                                      |
 | Accept and reject revisions                    | Edits the CriticMarkup in a draft                                             |
 | Nested Properties editor                       | Properties are part of the Markdown file                                      |
 | Local numerals and text direction              | Not everyone writes in English, and the source does not change                |
 
-## Change
+## Removed
 
-| Today                                  | Change to          | Why                                           |
-| -------------------------------------- | ------------------ | --------------------------------------------- |
-| Footnote placement with `{:footnotes}` | `::: {#footnotes}` | Matches bibliography placement, `::: {#refs}` |
-
-Remove the old form only after the new one works.
-
-## Remove
+These show in a note exactly as written.
 
 | Feature                                                          | Why                                                             |
 | ---------------------------------------------------------------- | --------------------------------------------------------------- |
 | `{:toc}`                                                         | Second way to write `{{TOC}}`                                   |
+| `{:footnotes}`                                                   | Replaced by `::: {#footnotes}`, which matches `::: {#refs}`     |
 | Reusable attribute definitions, such as `{:important: .callout}` | A class and CSS do nearly the same job                          |
 | Multiple table bodies with `{: .tbody}`                          | Rarely needed                                                   |
 | Glossaries, `[?term]`                                            | A link to a note, with Obsidian's hover preview, does it better |
 | Abbreviations, `*[HTML]: ...`                                    | Only hides the definition line, so readers gain nothing         |
-| Property values in the text, `[%property]`                       | Pandoc and other Markdown apps show it as written               |
+| Property values in the text, `[%property]`                       | Other Markdown apps show it as written                          |
 
-`{:toc}` is also the only way to get a numbered contents list, so add that option to `{{TOC}}` first.
+## Known differences from the specs
 
-## Add next
-
-1. **Footnote commands:** insert a footnote, jump between the reference and its text, and renumber.
-2. **Contents list:** a command that inserts `{{TOC}}`, plus title and numbered-list options.
-3. **Missing Pandoc syntax**, in the order below.
-
-Tested on 2026-12-24 with the parser from Obsidian 1.14.5. None of these forms work yet.
-
-| Priority | Pandoc syntax                                          | Today                                                               |
-| -------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
-| 1        | `## Methods {#sec:methods}` and `## Preface {-}`       | Only attributes on the line above work, which Pandoc does not read  |
-| 1        | `$$x$$ {#eq:energy}`                                   | Only attributes on the next line work                               |
-| 2        | `See [My Heading].` as a link to that heading          | Shown as plain text                                                 |
-| 2        | `` `<b>x</b>`{=html} `` and ` ```{=latex} ` raw blocks | Shown as code, with the marker visible or used as the language name |
-| 3        | `% Title` and `% Author` title block                   | Shown as plain text                                                 |
-
-Heading attributes need a design decision first. Obsidian includes `{#sec:methods}` in the heading's name, which affects heading links and the Outline.
-
-To check in the app: `![A](a.png){width=50%}` is parsed, but the code sets a `width` attribute instead of a style, so it may not resize the image.
+- Obsidian includes `{#sec:methods}` in a heading's name. The plugin hides it in the note and the Outline, but Obsidian's own heading links and search still show it. Attributes on the line above the heading avoid this.
+- `$$x$$ {#eq:energy}` must be on one line. Obsidian does not end a multi-line equation when text follows the closing `$$`, so put the attributes on the next line there.
+- A title block shows its title, authors and date. It does not set Obsidian Properties.
+- Inserting a footnote is not a command here because Obsidian already has one.
 
 ## Will not add
 
@@ -89,5 +72,5 @@ To check in the app: `![A](a.png){width=50%}` is parsed, but the code sets a `wi
 
 ## Before adding or removing anything
 
-- **Adding:** check it against the rule. If it is Pandoc syntax, link the manual section and add a case to `tests/conformance.mjs`, which covers only 8 syntax cases today.
+- **Adding:** check it against the rule. Link the section of the spec it comes from and add a case to `tests/conformance.mjs`, which covers only 8 syntax cases today.
 - **Removing:** commit first. Then delete the code, tests and docs together.

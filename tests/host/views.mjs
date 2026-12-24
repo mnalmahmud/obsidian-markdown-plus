@@ -19,6 +19,8 @@ export const viewCases = [
   ['Smart list commands keep fancy-list items intact', fancyListEditing],
   ['Captions retain native table, image and code controls', nativeCaptions],
   ['Footnote clipboard and rename preserve definitions and resolve collisions', copyFootnotes],
+  ['Pandoc headings, equations and links work in both views', pandocForms, checkPandocForms],
+  ['Contents and footnote commands edit the note', commands, checkCommands],
   ['Nested Properties editing preserves YAML', properties, checkProperties],
   ['Chicago citations share Obsidian’s footnote sequence', citations, checkCitations],
   ['Native suggestions insert citation and footnote IDs', completeCitation],
@@ -464,6 +466,139 @@ async function copyFootnotes(client) {
   assert.equal(result, true);
 }
 
+async function pandocForms() {
+  const source = `# Start
+
+See [Methods now], [[#Methods now {#sec methods}]], [@sec:methods] and [@eq:energy].
+
+$$x$$ {#eq:energy}
+
+![A](sample.svg){width=80%}
+
+Filler.
+
+## Methods *now* {#sec:methods}
+
+Text[^1].
+
+::: {#footnotes}
+:::
+
+End.
+
+[^1]: Note.
+`;
+  const { open, reading: readingRoot, wait } = nativeTest;
+  const file = await app.vault.create('pandoc-forms.md', source);
+  const root = readingRoot(await open(file.path));
+  await wait('the numbered equation', () =>
+    root.querySelector('.extended-markdown-equation-number'),
+  );
+  const heading = root.querySelector('h2');
+  const image = await wait('the sized image', () => {
+    const node = root.querySelector('img');
+    return node?.clientWidth && node;
+  });
+  const reading = {
+    heading: heading.textContent.trim(),
+    nativeName: heading.dataset.heading,
+    cachedName: app.metadataCache.getFileCache(file).headings.at(-1).heading,
+    nativeLinkResolved: !root.querySelector('a.internal-link.is-unresolved'),
+    headingLink: root.querySelector('a[data-extended-markdown-heading-reference]')?.textContent,
+    references: [...root.querySelectorAll('[data-extended-markdown-reference-cluster]')].map(
+      (node) => node.textContent,
+    ),
+    footnotesPlaced: !!root.querySelector('#footnotes section.footnotes'),
+    imageShare: Math.round((image.clientWidth / image.closest('p, figure').clientWidth) * 100),
+  };
+  const pane = app.workspace.getRightLeaf(true);
+  await pane.setViewState({ type: 'outline', state: { file: file.path } });
+  await app.workspace.revealLeaf(pane);
+  const names = () =>
+    [...pane.view.containerEl.querySelectorAll('.tree-item-self .tree-item-inner')].map(
+      (row) => row.textContent,
+    );
+  try {
+    await wait('the Outline without attributes', () => names().at(-1)?.startsWith('Methods'));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    reading.outline = names();
+  } finally {
+    pane.detach();
+  }
+  const live = await open(file.path, 'live');
+  live.editor.setCursor({ line: 1, ch: 0 });
+  const content = live.containerEl.querySelector('.cm-content');
+  await wait('the Live Preview heading link', () =>
+    [...content.querySelectorAll('a.extended-markdown-text')].some(
+      (node) => node.textContent === 'Methods now',
+    ),
+  );
+  const line = (text) =>
+    [...content.querySelectorAll('.cm-line')].find((node) => node.textContent.includes(text))
+      ?.textContent;
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  return {
+    reading,
+    live: {
+      heading: content
+        .querySelector('.cm-line.HyperMD-header-2')
+        ?.textContent.replace('\u200b', '')
+        .trim(),
+      label: content.textContent.includes('{#eq:energy}'),
+      number: content.querySelector('.extended-markdown-equation-number')?.textContent,
+      footnotes: !!content.querySelector('section.footnotes'),
+    },
+  };
+}
+function checkPandocForms(value) {
+  const { imageShare, ...reading } = value.reading;
+  assert.ok(Math.abs(imageShare - 80) <= 1, 'The image is ' + imageShare + '% wide');
+  assert.deepEqual(reading, {
+    heading: 'Methods now',
+    nativeName: 'Methods *now* {#sec:methods}',
+    cachedName: 'Methods *now* {#sec:methods}',
+    nativeLinkResolved: true,
+    headingLink: 'Methods now',
+    references: ['Section 1.1', 'Equation 1'],
+    footnotesPlaced: true,
+    outline: ['Start', 'Methods now'],
+  });
+  assert.deepEqual(value.live, {
+    heading: 'Methods now',
+    label: false,
+    number: '(1)',
+    footnotes: true,
+  });
+}
+async function commands() {
+  const { open } = nativeTest;
+  const file = await app.vault.create('commands.md', 'One[^5] two[^2].\n\n[^2]: Two.\n[^5]: Five.');
+  const view = await open(file.path, 'live');
+  const { editor } = view;
+  const plugin = window.__EXTENDED_MARKDOWN_TEST_ID__;
+  const run = (id) => app.commands.executeCommandById(plugin + ':' + id);
+  editor.setCursor({ line: 0, ch: 5 });
+  run('jump-footnote');
+  const text = editor.getCursor();
+  run('jump-footnote');
+  const reference = editor.getCursor();
+  run('renumber-footnotes');
+  const renumbered = editor.getValue();
+  editor.undo();
+  const undone = editor.getValue();
+  run('insert-contents');
+  return { text, reference, renumbered, undone, contents: editor.getValue() };
+}
+function checkCommands(value) {
+  const source = 'One[^5] two[^2].\n\n[^2]: Two.\n[^5]: Five.';
+  assert.deepEqual(value, {
+    text: { line: 3, ch: 6 },
+    reference: { line: 0, ch: 3 },
+    renumbered: 'One[^1] two[^2].\n\n[^2]: Two.\n[^1]: Five.',
+    undone: source,
+    contents: source.replace('.\n\n', '.\n\n{{TOC}}\n\n'),
+  });
+}
 async function nativeCaptions(client) {
   const result = await client.run(async () => {
     const { open, wait } = nativeTest;

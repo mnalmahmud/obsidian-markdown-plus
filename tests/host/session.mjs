@@ -129,6 +129,13 @@ export function createSession(args, outputDirectory = 'build/host') {
     await until(() => client.evaluate('!!app.plugins'));
     await client.send('Page.bringToFront');
     await client.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    // A hidden window can be too narrow to give the note pane any width.
+    await client.send('Emulation.setDeviceMetricsOverride', {
+      width: 1600,
+      height: 1000,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
     assert.ok(
       await client.evaluate(
         'Promise.race([new Promise(resolve=>requestAnimationFrame(()=>resolve(true))),new Promise(resolve=>setTimeout(()=>resolve(false),2000))])',
