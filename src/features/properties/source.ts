@@ -2,6 +2,7 @@ import {
   Document,
   Schema,
   Scalar,
+  isAlias,
   isMap,
   isNode,
   isScalar,
@@ -80,12 +81,8 @@ export function editProperty(source: string, path: PropertyPath, change: Propert
       typeof copy.value === typeof replacement.value
     )
       replacement.type =
-        typeof replacement.value === 'string' &&
-        (replacement.value.includes('\n') ||
-          copy.type === 'BLOCK_LITERAL' ||
-          copy.type === 'BLOCK_FOLDED')
-          ? 'QUOTE_DOUBLE'
-          : copy.type;
+        copy.type === 'BLOCK_LITERAL' || copy.type === 'BLOCK_FOLDED' ? 'QUOTE_DOUBLE' : copy.type;
+    refuseReused(document, node);
     return replacementEdit(replacement, node, from, text, source);
   }
   if (!isMap(copy) && !isSeq(copy)) throw Error('This property is not a collection');
@@ -108,10 +105,31 @@ export function editProperty(source: string, path: PropertyPath, change: Propert
     if (isScalar(pair.key) && isScalar(replacement)) replacement.type = pair.key.type;
     if (!isNode(pair.key)) throw Error('The property name is not editable');
     return replacementEdit(replacement, pair.key, from, text, source);
-  } else if (key === undefined || !copy.delete(key)) {
-    throw Error('The property no longer exists');
+  } else {
+    if (key === undefined || !copy.delete(key)) throw Error('The property no longer exists');
+    const removed = document.getIn(path, true);
+    if (isNode(removed)) refuseReused(document, removed);
   }
   return replacementEdit(copy, node, from, text, source);
+}
+
+/** An alias outside the removed value would break, or silently find another anchor of that name. */
+function refuseReused(document: ReturnType<typeof parseDocument>, removed: Node) {
+  const dropped = new Set<unknown>();
+  let anchored = false;
+  visit(removed, {
+    Node(_key, node) {
+      dropped.add(node);
+      if (!isAlias(node) && node.anchor) anchored = true;
+    },
+  });
+  if (!anchored) return;
+  visit(document, {
+    Alias(_key, alias) {
+      if (!dropped.has(alias) && dropped.has(alias.resolve(document)))
+        throw Error(`This value is reused elsewhere as *${alias.source}. Edit it in source`);
+    },
+  });
 }
 
 function replacementEdit(
@@ -133,6 +151,13 @@ function replacementEdit(
     replacement.commentBefore = null;
   }
   replacement.commentBefore = null;
+  // As a block scalar, this text would take in any comment that follows it.
+  if (
+    isScalar(replacement) &&
+    typeof replacement.value === 'string' &&
+    /\n|^(?:---|\.\.\.)/.test(replacement.value)
+  )
+    replacement.type = 'QUOTE_DOUBLE';
   const doc = new Document(replacement, { schema: writingSchema });
   if (original.tag === 'tag:yaml.org,2002:timestamp') {
     const tag = /(?:!!timestamp|!<tag:yaml.org,2002:timestamp>)[ \t]*$/.exec(yaml.slice(0, start));

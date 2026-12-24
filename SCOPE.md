@@ -61,13 +61,6 @@ Remove the old form only after the new one works.
 
 `{:toc}` is also the only way to get a numbered contents list, so add that option to `{{TOC}}` first.
 
-## Fix first
-
-The Properties editor rewrites people's notes, so these two bugs in `src/features/properties/source.ts` come before new features:
-
-1. Removing a nested value that is reused elsewhere (`&x` and `*x`) can leave all of the note's Properties unreadable.
-2. Changing a value that has a comment after it to text starting with `---` saves the comment as part of the value.
-
 ## Add next
 
 1. **Footnote commands:** insert a footnote, jump between the reference and its text, and renumber.

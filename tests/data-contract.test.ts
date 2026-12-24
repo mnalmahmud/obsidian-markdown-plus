@@ -1,10 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NumberingRegistry } from '../src/core/registry';
-import { editProperty, propertyDocument } from '../src/features/properties/source';
+import {
+  editProperty,
+  propertyDocument,
+  type PropertyChange,
+  type PropertyPath,
+} from '../src/features/properties/source';
 import { imageDimensions } from '../src/features/images/sizing';
 import cldr from '../src/generated/numbering.json';
 import icu from './rbnf-golden.json';
+
+type PropertyEdit = [path: PropertyPath, change: PropertyChange];
 
 test('positional systems map all ten CLDR digits, including supplementary characters and signs', () => {
   const format = new NumberingRegistry();
@@ -63,6 +70,46 @@ test('nested YAML editing preserves exact neighboring bytes and refuses malforme
   assert.match(nested, /rate: 1\.0000000000000001\r\n/);
   assert.ok(nested.endsWith('---\r\nBody.'));
   assert.throws(() => editProperty('---\naccount: [\n---', ['account'], { type: 'set', value: 1 }));
+});
+
+const editYaml = (yaml: string, ...args: PropertyEdit) => {
+  const source = `---\n${yaml}\n---\nBody.`;
+  const edit = editProperty(source, ...args);
+  const result = source.slice(0, edit.from) + edit.insert + source.slice(edit.to);
+  return { result, value: propertyDocument(result).document.toJS() };
+};
+
+test('nested YAML editing refuses to drop a value that is reused elsewhere', () => {
+  const refused: [string, ...PropertyEdit][] = [
+    ['m:\n  a: &x 1\n  b: 2\nafter: *x', ['m', 'a'], { type: 'remove' }],
+    ['m:\n  a: &x 1\n  b: *x', ['m', 'a'], { type: 'remove' }],
+    ['m:\n  - &x 1\n  - 2\nafter: *x', ['m', 0], { type: 'remove' }],
+    // A second anchor with the same name would silently change the value of "after".
+    ['o: &x 0\nm:\n  a: &x 1\nafter: *x', ['m', 'a'], { type: 'remove' }],
+    ['m:\n  a:\n    c: &x 1\nafter: *x', ['m', 'a'], { type: 'set', value: 3 }],
+  ];
+  for (const [yaml, ...args] of refused)
+    assert.throws(() => editYaml(yaml, ...args), /reused elsewhere/, yaml);
+
+  const unused = editYaml('m:\n  a: &x 1\n  b: 2', ['m', 'a'], { type: 'remove' });
+  assert.deepEqual(unused.value, { m: { b: 2 } });
+  const together = editYaml('m:\n  a:\n    c: &x 1\n    d: *x\n  b: 2', ['m', 'a'], {
+    type: 'remove',
+  });
+  assert.deepEqual(together.value, { m: { b: 2 } });
+});
+
+test('nested YAML editing keeps comments out of text that needs quoting', () => {
+  for (const value of ['--- draft', '---', '... more', 'one\ntwo'])
+    for (const old of ['two', '2', '"two"']) {
+      const block = editYaml(`m:\n  b: ${old} # note`, ['m', 'b'], { type: 'set', value });
+      assert.deepEqual(block.value, { m: { b: value } });
+      assert.match(block.result, / # note\n/);
+      const flow = editYaml(`m: [${old}, 3] # note`, ['m', 0], { type: 'set', value });
+      assert.deepEqual(flow.value, { m: [value, 3] });
+    }
+  const renamed = editYaml('m:\n  a: 1 # note', ['m', 'a'], { type: 'rename', key: '--- k' });
+  assert.deepEqual(renamed.value, { m: { '--- k': 1 } });
 });
 
 test('relative image dimensions apply only to supported positive units', () => {
