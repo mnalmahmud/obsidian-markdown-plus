@@ -2,6 +2,7 @@ import { plainLabel } from '../../core/labels';
 import type { NativeNode } from '../../core/syntax';
 import type { SyntaxFeature } from '../../document/feature';
 import { advanceSection } from '../../document/references';
+import { linkHeadings } from './links';
 
 const literal = new Set(['code', 'inlineCode', 'math', 'inlineMath', 'html', 'comment', 'yaml']);
 
@@ -38,7 +39,7 @@ function prepareHeadings(root: NativeNode, properties: Record<string, unknown>) 
         : counters.slice(0, node.depth).map((value, at) => labels[at] ?? value);
       node.outline = {
         index: index++,
-        title: plainLabel(node),
+        title: plainLabel(node).trim(),
         ordinal: overflow ? 0 : counters[node.depth - 1],
         parts,
         unnumbered: unnumbered || overflow,
@@ -71,5 +72,8 @@ function prepareHeadings(root: NativeNode, properties: Record<string, unknown>) 
 
 export const headings: SyntaxFeature = {
   name: 'headings',
-  resolve: (root, { properties }) => prepareHeadings(root, properties),
+  resolve: (root, { properties }) => {
+    prepareHeadings(root, properties);
+    linkHeadings(root);
+  },
 };

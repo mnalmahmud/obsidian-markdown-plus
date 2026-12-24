@@ -61,6 +61,8 @@ export interface NativeNode {
   exampleList?: boolean;
   example?: { label?: string; reset?: number };
   exampleReference?: string;
+  /** The outline index of the heading that this text links to. */
+  headingReference?: number;
   diagnostics?: string[];
   attributeId?: string;
   attributeSources?: string[];

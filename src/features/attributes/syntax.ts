@@ -102,6 +102,29 @@ function conceal(node: NativeNode) {
   node.presentation = { attributes: {}, hidden: node.position ? [node.position] : [] };
 }
 
+/** `$$x$$ {#eq:id}` on its own line is a display equation with a label, as in pandoc-crossref. */
+function labelledEquation(node: NativeNode): boolean {
+  if (node.type !== 'paragraph' || node.data?.hName) return false;
+  const [math, label, ...rest] = (node.children ?? []).filter(
+    (child) => child.type !== 'text' || child.value?.trim(),
+  );
+  if (
+    math?.type !== 'inlineMath' ||
+    !String(math.data?.hProperties?.className).split(/\s+/).includes('math-block') ||
+    label?.type !== 'extendedAttributes' ||
+    rest.length ||
+    !parseAttributeList(label.value!)?.attributes.id?.startsWith('eq:')
+  )
+    return false;
+  node.type = 'math';
+  node.value = math.value;
+  node.data = { ...math.data, hName: 'div' };
+  node.attributeSources = [label.value!];
+  node.presentation = { attributes: {}, hidden: label.position ? [label.position] : [] };
+  delete node.children;
+  return true;
+}
+
 /** Attach syntax to native AST owners, then resolve every feature through one document index. */
 function applyAttributes(root: NativeNode): void {
   const report = (message: string) => (root.diagnostics ??= []).push(message),
@@ -129,6 +152,7 @@ function applyAttributes(root: NativeNode): void {
         if (item.position) node.presentation.hidden.push(item.position);
       }
     }
+    if (labelledEquation(node)) return;
     node.children.forEach(attach);
     const children: NativeNode[] = [];
     for (const child of node.children) {
@@ -190,6 +214,24 @@ function applyAttributes(root: NativeNode): void {
               },
               children: [previous],
             };
+          continue;
+        }
+        const last = !node.children
+          .slice(node.children.indexOf(child) + 1)
+          .some((after) => after.type !== 'text' || after.value?.trim());
+        if (
+          node.type === 'heading' &&
+          !list.kramdown &&
+          last &&
+          (!previous || previous.type === 'text')
+        ) {
+          (node.attributeSources ??= []).push(child.value!);
+          node.presentation ??= { attributes: {}, hidden: [] };
+          if (child.position) node.presentation.hidden.push(child.position);
+          // The empty child keeps the heading name that Obsidian's links use.
+          conceal(child);
+          delete child.presentation;
+          children.push(child);
           continue;
         }
         if (list.kramdown) {
@@ -359,7 +401,11 @@ function applyAttributes(root: NativeNode): void {
             node.children = [
               {
                 type: 'paragraph',
-                position: node.children?.[0]?.position,
+                // Obsidian reads the heading's name from this range.
+                position: node.children?.[0]?.position && {
+                  start: node.children[0].position.start,
+                  end: (node.children.at(-1)!.position ?? node.children[0].position).end,
+                },
                 data: {
                   hName: 'span',
                   hProperties: {

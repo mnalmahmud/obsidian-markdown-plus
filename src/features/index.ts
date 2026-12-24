@@ -1,4 +1,6 @@
 import type { SyntaxFeature } from '../document/feature';
+import { rawFormats } from './raw/syntax';
+import { titleBlocks } from './title-block/syntax';
 import { revisions } from './revisions/syntax';
 import { containers } from './containers/syntax';
 import { tables } from './tables/syntax';
@@ -19,6 +21,8 @@ import { footnotes } from './footnotes/syntax';
  * figure numbers.
  */
 export const syntaxFeatures: readonly SyntaxFeature[] = [
+  titleBlocks,
+  rawFormats,
   revisions,
   containers,
   tables,

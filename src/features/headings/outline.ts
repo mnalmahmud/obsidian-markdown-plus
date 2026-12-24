@@ -2,6 +2,7 @@ import { FileView, type App, type HeadingCache } from 'obsidian';
 import { replaceMethod } from '../../core/hooks';
 import type { NumberingRegistry } from '../../core/registry';
 import type { DocumentModel } from '../../core/types';
+import { parseAttributeList } from '../../document/attributes';
 import { headingNumber } from '../../document/headings';
 import { PresentationPatch } from '../../view/patch';
 
@@ -14,6 +15,13 @@ function outlineView(view: unknown): view is OutlineView {
   if (!(view instanceof FileView)) return false;
   const candidate = view as Partial<OutlineView>;
   return typeof candidate.getHeadings === 'function' && Array.isArray(candidate.cachedHeadingDom);
+}
+
+/** Obsidian keeps `{#sec:id}` in a heading's name. The Outline shows the name without it. */
+function headingText(name: string): string {
+  const at = name.lastIndexOf('{');
+  const attributes = at < 0 ? undefined : parseAttributeList(name.slice(at).trim());
+  return attributes && !attributes.kramdown ? name.slice(0, at).trimEnd() : name;
 }
 
 function attach(
@@ -32,10 +40,13 @@ function attach(
     const request = ++revision;
     const file = view.file;
     const metadata = file && enabled() && app.metadataCache.getFileCache(file);
-    if (file !== currentFile || !metadata || metadata.frontmatter?.numberSections !== true)
-      patch.restore();
+    const needed =
+      !!metadata &&
+      (metadata.frontmatter?.numberSections === true ||
+        !!metadata.headings?.some(({ heading }) => headingText(heading) !== heading));
+    if (file !== currentFile || !needed) patch.restore();
     currentFile = file;
-    if (!file || !metadata || metadata.frontmatter?.numberSections !== true) return;
+    if (!file || !metadata || !needed) return;
 
     const document = await prepare(await app.vault.cachedRead(file));
     if (
@@ -48,17 +59,19 @@ function attach(
     patch.restore();
     patch = new PresentationPatch();
     if (!Array.isArray(view.cachedHeadingDom)) return;
-    const numbers = new Map(
-        document.outline
-          ?.filter((heading) => heading.numbers)
-          .map((heading) => [heading.from, heading]),
-      ),
+    const headings = new Map(document.outline?.map((heading) => [heading.from, heading])),
       nativeHeadings = new Set(metadata.headings);
     for (const row of view.cachedHeadingDom) {
       if (!row?.innerEl?.classList?.contains('tree-item-inner') || !nativeHeadings.has(row.heading))
         continue;
-      const heading = numbers.get(row.heading.position.start.offset);
-      if (heading?.numbers && heading.level === row.heading.level)
+      const heading = headings.get(row.heading.position.start.offset);
+      if (!heading || heading.level !== row.heading.level) continue;
+      const text = row.innerEl.lastChild;
+      if (text?.nodeType === 3) {
+        const shown = headingText((text as Text).data);
+        if (shown !== (text as Text).data) patch.text(text as Text, shown);
+      }
+      if (heading.numbers)
         patch.attribute(
           row.innerEl,
           'data-extended-markdown-outline-number',

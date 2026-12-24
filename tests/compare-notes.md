@@ -166,3 +166,13 @@ One[^a].
 After^[Inline.].
 
 [^a]: Note.
+
+=====
+% Title
+% Author
+
+## Methods *x* {#sec:methods .a}
+
+$$x$$ {#eq:energy}
+
+See [Methods x], [@sec:methods] and [@eq:energy]. `<b>x</b>`{=html}

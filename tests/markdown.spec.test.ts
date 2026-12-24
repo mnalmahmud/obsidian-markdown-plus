@@ -128,6 +128,53 @@ const cases: Rule[] = [
     presentation: true,
   },
   {
+    spec: pandoc + '#heading-identifiers',
+    name: 'attributes at the end of a heading are not part of its text',
+    source:
+      '## Methods *now* {#sec:methods .wide}\n\n## Preface {-}\n\n[@sec:methods; @sec:preface]',
+    text: {
+      'h2.wide:not(:has(> .none))': ['Methods now '],
+      'h2.unnumbered': ['Preface '],
+    },
+    presentation: true,
+  },
+  {
+    spec: 'https://lierdakil.github.io/pandoc-crossref/#equation-labels',
+    name: 'a label after a display equation numbers it',
+    source: '$$x$$ {#eq:energy}\n\nSee [@eq:energy].',
+    text: { '.math-block > .extended-markdown-equation-number': ['(1)'], p: ['See Equation 1.'] },
+    presentation: true,
+  },
+  {
+    spec: pandoc + '#extension-implicit_header_references',
+    name: 'a heading name in brackets links to it unless a link definition has that name',
+    source:
+      '[My Heading], [text][my heading], [Ref][] and [none]\n\n# My Heading\n\n# Ref\n\n[ref]: https://example.com',
+    text: {
+      'a[data-extended-markdown-heading-reference="0"]': ['My Heading', 'text'],
+      'a[href="https://example.com"]': ['Ref'],
+      p: ['My Heading, text, Ref and [none]'],
+    },
+  },
+  {
+    spec: pandoc + '#extension-raw_attribute',
+    name: 'raw HTML is shown and raw text for other formats is left out',
+    source:
+      'A `<b>x</b>`{=html}`\\y`{=latex} b\n\n```{=html}\n<i>z</i>\n```\n\n```{=latex}\n\\w\n```',
+    text: { 'p > b': ['x'], p: ['A x b'], i: ['z'], 'code, pre': [] },
+  },
+  {
+    spec: pandoc + '#extension-pandoc_title_block',
+    name: 'percent lines at the start of a note are its title block',
+    source: '% My *title*\n  goes on\n% A; B\n% June\n\n% Not a title',
+    text: {
+      'header > h1.title': ['My title goes on'],
+      'header > .author': ['A; B'],
+      'header > .date': ['June'],
+      'header + p': ['% Not a title'],
+    },
+  },
+  {
     spec: critic,
     name: 'revision delimiters produce the five documented mark types',
     source: '{++add++} {--drop--} {~~before~>after~~} {==marked==}{>>review<<}',
