@@ -20,6 +20,12 @@ function presentLayouts(
     patch.style(column, 'flex-basis', width.endsWith('%') ? '0px' : width);
     if (width.endsWith('%')) patch.style(column, 'flex-grow', String(parseFloat(width)));
   }
+  for (const grid of owned('[layout-ncol]'))
+    patch.style(
+      grid,
+      'grid-template-columns',
+      `repeat(${grid.getAttribute('layout-ncol')}, minmax(0, 1fr))`,
+    );
   if (!navigation?.available) return;
   for (const [index, container] of owned('.panel-tabset').entries()) {
     const panels = [...container.children].filter((n): n is HTMLElement =>

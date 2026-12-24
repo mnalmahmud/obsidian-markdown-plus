@@ -231,6 +231,20 @@ const cases: Rule[] = [
     },
   },
   {
+    spec: quarto + '/authoring/figures.html#figure-panels',
+    name: 'a Div can lay out its blocks in columns, with or without a figure number',
+    source:
+      '::: {layout-ncol=2}\n\n![A](a.png)\n\n![B](b.png)\n\n:::\n\n::: {#fig:x layout-ncol=3}\n\n![C](c.png)\n\n![D](d.png)\n\nBoth.\n\n:::',
+    text: {
+      'div[layout-ncol="2"] > figure > figcaption': ['A', 'B'],
+      'figure[layout-ncol="3"] > figcaption': ['Both.'],
+    },
+    attributes: {
+      'div[layout-ncol]': { style: 'grid-template-columns: repeat(2, minmax(0, 1fr));' },
+    },
+    presentation: true,
+  },
+  {
     spec: quarto + '/authoring/cross-references.html',
     name: 'a figure label resolves in a forward reference',
     source: 'See @fig:survey.\n\n![Survey](sample.svg){#fig:survey}',

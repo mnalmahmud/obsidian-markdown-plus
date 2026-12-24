@@ -137,6 +137,7 @@ export function safeAttributes(
       result.width = value;
     else if (name === 'startFrom' && /^\d{1,7}$/.test(value) && Number(value) > 0)
       result[name] = value;
+    else if (name === 'layout-ncol' && /^(?:[1-9]|1[0-2])$/.test(value)) result[name] = value;
     else if (
       name === 'emphasize-lines' &&
       /^\d{1,7}(?:-\d{1,7})?(?:\s*,\s*\d{1,7}(?:-\d{1,7})?)*$/.test(value)
