@@ -36,6 +36,7 @@ These need a stated reason to stay:
 | Feature                                        | Why it stays                                                                  |
 | ---------------------------------------------- | ----------------------------------------------------------------------------- |
 | `{{TOC}}`                                      | MultiMarkdown syntax for placing a contents list inside a note                |
+| Notes on code lines                            | Quarto's syntax. Elsewhere it is still a comment and a numbered list          |
 | `emphasize-lines` on code                      | MyST's option name, written as a Pandoc attribute like the other code options |
 | Tabs                                           | Useful on screen, and the content is still normal headings and text in Pandoc |
 | Relative image sizes such as `![[a.png\|50%]]` | Extends Obsidian's own image size syntax                                      |

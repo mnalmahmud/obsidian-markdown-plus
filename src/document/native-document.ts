@@ -1,6 +1,6 @@
 import { isNativeBlock } from '../core/native-blocks';
 import type { NativeDocument, NativeNode } from '../core/syntax';
-import type { Markup, Metadata, Span, ProtectedRange } from '../core/types';
+import type { CodeNotes, Markup, Metadata, Span, ProtectedRange } from '../core/types';
 import { SourceText } from '../core/source';
 import type { DocumentNode, DocumentStructure } from '../core/structure';
 import { parseCitation } from './citations';
@@ -47,6 +47,7 @@ export function documentStructure(
   const referenceKeys = new Map<number, Span & { id: string }>();
   const locatorTerms = new Map<string, string>();
   const markup: Markup[] = [];
+  const codeNotes: CodeNotes[] = [];
   const presented = new Set<string>();
   const collectMarkup = (node: NativeNode) => {
     if (node.documentTarget) {
@@ -115,6 +116,26 @@ export function documentStructure(
         attributes: node.presentation.attributes,
         hidden: node.presentation.hidden.map((p) => ({ from: point(p.start), to: point(p.end) })),
       });
+    if (node.codeNotes && node.position) {
+      const { lines, ...notes } = node.codeNotes,
+        { from, to } = span(node.position),
+        line = (index: number) => {
+          const start = text.lines[index];
+          return { start, value: source.slice(start, text.lines[index + 1] ?? source.length) };
+        },
+        fence = node.position.start.line - 1,
+        first = fence + (/`{3}|~{3}/.test(line(fence).value) ? 1 : 0);
+      codeNotes.push({
+        ...notes,
+        from,
+        to,
+        markers: lines.map(({ line: index, marker, numbers }) => {
+          const { start, value } = line(first + index),
+            from = start + value.lastIndexOf(marker);
+          return { from, to: from + marker.length, numbers };
+        }),
+      });
+    }
     if (['comment', 'html', 'code', 'inlineCode', 'math', 'inlineMath', 'yaml'].includes(node.type))
       return;
     if (node.div && node.position)
@@ -227,6 +248,7 @@ export function documentStructure(
     diagnostics: tree.diagnostics ?? [],
     markup,
     ...(referenceKeys.size ? { crossReferenceKeys: [...referenceKeys.values()] } : {}),
+    ...(codeNotes.length ? { codeNotes } : {}),
     protectedRanges,
   };
 }

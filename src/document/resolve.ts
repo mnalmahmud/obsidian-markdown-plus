@@ -468,6 +468,7 @@ export function resolveDocument(
       outline,
       targets,
       crossReferenceKeys: structure.crossReferenceKeys,
+      codeNotes: structure.codeNotes,
       referenceOptions: structure.referenceOptions,
       frontmatter: frontmatterRange,
       citations,

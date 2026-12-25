@@ -46,6 +46,12 @@ export interface NativeNode {
   };
   referenceOptions?: ReferenceOptions;
   numberingEnd?: NumberingState;
+  codeNotes?: {
+    text: string;
+    lines: { line: number; marker: string; numbers: number[] }[];
+    labels: Record<number, string>;
+    list: number;
+  };
   codeLines?: { start: number; count: number; anchors: boolean };
   documentTarget?: {
     id: string;

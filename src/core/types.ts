@@ -23,6 +23,16 @@ export interface ReferenceOptions {
   chapters?: boolean;
   chaptersDepth?: number;
 }
+/** Explanations of code lines: `# <1>` ends a line, and item 1 of the list below explains it. */
+export interface CodeNotes extends Span {
+  /** The code without its markers. */
+  readonly text: string;
+  readonly markers: readonly (Span & { readonly numbers: readonly number[] })[];
+  /** The text of each list item, by its number. */
+  readonly labels: Readonly<Record<number, string>>;
+  /** The line of the list, counted from 0. */
+  readonly list: number;
+}
 /** The numbers in use at one place in a note, so that another note can go on from them. */
 export interface NumberingState {
   sections: number[];
@@ -168,6 +178,7 @@ export interface DocumentModel {
   readonly referenceOptions?: ReferenceOptions;
   readonly targets?: ReadonlyMap<string, DocumentTarget>;
   readonly crossReferenceKeys?: readonly (Span & { id: string })[];
+  readonly codeNotes?: readonly CodeNotes[];
   readonly frontmatter?: Span;
   readonly citations: readonly CitationModel[];
   readonly examples: ReadonlyMap<string, { ordinal: number; context: Context; target: number }>;

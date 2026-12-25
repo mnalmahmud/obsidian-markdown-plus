@@ -1,10 +1,18 @@
 import { editorLivePreviewField } from 'obsidian';
 import type { EditorState, Range } from '@codemirror/state';
-import { Decoration, EditorView, gutter, GutterMarker } from '@codemirror/view';
+import {
+  Decoration,
+  EditorView,
+  gutter,
+  GutterMarker,
+  ViewPlugin,
+  WidgetType,
+} from '@codemirror/view';
 import { editorAnalysis } from '../../view/analysis';
-import type { DocumentModel } from '../../core/types';
+import type { NumberingRegistry } from '../../core/registry';
+import type { CodeNotes, DocumentModel } from '../../core/types';
 import type { PresentationPatch } from '../../view/patch';
-import type { ViewFeature } from '../../view/feature';
+import type { FeatureHost, ReadingContext, ViewFeature } from '../../view/feature';
 let sequence = 0;
 /** Add a gutter beside native highlighted code; copy text and highlighting are untouched. */
 function presentCodeLines(root: HTMLElement, patch: PresentationPatch) {
@@ -80,6 +88,109 @@ function presentCodeAttributes(root: HTMLElement, patch: PresentationPatch) {
     );
   }
 }
+/** Numbers in the numerals that the list of explanations uses. */
+function noteNumber(
+  number: number,
+  notes: CodeNotes | undefined,
+  document: DocumentModel,
+  registry: NumberingRegistry,
+) {
+  const list = notes && document.lists.find(({ line }) => line === notes.list);
+  return list ? registry.format(number, list.context.system).text : String(number);
+}
+/**
+ * A layer over the code, so that highlighting and copied text are untouched. Its rows repeat the
+ * text invisibly, so that each number stands at the end of its line even when lines wrap.
+ */
+function presentCodeNotes({ root, binding, registry, patch }: ReadingContext) {
+  for (const code of root.querySelectorAll<HTMLElement>('[data-extended-markdown-code-notes]')) {
+    const pre = code.closest('pre');
+    if (!pre) continue;
+    const { block, lines } = JSON.parse(code.dataset.extendedMarkdownCodeNotes!) as {
+      block: number;
+      lines: [line: number, numbers: number[]][];
+    };
+    const text = code.textContent!.replace(/\n$/, ''),
+      notes = binding.document.codeNotes?.find((notes) => notes.text === text),
+      // The same element as the code, so that a theme gives both the same size and wrapping.
+      layer = pre.ownerDocument.createElement('code');
+    layer.className = 'extended-markdown-code-notes';
+    for (const [line, value] of text.split('\n').entries()) {
+      const row = pre.ownerDocument.createElement('span'),
+        marks = pre.ownerDocument.createElement('span');
+      // Not a text node, or searching the page would find every line twice.
+      row.dataset.line = value;
+      for (const number of lines.find(([at]) => at === line)?.[1] ?? []) {
+        const mark = pre.ownerDocument.createElement('span');
+        mark.className = 'extended-markdown-code-note';
+        mark.dataset.extendedMarkdownCodeNote = `${block}-${number}`;
+        mark.textContent = noteNumber(number, notes, binding.document, registry);
+        marks.append(mark);
+      }
+      row.append(marks);
+      layer.append(row);
+    }
+    patch.attribute(pre, 'class', [...pre.classList, 'extended-markdown-noted-code'].join(' '));
+    code.after(layer);
+    patch.inserted(layer);
+  }
+  // Pointing at a number or an explanation marks the other one.
+  for (const part of root.querySelectorAll<HTMLElement>('[data-extended-markdown-code-note]')) {
+    const mark = (event: Event) => {
+      const page = part.closest('.internal-embed, .markdown-preview-view, .markdown-rendered');
+      for (const other of page?.querySelectorAll(
+        `[data-extended-markdown-code-note="${part.dataset.extendedMarkdownCodeNote}"]`,
+      ) ?? [])
+        other.classList.toggle('is-active', event.type === 'mouseenter');
+    };
+    part.addEventListener('mouseenter', mark);
+    part.addEventListener('mouseleave', mark);
+    patch.cleanup(() => {
+      part.removeEventListener('mouseenter', mark);
+      part.removeEventListener('mouseleave', mark);
+      part.classList.remove('is-active');
+    });
+  }
+}
+class NoteMarks extends WidgetType {
+  constructor(readonly notes: readonly { number: string; label: string }[]) {
+    super();
+  }
+  eq(other: NoteMarks) {
+    return JSON.stringify(this.notes) === JSON.stringify(other.notes);
+  }
+  toDOM(view: EditorView) {
+    const root = view.dom.ownerDocument.createElement('span');
+    for (const { number, label } of this.notes) {
+      const mark = view.dom.ownerDocument.createElement('span');
+      mark.className = 'extended-markdown-code-note';
+      mark.textContent = number;
+      // Obsidian shows this as a tooltip.
+      mark.setAttribute('aria-label', label);
+      root.append(mark);
+    }
+    return root;
+  }
+  ignoreEvent() {
+    return false;
+  }
+}
+/** Each marker is its number until the cursor is on that line. */
+function codeNoteMarks(state: EditorState, registry: NumberingRegistry, document?: DocumentModel) {
+  const marks: Range<Decoration>[] = [];
+  for (const notes of document?.codeNotes ?? [])
+    for (const { from, to, numbers } of notes.markers) {
+      const line = state.doc.lineAt(from);
+      if (state.selection.ranges.some((range) => range.from <= line.to && range.to >= line.from))
+        continue;
+      const shown = numbers.map((number) => ({
+        number: noteNumber(number, notes, document!, registry),
+        label: notes.labels[number],
+      }));
+      marks.push(Decoration.replace({ widget: new NoteMarks(shown) }).range(from, to));
+    }
+  return Decoration.set(marks, true);
+}
 class LineNumber extends GutterMarker {
   constructor(readonly number: number) {
     super();
@@ -118,7 +229,7 @@ function codeAttributeLines(state: EditorState, document?: DocumentModel) {
   }
   return Decoration.set(lines, true);
 }
-function codeLineExtension(host: { analyze(source: string): DocumentModel }) {
+function codeLineExtension(host: FeatureHost) {
   const analysis = editorAnalysis(host);
   return [
     analysis.extension,
@@ -130,6 +241,30 @@ function codeLineExtension(host: { analyze(source: string): DocumentModel }) {
           : undefined,
       ),
     ),
+    EditorView.decorations.compute([analysis.field, editorLivePreviewField, 'selection'], (state) =>
+      codeNoteMarks(
+        state,
+        host.registry,
+        state.field(editorLivePreviewField, false)
+          ? state.field(analysis.field).document
+          : undefined,
+      ),
+    ),
+    // CodeMirror does not pass on events from Obsidian's copy label.
+    ViewPlugin.define((view) => {
+      const copy = (event: Event) => {
+        const label = (event.target as HTMLElement).closest('.code-block-flair');
+        if (!label || !view.state.field(editorLivePreviewField, false)) return;
+        const at = view.posAtDOM(label),
+          notes = view.state
+            .field(analysis.field)
+            .document?.codeNotes?.find(({ from, to }) => from <= at && at <= to);
+        // Obsidian has just copied the code with its markers.
+        if (notes) void label.ownerDocument.defaultView?.navigator.clipboard.writeText(notes.text);
+      };
+      view.dom.addEventListener('click', copy);
+      return { destroy: () => view.dom.removeEventListener('click', copy) };
+    }),
     gutter({
       class: 'extended-markdown-code-lines',
       lineMarkerChange(update) {
@@ -156,7 +291,9 @@ function codeLineExtension(host: { analyze(source: string): DocumentModel }) {
 
 export const codeView: ViewFeature = {
   name: 'code',
-  present: ({ root, patch }) => {
+  present: (context) => {
+    const { root, patch } = context;
+    presentCodeNotes(context);
     presentCodeLines(root, patch);
     presentCodeAttributes(root, patch);
   },

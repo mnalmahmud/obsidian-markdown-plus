@@ -416,6 +416,40 @@ test('a note goes on from the numbers of the note before it, as one long documen
   }
 });
 
+test('a code line takes its note from the numbered list right below the code', () => {
+  const list = '\n\n1. One\n2. *Two*';
+  const block = (code: string, after = list) =>
+    analyze(`Start\n\n\`\`\`js\n${code}\n\`\`\`${after}`, new NumberingRegistry());
+  for (const [line, clean, numbers] of [
+    ['a() // <1>', 'a()', [1]],
+    ['a()  # <1> <2>', 'a()', [1, 2]],
+    ['a /* <2> */  ', 'a', [2]],
+    ['<b></b> <!-- <1> -->', '<b></b>', [1]],
+    ['{"a": 1} <1>', '{"a": 1}', [1]],
+    ['a() // why <1>', 'a() // why', [1]],
+  ] as const) {
+    const { codeNotes, source } = block(`x\n${line}\ny`);
+    assert.equal(codeNotes?.[0].text, `x\n${clean}\ny`, line);
+    const [marker] = codeNotes![0].markers;
+    assert.deepEqual([...marker.numbers], numbers);
+    assert.match(source.slice(marker.from, marker.to), /^\S*.*<\d>( -->| \*\/)?$/);
+    assert.equal(source.slice(0, marker.from).split('\n').at(-1)!.trimEnd(), clean);
+    assert.deepEqual({ ...codeNotes![0].labels }, { 1: 'One', 2: 'Two' });
+  }
+  // Not at the end, part of the code, or without an item in a list right below.
+  for (const line of ['a = "# <1>"', 'let a: List<1>', 'a <3>', 'a <1> <3>', '<1> a'])
+    assert.equal(block(line).codeNotes, undefined, line);
+  for (const after of ['', '\n\n- One', '\n\nText\n\n1. One', '\n\na. One'])
+    assert.equal(block('a // <1>', after).codeNotes, undefined, after);
+  const quoted = '> [!note] T\n> ```js\n> a // <1>\n> ```\n>\n> 1. One';
+  const [marker] = analyze(quoted, new NumberingRegistry()).codeNotes![0].markers;
+  assert.equal(quoted.slice(marker.from, marker.to), '// <1>');
+  assert.match(
+    nativeHtml(quoted),
+    /<code[^>]*data-extended-markdown-code-notes="[^"]+"[^>]*>a\n<\/code>/,
+  );
+});
+
 test('a renamed property is the one new key with the same value', () => {
   const before = { price: 40, limits: { daily: 7, weekly: 9 }, note: 'x' };
   for (const [after, name, expected] of [

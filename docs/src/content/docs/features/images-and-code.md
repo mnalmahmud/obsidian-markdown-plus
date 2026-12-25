@@ -42,6 +42,24 @@ See [@lst:hello].
 
 `.numberLines` shows the gutter. A positive `startFrom` changes the initial line number. `.lineAnchors` adds anchors in Reading View and PDF. Hyphenated class names also work. A labelled listing can display a plain-text `caption` below Obsidian's native editable code block in Live Preview. Native highlighting and copied code remain intact. [Pandoc code attributes](https://pandoc.org/MANUAL.html#extension-fenced_code_attributes) · [pandoc-crossref listing labels](https://lierdakil.github.io/pandoc-crossref/#code-block-labels)
 
+## Notes on code lines
+
+````md
+```python
+import sys  # <1>
+print(sys.argv)  # <2>
+```
+
+1. Load the module.
+2. Show the arguments.
+````
+
+End a line with a number in angle brackets, and explain it in a numbered list right below the code. The marker becomes a small number at the end of the line. The marker can be a comment, or stand alone in languages without comments, as in `{"a": 1} <1>`. Several lines can share a number, and a line can have several, as in `# <1> <2>`.
+
+In Reading View, pointing at a number highlights its explanation, and the other way round. In Live Preview, pointing at a number shows the explanation, and the marker comes back while the cursor is on its line. The copy button leaves the markers out.
+
+A marker whose number is not in the list stays as you wrote it. If you embed only the code block, without its list, its markers stay too. [Quarto code annotation](https://quarto.org/docs/authoring/code-annotation.html) · [AsciiDoc callouts](https://docs.asciidoctor.org/asciidoc/latest/verbatim/callouts/)
+
 ## File names and emphasized lines
 
 ````md

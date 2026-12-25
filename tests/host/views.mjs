@@ -20,6 +20,7 @@ export const viewCases = [
   ['Obsidian block IDs number figures and their links', blockFigures],
   ['Embeds inside a sentence continue the sentence', inlineEmbeds],
   ['Property values show in the text and follow the Properties', propertyValues],
+  ['Notes on code lines show beside the code and stay out of copies', codeNotes],
   ['Property embeds follow a renamed property', propertyRenames],
   ['Numbering continues from the previous note', continuedNumbering],
   ['Table cells merge, and come apart while the table is edited', mergedCells],
@@ -815,6 +816,71 @@ async function propertyValues(client) {
     live: expected,
     editing: 'Costs ![[prices#:price]]',
     suggested: [[{ name: 'limits.daily', text: '7' }], '![[prices#:limits.daily]]', 25],
+  });
+}
+async function codeNotes(client) {
+  const result = await client.run(async () => {
+    const { open, wait } = nativeTest;
+    const lines = Array.from({ length: 30 }, (_, at) => `print(${at})`);
+    lines[2] = `print("${'a long line that wraps '.repeat(12)}")`;
+    const clean = ['import sys', ...lines, 'x = "# <2>"'].join('\n');
+    const code = ['import sys  # <1>', ...lines, 'x = "# <2>"  # <2> <3>'].join('\n');
+    const file = await app.vault.create(
+      'code-notes.md',
+      `Start\n\n\`\`\`python\n${code}\n\`\`\`\n\n1. Load.\n2. Use.\n3. More.\n`,
+    );
+    const { clipboard } = navigator,
+      copies = [];
+    clipboard.writeText = async (text) => void copies.push(text);
+    try {
+      const reading = (await open(file.path, 'reading')).previewMode.containerEl;
+      const marks = await wait('the numbers', () => {
+        const found = [...reading.querySelectorAll('pre .extended-markdown-code-note')];
+        return found.length === 3 && reading.querySelector('pre .token') && found;
+      });
+      const text = document.createTreeWalker(reading.querySelector('pre code'), 4);
+      let last;
+      while (text.nextNode()) if (text.currentNode.data.trim()) last = text.currentNode;
+      const range = document.createRange();
+      range.selectNodeContents(last);
+      const middle = ({ top, bottom }) => (top + bottom) / 2;
+      const line = middle(range.getBoundingClientRect());
+      // Also below a line that wraps.
+      const aligned = Math.abs(middle(marks[1].getBoundingClientRect()) - line) < 4;
+      (await wait('the copy button', () => reading.querySelector('.copy-code-button'))).click();
+      marks[0].dispatchEvent(new MouseEvent('mouseenter'));
+      const active = [...reading.querySelectorAll('li.is-active')].map((e) => e.textContent.trim());
+
+      const view = await open(file.path, 'live');
+      const content = view.editor.cm.contentDOM;
+      const shown = () =>
+        [...content.querySelectorAll('.extended-markdown-code-note')].map(
+          (e) => `${e.textContent} ${e.getAttribute('aria-label')}`,
+        );
+      view.editor.setCursor(0, 0);
+      const live = await wait('the numbers in Live Preview', () => shown().length && shown());
+      (await wait('the language label', () => content.querySelector('.code-block-flair'))).click();
+      view.editor.setCursor(3, 0);
+      const editing = await wait('the marker', () => content.textContent.includes('# <1>'));
+      return {
+        marks: marks.map((e) => e.textContent),
+        aligned,
+        active,
+        live: live[0],
+        editing,
+        copies: [copies[0].trimEnd(), copies.at(-1)].map((copy) => copy === clean),
+      };
+    } finally {
+      delete clipboard.writeText;
+    }
+  });
+  assert.deepEqual(result, {
+    marks: ['1', '2', '3'],
+    aligned: true,
+    active: ['Load.'],
+    live: '1 Load.',
+    editing: true,
+    copies: [true, true],
   });
 }
 async function propertyRenames(client) {

@@ -4,6 +4,7 @@ import type {
   CitationItem,
   CitationSyntax,
   ReferenceKind,
+  CodeNotes,
   NumberingState,
   ReferenceOptions,
   ListConvention,
@@ -73,5 +74,6 @@ export interface DocumentStructure {
   readonly diagnostics: readonly string[];
   readonly markup: readonly Markup[];
   readonly crossReferenceKeys?: readonly (Span & { id: string })[];
+  readonly codeNotes?: readonly CodeNotes[];
   readonly protectedRanges: readonly ProtectedRange[];
 }

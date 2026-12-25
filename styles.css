@@ -212,8 +212,10 @@ pre.extended-markdown-numbered-code {
   grid-template-columns: max-content minmax(0, 1fr);
   column-gap: 1em;
 }
+/* The same size as the code, so that every number stays beside its line. */
 .extended-markdown-code-gutter {
   font: inherit;
+  font-size: var(--code-size);
   line-height: inherit;
   color: var(--text-muted);
   user-select: none;
@@ -247,6 +249,55 @@ pre.extended-markdown-numbered-code {
   white-space: pre;
   background-image: var(--extended-markdown-emphasis);
   print-color-adjust: exact;
+}
+pre.extended-markdown-noted-code {
+  display: grid;
+}
+pre.extended-markdown-noted-code > code {
+  grid-area: 1 / -2;
+}
+code.extended-markdown-code-notes {
+  pointer-events: none;
+  user-select: none;
+}
+.extended-markdown-code-notes > * {
+  display: block;
+  min-height: 1lh;
+}
+.extended-markdown-code-notes > *::before {
+  content: attr(data-line);
+  visibility: hidden;
+}
+/* Takes no room, so that a number never makes its line wrap. */
+.extended-markdown-code-notes > * > * {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  height: 1lh;
+  margin-inline-start: 1em;
+  pointer-events: auto;
+}
+.extended-markdown-code-note:not(li) {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 1.5em;
+  height: 1.5em;
+  margin-inline-end: 0.3em;
+  padding-inline: 0.3em;
+  border: 1px solid currentColor;
+  border-radius: 1em;
+  color: var(--text-accent);
+  font-family: var(--font-interface);
+  font-size: 0.8em;
+  line-height: calc(1.5em - 2px);
+  text-align: center;
+}
+.extended-markdown-code-note.is-active {
+  background-color: var(--text-accent);
+  color: var(--background-primary);
+}
+li[data-extended-markdown-code-note].is-active {
+  background-color: var(--highlight-background, var(--text-highlight-bg));
 }
 .cm-line.extended-markdown-emphasized-line {
   background-image: linear-gradient(
