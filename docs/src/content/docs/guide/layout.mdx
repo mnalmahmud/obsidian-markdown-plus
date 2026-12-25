@@ -1,0 +1,84 @@
+---
+title: Layout
+description: Place content in columns, grids and tabs.
+---
+
+import Result from '../../../components/Result.astro';
+
+A container starts with `:::` and options in braces, and ends with `:::`. Anything can go inside, including links, callouts and embeds.
+
+## Columns
+
+```md
+:::: {.columns}
+
+::: {.column width="40%"}
+**Before**
+
+Write everything in one long note.
+:::
+
+::: {.column width="60%"}
+**After**
+
+Split the note by topic, and connect the parts with links.
+:::
+
+::::
+```
+
+<Result name="columns" alt="Two columns of text, the left one narrower than the right one." />
+
+The outer container has one more colon than the inner ones, so you can see which end belongs to it. In a narrow pane, the columns move below each other.
+
+A width can use `%`, `px`, `em`, `rem`, `ch` or `vw`.
+
+## Grids
+
+`layout-ncol` places blocks in columns of the same width. Leave a blank line between the blocks.
+
+```md
+::: {layout-ncol=2}
+
+![[before.svg]]
+
+![[after.svg]]
+
+:::
+```
+
+<Result name="grid" alt="Two images side by side at the same width." />
+
+## Tabs
+
+Each heading inside `.panel-tabset` becomes a tab.
+
+```md
+::: {.panel-tabset}
+
+## Windows
+
+Press **Ctrl+P** to open the command palette.
+
+## macOS
+
+Press **Cmd+P** to open the command palette.
+
+:::
+```
+
+<Result name="tabs" alt="Two tabs named Windows and macOS, with the text for Windows visible." />
+
+Use the arrow keys to move between tabs. Links to a heading open its tab. In a PDF, all tabs are printed below each other.
+
+## Your own styles
+
+Give a container any class, and style it with a [CSS snippet](https://help.obsidian.md/snippets):
+
+```md
+::: {.summary}
+
+The most important points.
+
+:::
+```

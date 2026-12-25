@@ -1,0 +1,75 @@
+---
+title: Equations and theorems
+description: Number equations, theorems, definitions and proofs.
+---
+
+import Result from '../../../components/Result.astro';
+
+## Number an equation
+
+Give the equation a block ID that starts with `eq-`.
+
+```md
+$$E = mc^2$$
+^eq-energy
+
+[[#^eq-energy]] relates mass and energy.
+```
+
+<Result name="equation" alt="The equation E = mc² with the number (1) on the right, and a sentence that starts with a link to it." />
+
+To number every equation in a note, add `autoEqnLabels: true` to its Properties.
+
+You can also write the name as an attribute, `{#eq:energy}`, and refer to it with `[@eq:energy]`. Put it right after a one-line equation, or on the next line when the equation has several lines.
+
+## Theorems and definitions
+
+Use a callout with a title, and name it below.
+
+```md
+> [!theorem] Pythagoras
+> In a right triangle, $a^2 + b^2 = c^2$.
+
+^thm-pythagoras
+
+[[#^thm-pythagoras]] gives the length of the third side.
+```
+
+<Result name="theorem" alt="A callout titled Theorem 1: Pythagoras, and a sentence that starts with the link Theorem 1." />
+
+| Start the name with | It is called |
+| ------------------- | ------------ |
+| `^thm-`             | Theorem      |
+| `^lem-`             | Lemma        |
+| `^cor-`             | Corollary    |
+| `^prp-`             | Proposition  |
+| `^cnj-`             | Conjecture   |
+| `^def-`             | Definition   |
+| `^exm-`             | Example      |
+| `^exr-`             | Exercise     |
+
+Each kind counts on its own.
+
+## Plain theorems and proofs
+
+If you don't want a callout's box, use a container. Its first heading is the theorem's name, and you can leave it out.
+
+```md
+::: {#thm:sum}
+
+## Even numbers
+
+The sum of two even numbers is even.
+
+:::
+
+::: {.proof}
+
+If $a = 2m$ and $b = 2n$, then $a + b = 2(m + n)$.
+
+:::
+```
+
+<Result name="proof" alt="Theorem 1 (Even numbers) followed by its text, then a proof." />
+
+Refer to it with `[@thm:sum]`.

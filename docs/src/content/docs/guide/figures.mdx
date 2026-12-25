@@ -1,0 +1,108 @@
+---
+title: Figures and references
+description: Number figures, tables, code and more, and link to them by number.
+---
+
+import Result from '../../../components/Result.astro';
+
+Give a block a name, and Markdown Plus numbers it. Link to the block, and the link shows its number.
+
+```md
+![[flow.svg|How a request is handled]] ^fig-flow
+
+As [[#^fig-flow]] shows, every request is checked first.
+```
+
+<Result name="figure" alt="An image with the caption Figure 1: How a request is handled, and a sentence with a link that reads Figure 1." />
+
+The name is a normal Obsidian block ID. Only its beginning matters: `fig-` makes it a figure. The links are normal Obsidian links too, so suggestions, hover previews and backlinks work as usual.
+
+When you add, move or remove a figure, all numbers and links follow.
+
+## What you can number
+
+| Start the name with | To number                            | Where the caption comes from                                                              |
+| ------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `^fig-`             | An image, diagram or any other block | The image's text, or a `Figure:` line                                                     |
+| `^tbl-`             | A table                              | A `Table:` line                                                                           |
+| `^lst-`             | A code block                         | A `Listing:` line                                                                         |
+| `^eq-`              | An equation between `$$`             | No caption                                                                                |
+| `^thm-` and others  | A callout or container               | The callout's title. See [Equations and theorems](../equations/#theorems-and-definitions) |
+
+Each kind counts on its own.
+
+## Add a caption
+
+An image uses its own text as the caption. For any other block, write a line that starts with `Figure:`, `Table:` or `Listing:` next to it.
+
+```md
+| Year | Visits |
+| ---- | -----: |
+| 2024 | 1,240  |
+| 2025 | 1,910  |
+
+Table: Visits per year
+
+^tbl-visits
+
+[[#^tbl-visits]] shows the growth.
+```
+
+<Result name="table-caption" alt="A table with the caption Table 1: Visits per year, and a sentence that starts with the link Table 1." />
+
+Put the name after an image on the same line. For other blocks, put it on its own line below.
+
+## Link to a number
+
+| You write                      | It shows                         |
+| ------------------------------ | -------------------------------- |
+| `[[#^fig-flow]]`               | Figure 1                         |
+| `[[Report#^fig-flow]]`         | Figure 1, from the note “Report” |
+| `[[#^fig-flow\|this diagram]]` | this diagram                     |
+
+## Group several images
+
+Put images in a container, write one caption, and name the group. Each image gets a letter.
+
+```md
+::: {layout-ncol=2}
+
+![[before.svg|Before]] ^fig-before
+
+![[after.svg|After]] ^fig-after
+
+The page before and after the redesign.
+
+:::
+
+^fig-redesign
+
+The new layout in [[#^fig-after]] has more room.
+```
+
+<Result name="subfigures" alt="Two images side by side, labelled a and b, with one caption: Figure 1: The page before and after the redesign." />
+
+`layout-ncol=2` places the images in two columns. See [Layout](../layout/) for more.
+
+## Shorter references with @
+
+You can also name a target with an attribute, such as `{#fig:flow}`, and refer to it with `[@fig:flow]`. This form works inside one note. Use it when you want to:
+
+- refer to several targets at once: `[@fig:a; @fig:b]`
+- leave out the word “Figure”: `[-@fig:flow]`
+- use your own word: `[Diagram @fig:flow]`
+- refer to a numbered heading: `[@sec:methods]`
+
+```md
+![How a request is handled](flow.svg){#fig:flow}
+
+See [@fig:flow], or just number [-@fig:flow].
+```
+
+<Result name="at-reference" alt="A figure with a caption, and a sentence that reads: See Figure 1, or just number 1." />
+
+A block ID uses a hyphen, as in `^fig-flow`. An attribute uses a colon, as in `{#fig:flow}`. Type `@` to see every target in the note. [Attributes and references](../../reference/attributes/#references) lists all forms.
+
+## Rename a target
+
+Put the cursor on an `@` reference or its target and run **Rename cross-reference**. The target and all its references in the note change together.

@@ -32,14 +32,16 @@ function corpus() {
   const vault = readdirSync('tests/vault')
     .filter((name) => name.endsWith('.md'))
     .map((name) => readFileSync(join('tests/vault', name), 'utf8'));
-  const directory = 'docs/src/content/docs/features';
-  const examples = readdirSync(directory).flatMap((name) =>
-    [
-      ...readFileSync(join(directory, name), 'utf8').matchAll(
-        /^(`{3,})(?:md|markdown)[^\n]*\n([\s\S]*?)^\1$/gm,
-      ),
-    ].map((match) => match[2]),
-  );
+  const directory = 'docs/src/content/docs';
+  const examples = readdirSync(directory, { recursive: true })
+    .filter((name) => /\.mdx?$/.test(name))
+    .flatMap((name) =>
+      [
+        ...readFileSync(join(directory, name), 'utf8').matchAll(
+          /^(`{3,})(?:md|markdown)[^\n]*\n([\s\S]*?)^\1$/gm,
+        ),
+      ].map((match) => match[2]),
+    );
   const extra = readFileSync('tests/compare-notes.md', 'utf8').split(/^=====$/m);
   const notes = [...vault, ...examples, ...extra].map((note) => note.replace(/^\n+/, ''));
   const blocks = notes

@@ -1,0 +1,74 @@
+---
+title: Lists
+description: Use letters and Roman numerals, define terms, and number examples.
+---
+
+import Result from '../../../components/Result.astro';
+
+## Letters and Roman numerals
+
+```md
+a. First
+b. Second
+
+(1) One
+(2) Two
+
+iv. Four
+v. Five
+```
+
+<Result name="fancy-lists" alt="Three lists: one with a and b, one with 1 and 2 in parentheses, and one that starts at the Roman numeral iv." />
+
+The list starts at the number or letter you write first. Press **Enter** to continue it, and the markers after it are updated. Write `#.` to let the plugin choose the number.
+
+:::note
+After a capital letter with a period, use two spaces: `A.  First`. One space would turn names such as “B. Russell” into a list.
+:::
+
+## Define terms
+
+Write the term on one line, and start the next line with `: `.
+
+```md
+Vault
+: A folder on your device that holds your notes.
+
+Property
+: A named value at the top of a note.
+: Also called front matter.
+```
+
+<Result name="definitions" alt="The terms Vault and Property, each followed by its indented definitions." />
+
+Indent by four spaces to add more paragraphs to a definition.
+
+## Number examples across the note
+
+Examples share one sequence in the whole note, even with text between them. Give one a name to refer to it.
+
+```md
+(@open) The window is open.
+
+This sentence is a statement, but the next one is a question.
+
+(@ask) Is the window open?
+
+Compare (@open) with (@ask).
+```
+
+<Result name="examples" alt="Two examples numbered 1 and 2 with text between them, and the sentence: Compare (1) with (2)." />
+
+A plain `(@)` makes an example without a name.
+
+## Keep line breaks
+
+Start each line with `|` and a space to keep line breaks and indentation, for example in a poem or an address.
+
+```md
+| The rain is over,
+|    and the garden
+| breathes again.
+```
+
+<Result name="line-block" alt="Three lines of verse with the second one indented." />

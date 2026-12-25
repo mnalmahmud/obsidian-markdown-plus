@@ -1,0 +1,92 @@
+---
+title: Section numbers and contents
+description: Number your headings and add a table of contents.
+---
+
+import Result from '../../../components/Result.astro';
+
+## Number the headings
+
+Add this to the note's Properties:
+
+```md
+---
+numberSections: true
+sectionsDepth: -1
+---
+
+# Introduction
+
+# Methods
+
+## Survey
+
+## Interviews
+
+# Results
+```
+
+<Result name="section-numbers" alt="Headings numbered 1 Introduction, 2 Methods, 2.1 Survey, 2.2 Interviews and 3 Results." />
+
+The numbers show in the note, in exported PDFs and in the Outline. Your headings stay the same in the file, so links to them keep working.
+
+`sectionsDepth` sets how many heading levels get a number. `-1` numbers all of them.
+
+To skip a heading, put `{-}` after it:
+
+```md
+# Preface {-}
+```
+
+## Add a table of contents
+
+Write `{{TOC}}` on its own line, or run **Insert contents list**.
+
+```md
+{{TOC}}
+
+# Introduction
+
+# Methods
+
+## Survey
+
+## Interviews
+```
+
+<Result name="contents" alt="A list of links to the headings Introduction, Methods, Survey and Interviews, above the headings themselves." />
+
+| You write     | It lists       |
+| ------------- | -------------- |
+| `{{TOC}}`     | All headings   |
+| `{{TOC:2}}`   | Only level 2   |
+| `{{TOC:2-3}}` | Levels 2 and 3 |
+
+For a title or a numbered list, add a line above it:
+
+```md
+{.numbered title="On this page"}
+{{TOC}}
+```
+
+To leave a heading out of the contents, write `{.no_toc}` after it.
+
+## Refer to a section
+
+Name the heading with an attribute, then refer to it with `@`.
+
+```md
+---
+numberSections: true
+---
+
+# Methods {#sec:methods}
+
+We describe the survey in [@sec:methods].
+```
+
+<Result name="section-reference" alt="The heading 1 Methods, and a sentence that ends with a link reading Section 1." />
+
+:::note
+Obsidian counts `{#sec:methods}` as part of the heading's name, so its own search and heading links show it. To keep the name clean, put the attribute on the line above the heading.
+:::

@@ -1,0 +1,67 @@
+---
+title: Languages and numerals
+description: Show lists and footnotes in the numerals of your language.
+---
+
+import Result from '../../../components/Result.astro';
+
+Set a language, and list numbers, footnotes and labels use its numerals. The numbers in your file stay the same.
+
+```md
+::: {lang=bn}
+
+5. প্রথম
+6. দ্বিতীয়
+7. তৃতীয়
+
+:::
+```
+
+<Result name="numerals" alt="A list numbered with the Bengali digits for 5, 6 and 7." />
+
+For a whole note, set the language in Properties:
+
+```yaml
+---
+lang: ar
+dir: rtl
+---
+```
+
+`dir` sets the text direction: `rtl`, `ltr` or `auto`.
+
+## Choose a numeral system
+
+Add `-u-nu-` and the name of a system to the language.
+
+| You write              | Twelve looks like |
+| ---------------------- | ----------------- |
+| `lang=bn`              | ১২                |
+| `lang=fa`              | ۱۲                |
+| `lang=ar-u-nu-latn`    | 12                |
+| `lang=en-u-nu-roman`   | XII               |
+| `lang=zh-u-nu-hanidec` | 一二              |
+| `lang=zh-u-nu-hans`    | 十二              |
+
+The names come from the [Unicode list of numbering systems](https://www.unicode.org/reports/tr35/tr35-numbers.html#Numbering_Systems).
+
+If a numeral looks wrong or missing, run **Show Markdown diagnostics** to see which system is used. The font must contain the characters.
+
+## Labels in your language
+
+Words such as “Figure” are in English. Change them in Properties:
+
+```md
+---
+lang: de
+figPrefix: Abbildung
+---
+
+![[flow.svg|So wird eine Anfrage bearbeitet|60%]] ^fig-ablauf
+
+Siehe [[#^fig-ablauf]].
+```
+
+<Result name="translated-label" alt="An image with a German caption, and a German sentence with a link to it that reads Abbildung 1." />
+
+[Note Properties](../../reference/note-properties/#labels) lists the Property for each kind.

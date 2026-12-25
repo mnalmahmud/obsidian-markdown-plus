@@ -1,0 +1,42 @@
+---
+title: Nested Properties
+description: Edit objects and lists inside a note’s Properties.
+---
+
+import Result from '../../../components/Result.astro';
+
+Obsidian shows simple Properties, but not objects inside them. Markdown Plus lets you view and edit both in the normal Properties panel.
+
+```md
+---
+title: Field report
+author:
+  name: Alice
+  contacts:
+    - kind: email
+      value: alice@example.org
+---
+```
+
+<Result name="nested-properties" mode="properties" alt="The Properties panel with an author object opened. It shows the author's name and a list of contacts." />
+
+## Create one
+
+1. In Live Preview, choose **Add property** and type a name.
+2. Click the icon beside it and choose **Property type → Nested**.
+3. Choose **Add property** for an object, or **Add item** for a list.
+
+If you can't see the panel, set **Settings → Editor → Properties in document** to **Visible**.
+
+## Use the keyboard
+
+| Key                       | What it does                              |
+| ------------------------- | ----------------------------------------- |
+| **Up**, **Down**, **Tab** | Move between rows                         |
+| **Left**                  | Edit the name                             |
+| **Right**                 | Edit the value, or open and close a group |
+| **Escape**                | Go back to the row                        |
+
+:::tip
+You can show any of these values in your text. See [Reuse content](../reuse/#a-property).
+:::

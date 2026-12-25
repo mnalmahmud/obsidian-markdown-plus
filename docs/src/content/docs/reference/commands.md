@@ -1,0 +1,33 @@
+---
+title: Commands and settings
+description: All commands and plugin settings.
+---
+
+## Commands
+
+Open the command palette and type the name. You can give each one a hotkey in **Settings → Hotkeys**.
+
+| Command                                       | What it does                                               |
+| --------------------------------------------- | ---------------------------------------------------------- |
+| **Insert contents list**                      | Adds `{{TOC}}` below the current paragraph                 |
+| **Rename cross-reference**                    | Renames a target and all `@` references to it in the note  |
+| **Rename footnote**                           | Renames a footnote everywhere in the note                  |
+| **Jump between footnote reference and text**  | Goes to the footnote's text, or back                       |
+| **Renumber footnotes**                        | Gives numbered footnotes the numbers that readers see      |
+| **Copy with footnotes**                       | Copies the selection with the footnotes it uses            |
+| **Paste with footnotes**                      | Pastes that text and adds its footnotes to the note        |
+| **Accept revision at cursor or in selection** | Applies suggested changes                                  |
+| **Reject revision at cursor or in selection** | Removes suggested changes                                  |
+| **Accept all revisions in note**              | Applies every suggested change                             |
+| **Reject all revisions in note**              | Removes every suggested change                             |
+| **Show Markdown diagnostics**                 | Shows how the plugin understood the note, and any problems |
+
+## Settings
+
+| Setting                | What it does                                                          |
+| ---------------------- | --------------------------------------------------------------------- |
+| **Smart punctuation**  | Shows curly quotes, long dashes and ellipses. The file doesn't change |
+| **Bibliography files** | The files for all notes, one path per line                            |
+| **Citation style**     | `apa`, `ieee`, `chicago`, or the path of a `.csl` file                |
+
+A note's `bibliography` and `csl` Properties replace these settings.

@@ -1,0 +1,62 @@
+---
+title: Text formatting
+description: Superscript, subscript, styled text, and suggestions for changes.
+---
+
+import Result from '../../../components/Result.astro';
+
+## Superscript and subscript
+
+```md
+Water is H~2~O, and the area is 25\ m^2^.
+```
+
+<Result name="scripts" alt="Water is H₂O, and the area is 25 m²." />
+
+A backslash and a space, as in `25\ m`, keeps two words on the same line.
+
+## Style a piece of text
+
+Put text in brackets, and add a class in braces.
+
+```md
+Read the [safety rules]{.underline} first. The author is [Ada Lovelace]{.smallcaps}.
+```
+
+<Result name="spans" alt="The words safety rules are underlined, and Ada Lovelace is in small capitals." />
+
+`.underline` and `.smallcaps` work right away. Any other class uses your theme or your own [CSS snippet](https://help.obsidian.md/snippets).
+
+To style a whole block, put the braces on the line above it:
+
+```md
+{.important}
+This paragraph gets the class.
+```
+
+[Attributes and references](../../reference/attributes/) lists everything you can write in braces.
+
+## Suggest changes
+
+Mark changes in a draft without losing the old text.
+
+```md
+The meeting is on {~~Monday~>Tuesday~~}{++ at noon++}.
+Please bring {--all of--} your notes.{>>Is this still needed?<<}
+```
+
+<Result name="revisions" alt="A sentence with Monday crossed out and Tuesday added, other added and removed words, and a comment." />
+
+| You write        | Meaning              |
+| ---------------- | -------------------- |
+| `{++text++}`     | Add this             |
+| `{--text--}`     | Remove this          |
+| `{~~old~>new~~}` | Replace old with new |
+| `{>>text<<}`     | Comment              |
+| `{==text==}`     | Highlight            |
+
+When you decide, run **Accept revision** or **Reject revision** at the cursor or on a selection. **Accept all revisions in note** and **Reject all revisions in note** handle the whole note. You can undo each of them.
+
+## Typographic punctuation
+
+Turn on **Smart punctuation** in the settings to show curly quotes, long dashes and ellipses. Your file keeps the plain characters.

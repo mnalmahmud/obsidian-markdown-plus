@@ -1,0 +1,71 @@
+:root {
+  --sl-color-accent-low: #ece6fb;
+  --sl-color-accent: #6d4bc4;
+  --sl-color-accent-high: #3c2577;
+  --sl-content-width: 46rem;
+}
+:root:not([data-theme='light']) {
+  --sl-color-accent-low: #2c2050;
+  --sl-color-accent: #8b6ce0;
+  --sl-color-accent-high: #cfc2f5;
+}
+
+/* The picture belongs to the example above it. */
+.result {
+  margin: 0.5rem 0 2rem;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-inline-start: 3px solid var(--sl-color-accent);
+  border-radius: 0.375rem;
+  background: #fff;
+}
+:root:not([data-theme='light']) .result {
+  background: #1e1e1e;
+}
+.result figcaption {
+  margin-bottom: 0.5rem;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+}
+.result img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+:root[data-theme='light'] .result .dark,
+:root:not([data-theme='light']) .result .light {
+  display: none;
+}
+
+/* Syntax in the first column stays on one line. */
+@media (min-width: 50rem) {
+  .sl-markdown-content td:first-child code {
+    white-space: nowrap;
+  }
+}
+
+/* The home page shows a note and its result side by side. */
+.hero {
+  padding-block: clamp(1.5rem, 6vmin, 4rem);
+}
+@media (min-width: 64rem) {
+  .compare {
+    display: grid;
+    grid-template: auto auto / minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 1rem 1.5rem;
+  }
+  .compare > * {
+    margin: 0 !important;
+  }
+}
+.compare figcaption {
+  display: none;
+}
+.compare + * {
+  margin-top: 2.5rem;
+}
+.card {
+  border-radius: 0.375rem;
+}

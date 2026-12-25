@@ -1,0 +1,66 @@
+---
+title: Citations
+description: Cite sources from a bibliography file and list them automatically.
+---
+
+import Result from '../../../components/Result.astro';
+
+Cite a source by its key. The plugin formats the citation and builds the bibliography.
+
+```md
+---
+bibliography: references.bib
+---
+
+Regular breaks help people focus [@smith2024, p. 12].
+@doe2025 found the same in a larger study.
+```
+
+<Result name="citation" alt="A sentence ending in (Smith, 2024, p. 12), one starting with Doe (2025), and a formatted list of both sources." />
+
+## Set it up
+
+1. Put your bibliography file in the vault. BibTeX, BibLaTeX and CSL JSON files work. Zotero and most reference managers can export one.
+2. Name the file in the note's `bibliography` Property, or for all notes in **Settings → Markdown Plus → Bibliography files**.
+3. Type `@` and pick a source.
+
+Hover over a citation to see the full entry.
+
+## Ways to cite
+
+| You write                | It shows                 |
+| ------------------------ | ------------------------ |
+| `[@smith2024]`           | (Smith, 2024)            |
+| `[@smith2024, p. 12]`    | (Smith, 2024, p. 12)     |
+| `[see @smith2024]`       | (see Smith, 2024)        |
+| `[@smith2024; @doe2025]` | (Doe, 2025; Smith, 2024) |
+| `[-@smith2024]`          | (2024)                   |
+| `@smith2024`             | Smith (2024)             |
+
+## Choose a style
+
+Set the `csl` Property to `apa`, `ieee` or `chicago`. APA is the default. For any other style, download its `.csl` file from the [Zotero style repository](https://www.zotero.org/styles), put it in your vault and use its path:
+
+```yaml
+csl: styles/nature.csl
+```
+
+With a style that uses notes, such as Chicago, citations become footnotes and share the numbering of your own footnotes.
+
+## Place the bibliography
+
+The bibliography goes at the end of the note. To put it somewhere else, add this block there:
+
+```md
+::: {#refs}
+
+## Sources
+
+:::
+```
+
+To also list sources that you didn't cite, name them in the `nocite` Property, or use `nocite: '@*'` for the whole file.
+
+:::tip
+A key that isn't in your file stays visible as you wrote it, so mistakes are easy to spot.
+:::

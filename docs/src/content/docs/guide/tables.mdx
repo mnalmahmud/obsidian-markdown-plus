@@ -1,0 +1,68 @@
+---
+title: Tables
+description: Merge cells, add captions, and put lists or several lines in a cell.
+---
+
+import Result from '../../../components/Result.astro';
+
+## Merge cells
+
+In a normal table, write `^` to join a cell with the one above it. Write `<` to join it with the one on its left.
+
+```md
+| Region | Year | Visits |
+| ------ | ---- | -----: |
+| North  | 2024 | 110    |
+| ^      | 2025 | 120    |
+| Total  | <    | 230    |
+```
+
+<Result name="merged-cells" alt="A table in which North covers two rows and Total covers two columns." />
+
+The joined cells must form a rectangle. To show the character itself, write `\<` or `\^`.
+
+While you edit the table in Live Preview, it shows all of its cells.
+
+## Add a caption and a number
+
+Write a `Table:` line next to the table, and give it a name that starts with `tbl-`. See [Figures and references](../figures/#add-a-caption).
+
+## Lists and paragraphs in a cell
+
+A grid table can hold anything in a cell: lists, several paragraphs or code. Draw it with `+`, `-` and `|`.
+
+```md
++-----------+----------------------+
+| Step      | What to do           |
++===========+======================+
+| Prepare   | - Read the guide     |
+|           | - Collect the files  |
++-----------+----------------------+
+| Publish   | Press **Publish**.   |
++-----------+----------------------+
+```
+
+<Result name="grid-table" alt="A table with a list of two items in one cell and bold text in another." />
+
+The line of `=` separates the header. To add a footer, put `=` lines above and below the last row.
+
+## Several lines in a cell
+
+A multiline table is easier to type when cells only hold long text. Line the text up with the dashes, and put a blank line between rows.
+
+```md
+---------------------------------------
+Name        Description
+----------  ---------------------------
+Draft       Only you can see it, and
+            it is not in the search.
+
+Published   Everyone can see it.
+---------------------------------------
+```
+
+<Result name="multiline-table" alt="A table with two rows, Draft and Published, with the description of Draft on two lines." />
+
+:::tip
+You can show the value of one table cell inside a sentence, and it follows the table when the table changes. See [Reuse content](../reuse/#a-value-from-a-table).
+:::

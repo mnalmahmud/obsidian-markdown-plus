@@ -1,0 +1,83 @@
+---
+title: Reuse content
+description: Write a value once and show it in any sentence or note.
+---
+
+import Result from '../../../components/Result.astro';
+
+Obsidian embeds whole notes and blocks. Markdown Plus also embeds single values and sentences **inside** your text. When the source changes, every place that shows it changes too.
+
+## A Property
+
+Write `#:` and the Property's name in an embed.
+
+```md
+---
+version: 2.1
+price:
+  adult: 12 €
+  student: 8 €
+---
+
+Version ![[#:version]] is out. A ticket costs ![[#:price.adult]], or ![[#:price.student]] for students.
+```
+
+<Result name="property-values" alt="Version 2.1 is out. A ticket costs 12 €, or 8 € for students." />
+
+- Put a note's name first to read another note: `![[Prices#:price.adult]]`.
+- Use a dot to go into nested Properties, and a number to pick a list item: `![[Team#:members.0.name]]`.
+- A list shows its items with commas between them.
+
+Type `![[Note#:` to see that note's Properties and their values.
+
+## A value from a table
+
+Name the table, then write the row and the column.
+
+```md
+| Region | Year | Visits |
+| ------ | ---- | -----: |
+| North  | 2024 | 110    |
+| ^      | 2025 | 120    |
+| Total  | <    | 230    |
+
+^tbl-visits
+
+We had ![[#^tbl-visits:Total.Visits]] visits, and ![[#^tbl-visits:North.2025.Visits]] of them were in the north last year.
+```
+
+<Result name="table-values" alt="A table, and below it: We had 230 visits, and 120 of them were in the north last year." />
+
+A row's name is the text in its first column. If two rows have the same name, add another cell of the row, such as `North.2025.Visits`.
+
+## A sentence
+
+Embed a paragraph by its block ID in the middle of your text, and it reads as part of the sentence.
+
+```md
+The limit is ![[Rules#^max]] per person.
+```
+
+<Result name="inline-embed" alt="The limit is two bags per person, with the words two bags coming from another note." />
+
+An embed on its own line keeps Obsidian's normal look.
+
+## Several blocks at once
+
+Write two block IDs with `..` between them to embed everything from the first to the last.
+
+```md
+![[Rules#^start..^end]]
+```
+
+<Result name="block-range" alt="An embed with three paragraphs from another note." />
+
+A link works the same way: `[[Rules#^start..^end]]` opens the note at the first block.
+
+## Renaming is safe
+
+When you rename a Property, or change the name of a row or column, the embeds that use it are updated in every note. If a value can't be found, the text says **No value for** and the name.
+
+:::note
+These values need the plugin. In other apps, and on Obsidian Publish, they don't show.
+:::

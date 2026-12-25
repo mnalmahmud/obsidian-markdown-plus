@@ -1,0 +1,78 @@
+---
+title: Markdown Plus
+description: The Markdown features Obsidian is missing, written the way Obsidian writes things.
+template: splash
+head:
+  - tag: title
+    content: Markdown Plus for Obsidian
+hero:
+  tagline: The Markdown features Obsidian is missing, written the way Obsidian writes things.
+  actions:
+    - text: Get started
+      link: ./getting-started/
+      icon: right-arrow
+    - text: Cheat sheet
+      link: ./cheat-sheet/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Result from '../../components/Result.astro';
+
+<div class="compare">
+
+## You write this
+
+```md wrap
+---
+bibliography: references.bib
+---
+
+Requests are checked before they are stored [@smith2024], as [[#^fig-flow]] shows.
+
+![[flow.svg|How a request is handled]] ^fig-flow
+
+| Region | Year | Visits |
+| ------ | ---- | -----: |
+| North  | 2024 | 110    |
+| ^      | 2025 | 120    |
+| Total  | <    | 230    |
+
+Table: Visits per year
+
+^tbl-visits
+
+We had ![[#^tbl-visits:Total.Visits]] visits in total.
+```
+
+## Your note shows this
+
+<Result name="home" alt="A note with a formatted citation, a link that reads Figure 1, a numbered figure, a table with merged cells and a caption, a sentence with the total from the table, and a bibliography." />
+
+</div>
+
+<CardGrid>
+  <Card title="Your notes stay yours" icon="document">
+    The plugin only changes how a note looks. Your file keeps the text you wrote.
+  </Card>
+  <Card title="Made for Obsidian" icon="puzzle">
+    It uses normal block IDs, links, callouts and Properties. Suggestions, previews and backlinks keep working.
+  </Card>
+  <Card title="The same everywhere" icon="laptop">
+    Reading View, Live Preview and PDF export show the same numbers.
+  </Card>
+  <Card title="Private and offline" icon="seti:lock">
+    Everything runs on your device. The plugin sends nothing and needs no internet.
+  </Card>
+</CardGrid>
+
+## What do you want to do?
+
+<CardGrid>
+  <LinkCard title="Number figures and tables" href="./guide/figures/" description="Link to “Figure 3”, and let the numbers update themselves." />
+  <LinkCard title="Cite sources" href="./guide/citations/" description="Use your bibliography file in APA, IEEE, Chicago or any other style." />
+  <LinkCard title="Build better tables" href="./guide/tables/" description="Merge cells, and put lists and paragraphs in them." />
+  <LinkCard title="Reuse values" href="./guide/reuse/" description="Show a Property or a table cell inside any sentence." />
+  <LinkCard title="Arrange a page" href="./guide/layout/" description="Place content in columns, grids and tabs." />
+  <LinkCard title="Write long documents" href="./guide/long-documents/" description="Number by chapter, and continue across notes." />
+</CardGrid>

@@ -1,0 +1,65 @@
+---
+title: Code blocks
+description: Add line numbers, file names, highlighted lines and notes to code.
+---
+
+import Result from '../../../components/Result.astro';
+
+Add options in braces after the language.
+
+````md
+```python {.numberLines filename="greet.py" emphasize-lines="2"}
+def greet(name):
+    return f"Hello, {name}!"
+
+print(greet("Ada"))
+```
+````
+
+<Result name="code-options" alt="A Python code block with the file name greet.py above it, line numbers, and the second line highlighted." />
+
+| Option                    | What it does                                               |
+| ------------------------- | ---------------------------------------------------------- |
+| `.numberLines`            | Shows line numbers                                         |
+| `startFrom="7"`           | Starts the line numbers at 7                               |
+| `filename="greet.py"`     | Shows a file name above the code                           |
+| `emphasize-lines="2,4-5"` | Highlights lines, always counted from the top of the block |
+| `.lineAnchors`            | Adds a link target to each line in Reading View and PDFs   |
+
+Copying the code leaves out the numbers.
+
+## Explain lines of code
+
+End a line with a number in angle brackets. Explain it in a numbered list right below the code.
+
+````md
+```python
+import sys  # <1>
+print(sys.argv)  # <2>
+```
+
+1. Load the module.
+2. Show the arguments.
+````
+
+<Result name="code-notes" alt="A code block with a small 1 and 2 at the end of its lines, and a list with an explanation for each." />
+
+Point at a number to highlight its explanation. The marker can follow a comment sign, or stand alone in languages without comments: `{"a": 1} <1>`.
+
+## Number a code block
+
+Name it with `^lst-` and give it a caption:
+
+````md
+```js
+console.log('Hello');
+```
+
+Listing: A first program
+
+^lst-hello
+
+Run [[#^lst-hello]] in your browser.
+````
+
+<Result name="listing" alt="A code block with the caption Listing 1: A first program, and a sentence with the link Listing 1." />

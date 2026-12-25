@@ -1,0 +1,36 @@
+---
+title: Images
+description: Set image sizes relative to the page and turn images into figures.
+---
+
+import Result from '../../../components/Result.astro';
+
+## Relative sizes
+
+Obsidian sets image widths in pixels. Markdown Plus also accepts sizes that adapt to the page.
+
+```md
+![[flow.svg|60%]]
+```
+
+<Result name="image-size" alt="An image that takes up 60 percent of the text's width." />
+
+You can use `%`, `em`, `rem`, `ch` and `vw`. The size also works after a caption, as in `![[flow.svg|How it works|60%]]`, and in a Markdown image, as in `![How it works|60%](flow.svg)`.
+
+When you drag an image's resize handle in Obsidian, it keeps the unit you chose. Press **0** on a selected image to remove its size.
+
+## Captions and numbers
+
+Add a block ID that starts with `fig-` to get a numbered caption. See [Figures and references](../figures/).
+
+A Markdown image on its own line gets a caption without a number:
+
+```md
+![The review process](flow.svg)
+```
+
+<Result name="image-caption" alt="An image with the caption The review process below it." />
+
+## Images side by side
+
+Put them in a container with `layout-ncol`. See [Layout](../layout/#grids).

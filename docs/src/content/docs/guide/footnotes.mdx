@@ -1,0 +1,76 @@
+---
+title: Footnotes and margin notes
+description: Write inline notes, place notes in the margin, and move text with its footnotes.
+---
+
+import Result from '../../../components/Result.astro';
+
+Markdown Plus works with Obsidian's own footnotes. It shows their final numbers in Live Preview, and adds the features below.
+
+## Notes in the margin
+
+Set `footnotes: margin` in Properties. Each note then stands beside the text it belongs to.
+
+```md
+---
+footnotes: margin
+---
+
+The survey ran for six weeks[^dates] and reached 400 people.
+
+[^dates]: From May to June 2025.
+
+Most answers came in the first days.^[We sent one reminder.]
+```
+
+<Result name="margin-notes" wide alt="Two sentences with small numbers, and the text of both notes in the margin beside them." />
+
+To move only some notes, leave the Property out and write `{.margin}` after them:
+
+```md
+The survey ran for six weeks[^dates]{.margin}.
+```
+
+Margin notes need a wide pane. In a narrow pane and on a phone, they become normal footnotes at the end.
+
+:::note[Some notes always stay at the end]
+This applies to notes with a list, table, code block or another footnote in them, and to notes whose number is in a table, heading, quote, callout or container.
+:::
+
+## Choose where footnotes go
+
+Footnotes normally go to the end of the note. Add this block to place them somewhere else:
+
+```md
+A claim[^source].
+
+## Notes
+
+::: {#footnotes}
+:::
+
+## Appendix
+
+More text after the notes.
+
+[^source]: Supporting detail.
+```
+
+<Result name="footnote-placement" alt="A sentence with a footnote, the footnote's text under the heading Notes, and more text under the heading Appendix." />
+
+## Move text with its footnotes
+
+Copying text normally leaves its footnotes behind.
+
+1. Select the text and run **Copy with footnotes**.
+2. In the other note, run **Paste with footnotes**.
+
+The footnotes are added to the end of that note. If a name is already used there, the pasted one gets a new name.
+
+## Other commands
+
+- **Jump between footnote reference and text** takes you to the note's text and back.
+- **Rename footnote** changes a footnote's name everywhere in the note.
+- **Renumber footnotes** gives footnotes such as `[^7]` the numbers that readers see. Names such as `[^source]` stay.
+
+To add a footnote, use Obsidian's own **Insert footnote**.
