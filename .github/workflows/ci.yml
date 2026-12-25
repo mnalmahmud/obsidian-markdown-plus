@@ -17,7 +17,70 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  check:
+    name: Format, types and parser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          cache: true
+          require-lockfile: true
+      - uses: actions/cache@v6
+        with:
+          path: node_modules/.cache/extended-markdown
+          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.py', 'scripts/citations.py', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
+      - name: Download Obsidian
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tests/obsidian.mjs latest
+      - run: pnpm check
+
+  compare:
+    name: Changed notes
+    if: github.event_name == 'pull_request'
+    # A report for the reviewer. Many changes are on purpose, so it never blocks.
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          cache: true
+          require-lockfile: true
+      - uses: actions/cache@v6
+        with:
+          path: node_modules/.cache/extended-markdown
+          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.py', 'scripts/citations.py', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
+      - name: Download Obsidian
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tests/obsidian.mjs latest
+      - name: Render the same notes before and after
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          pnpm run data
+          node tests/compare.mjs "$BASE" > changes.txt || true
+          tail -n 1 changes.txt >> "$GITHUB_STEP_SUMMARY"
+          cat changes.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: changed-notes
+          path: changes.txt
+          retention-days: 14
+
   verify:
+    needs: check
     name: Obsidian ${{ matrix.obsidian }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -33,7 +96,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            xvfb xauth dbus-x11 poppler-utils fontconfig fonts-noto-core fonts-noto-cjk \
+            poppler-utils fontconfig fonts-noto-core fonts-noto-cjk \
             libatomic1 libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1
       - uses: pnpm/setup@v3
         with:
@@ -44,18 +107,17 @@ jobs:
         with:
           path: node_modules/.cache/extended-markdown
           key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.py', 'scripts/citations.py', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
-      - uses: ./.github/actions/obsidian
+      - name: Download Obsidian
         id: obsidian
-        with:
-          version: ${{ matrix.obsidian }}
-      - name: Check formatting, types, build and native parser tests
         env:
-          OBSIDIAN_ASAR: ${{ steps.obsidian.outputs.asar }}
-        run: pnpm check
+          GH_TOKEN: ${{ github.token }}
+        run: node tests/obsidian.mjs ${{ matrix.obsidian }} >> "$GITHUB_OUTPUT"
+      - run: pnpm build
+      - name: Test the native parser
+        if: matrix.obsidian == 'minimum'
+        run: node tests/run.mjs
       - name: Compare extensions and citations against pinned Pandoc
         if: matrix.obsidian == 'latest'
-        env:
-          OBSIDIAN_ASAR: ${{ steps.obsidian.outputs.asar }}
         run: |
           PANDOC="$(python3 - <<'PY'
           import hashlib, json, os, tarfile, urllib.request
@@ -73,14 +135,13 @@ jobs:
           PY
           )"
           export PANDOC
-          node tests/conformance.mjs
+          node tests/run.mjs --reference
       - name: Test the native app and PDF export in a temporary vault
         env:
           OBSIDIAN_EXECUTABLE: ${{ steps.obsidian.outputs.executable }}
           OBSIDIAN_VERSION: ${{ steps.obsidian.outputs.version }}
         run: |
-          dbus-run-session -- xvfb-run --auto-servernum --server-args='-screen 0 1920x1080x24' \
-            node tests/host/run.mjs "$OBSIDIAN_EXECUTABLE" --no-sandbox --pdf --fonts
+          node tests/host/run.mjs "$OBSIDIAN_EXECUTABLE" --no-sandbox --pdf --fonts
           BUNDLE_SHA="$(sha256sum main.js | cut -d' ' -f1)"
           jq --exit-status --arg version "$OBSIDIAN_VERSION" --arg sha "$BUNDLE_SHA" \
             '.passed and .appVersion == $version and .bundleSha256 == $sha' build/host/report.json

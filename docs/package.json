@@ -2,7 +2,7 @@
   "name": "extended-markdown-docs",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.30.3",
+  "packageManager": "pnpm@12.8.1",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
