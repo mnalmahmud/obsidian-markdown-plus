@@ -1,6 +1,7 @@
 import { inline, literal, type NativeNode } from '../../core/syntax';
 import {
   attributeEnd,
+  type Attributes,
   parseAttributes,
   parseAttributeList,
   resolveAttributes,
@@ -132,130 +133,216 @@ function labelledEquation(node: NativeNode): boolean {
   return true;
 }
 
+type Report = (message: string) => void;
+
+/** Give each attribute list to the node that it belongs to. */
+function attach(node: NativeNode, report: Report): void {
+  if (literal.has(node.type) || !node.children) return;
+  if (node.type === 'listItem' || ['dt', 'dd'].includes(node.data?.hName ?? '')) {
+    const content = node.children[0]?.type === 'paragraph' ? node.children[0] : node;
+    while (content.children?.[0]?.type === 'extendedAttributes') {
+      const item = content.children.shift()!;
+      (node.attributeSources ??= []).push(item.value!);
+      node.presentation ??= { attributes: {}, hidden: [] };
+      if (item.position) node.presentation.hidden.push(item.position);
+    }
+  }
+  if (labelledEquation(node)) return;
+  node.children.forEach((child) => attach(child, report));
+  node.children = attachInline(node, node.children);
+  attachBlocks(node.children, report);
+}
+
+/** Attributes directly after text, a link or an image, or at the end of a heading. */
+function attachInline(node: NativeNode, siblings: NativeNode[]): NativeNode[] {
+  const children: NativeNode[] = [];
+  for (const child of siblings) {
+    const previous = children.at(-1);
+    if (child.type === 'extendedAttributes') {
+      if (
+        previous &&
+        (inline.has(previous.type) ||
+          previous.data?.hProperties?.['data-extended-markdown-target-attributes'] !== undefined ||
+          (previous.data?.hName === 'span' && previous.attributeSources))
+      ) {
+        if (['image', 'imageReference'].includes(previous.type)) {
+          children.push({
+            type: 'paragraph',
+            position: previous.position,
+            attributeSources: [child.value!],
+            data: {
+              hName: 'span',
+              hProperties: { 'data-extended-markdown-previous-attributes': '{}' },
+            },
+            presentation: {
+              element: 'embed',
+              attributes: {},
+              hidden: child.position ? [child.position] : [],
+            },
+            children: [],
+          });
+        } else if (['strong', 'emphasis', 'delete', 'inlineCode'].includes(previous.type)) {
+          (previous.attributeSources ??= []).push(child.value!);
+          previous.presentation ??= { attributes: {}, hidden: [] };
+          if (child.position) previous.presentation.hidden.push(child.position);
+        } else if (
+          previous.data?.hProperties?.['data-extended-markdown-target-attributes'] !== undefined ||
+          (previous.data?.hName === 'span' && previous.attributeSources)
+        ) {
+          (previous.attributeSources ??= []).push(child.value!);
+          if (child.position) previous.presentation!.hidden.push(child.position);
+        } else
+          children[children.length - 1] = {
+            type: 'paragraph',
+            position: previous.position,
+            attributeSources: [child.value!],
+            data: {
+              hName: 'span',
+              hProperties: { 'data-extended-markdown-target-attributes': '{}' },
+            },
+            presentation: {
+              element: previous.type === 'iembed' ? 'embed' : undefined,
+              attributes: {},
+              hidden: child.position ? [child.position] : [],
+            },
+            children: [previous],
+          };
+        continue;
+      }
+      const last = !siblings
+        .slice(siblings.indexOf(child) + 1)
+        .some((after) => after.type !== 'text' || after.value?.trim());
+      if (node.type === 'heading' && last && (!previous || previous.type === 'text')) {
+        (node.attributeSources ??= []).push(child.value!);
+        node.presentation ??= { attributes: {}, hidden: [] };
+        if (child.position) node.presentation.hidden.push(child.position);
+        hideClosingHashes(node, previous);
+        // The empty child keeps the heading name that Obsidian's links use.
+        conceal(child);
+        delete child.presentation;
+        children.push(child);
+        continue;
+      }
+      child.type = 'text';
+    }
+    children.push(child);
+  }
+  return children;
+}
+
+/** Attributes on their own line belong to the next block, or to the equation before them. */
+function attachBlocks(children: NativeNode[], report: Report): void {
+  for (let i = 0; i < children.length; i++) {
+    const first = children[i];
+    if (first.type !== 'extendedBlockAttributes') continue;
+    const previous = children[i - 1],
+      next = children[i + 1];
+    const target =
+      previous?.type === 'math' &&
+      parseAttributes(first.value!)!.id?.startsWith('eq:') &&
+      previous.position?.end.line === first.position!.start.line - 1
+        ? previous
+        : eligible(next) && next.position?.start.line === first.position!.end.line + 1
+          ? next
+          : undefined;
+    const safe =
+      target &&
+      safeAttributes(resolveAttributes([...(target.attributeSources ?? []), first.value!]), true);
+    if (!safe) {
+      if (target) report(`Unsafe or unsupported attributes at line ${first.position?.start.line}`);
+      // Keep the syntax beside its owner, never as a table row or list item.
+      first.type = 'paragraph';
+      first.children = [{ type: 'text', value: first.value, position: first.position }];
+      continue;
+    }
+    (target.attributeSources ??= []).push(first.value!);
+    target.presentation ??= { attributes: {}, hidden: [] };
+    if (first.position) target.presentation.hidden.push(first.position);
+    children.splice(i, 1);
+    i--;
+  }
+}
+
+/** Put the final attributes on the node, where the page and the editor read them. */
+function present(node: NativeNode, parsed: Attributes, attributes: Attributes): void {
+  const existing = node.presentation?.attributes ?? {};
+  const effective = { ...existing, ...attributes };
+  if (existing.className && attributes.className)
+    effective.className = existing.className + ' ' + attributes.className;
+  const properties = { ...node.data?.hProperties },
+    domAttributes = { ...effective };
+  // Custom identities are assigned only after checking the rendered document's native IDs.
+  delete domAttributes.id;
+  delete domAttributes.hidden;
+  delete properties.hidden;
+  for (const key of ['number', 'label']) {
+    delete domAttributes[key];
+    delete properties[key];
+  }
+  if (node.div && properties.id === node.div.id) delete properties.id;
+  if (node.div) {
+    node.div = { ...parsed, ...attributes };
+    node.data = {
+      ...node.data,
+      hProperties: {
+        ...properties,
+        ...domAttributes,
+        'data-extended-markdown-self-attributes': JSON.stringify(effective),
+      },
+    };
+  } else if (properties['data-extended-markdown-previous-attributes'] !== undefined)
+    node.data!.hProperties = {
+      ...properties,
+      'data-extended-markdown-previous-attributes': JSON.stringify(effective),
+    };
+  else if (properties['data-extended-markdown-target-attributes'] !== undefined)
+    node.data!.hProperties = {
+      ...properties,
+      'data-extended-markdown-target-attributes': JSON.stringify(effective),
+    };
+  else {
+    node.data = {
+      ...node.data,
+      hProperties: {
+        ...properties,
+        'data-extended-markdown-self-attributes': JSON.stringify(effective),
+      },
+    };
+    if (node.data.hName === 'span')
+      node.data.hProperties = { ...node.data.hProperties, ...domAttributes };
+    if (node.type === 'heading')
+      node.children = [
+        {
+          type: 'paragraph',
+          // Obsidian reads the heading's name from this range.
+          position: node.children?.[0]?.position
+            ? {
+                start: node.children[0].position.start,
+                end: (node.children.at(-1)!.position ?? node.children[0].position).end,
+              }
+            : atEnd(node),
+          data: {
+            hName: 'span',
+            hProperties: {
+              'data-extended-markdown-heading-attributes': JSON.stringify(effective),
+            },
+          },
+          children: node.children,
+        },
+      ];
+  }
+  node.presentation = {
+    ...node.presentation,
+    attributes: effective,
+    hidden: node.presentation?.hidden ?? [],
+  };
+}
+
 /** Attach syntax to native AST owners, then resolve every feature through one document index. */
 function applyAttributes(root: NativeNode): void {
   const report = (message: string) => (root.diagnostics ??= []).push(message),
     ignored = new Set<string>();
-  const attach = (node: NativeNode) => {
-    if (literal.has(node.type) || !node.children) return;
-    if (node.type === 'listItem' || ['dt', 'dd'].includes(node.data?.hName ?? '')) {
-      const content = node.children[0]?.type === 'paragraph' ? node.children[0] : node;
-      while (content.children?.[0]?.type === 'extendedAttributes') {
-        const item = content.children.shift()!;
-        (node.attributeSources ??= []).push(item.value!);
-        node.presentation ??= { attributes: {}, hidden: [] };
-        if (item.position) node.presentation.hidden.push(item.position);
-      }
-    }
-    if (labelledEquation(node)) return;
-    node.children.forEach(attach);
-    const children: NativeNode[] = [];
-    for (const child of node.children) {
-      const previous = children.at(-1);
-      if (child.type === 'extendedAttributes') {
-        if (
-          previous &&
-          (inline.has(previous.type) ||
-            previous.data?.hProperties?.['data-extended-markdown-target-attributes'] !==
-              undefined ||
-            (previous.data?.hName === 'span' && previous.attributeSources))
-        ) {
-          if (['image', 'imageReference'].includes(previous.type)) {
-            children.push({
-              type: 'paragraph',
-              position: previous.position,
-              attributeSources: [child.value!],
-              data: {
-                hName: 'span',
-                hProperties: { 'data-extended-markdown-previous-attributes': '{}' },
-              },
-              presentation: {
-                element: 'embed',
-                attributes: {},
-                hidden: child.position ? [child.position] : [],
-              },
-              children: [],
-            });
-          } else if (['strong', 'emphasis', 'delete', 'inlineCode'].includes(previous.type)) {
-            (previous.attributeSources ??= []).push(child.value!);
-            previous.presentation ??= { attributes: {}, hidden: [] };
-            if (child.position) previous.presentation.hidden.push(child.position);
-          } else if (
-            previous.data?.hProperties?.['data-extended-markdown-target-attributes'] !==
-              undefined ||
-            (previous.data?.hName === 'span' && previous.attributeSources)
-          ) {
-            (previous.attributeSources ??= []).push(child.value!);
-            if (child.position) previous.presentation!.hidden.push(child.position);
-          } else
-            children[children.length - 1] = {
-              type: 'paragraph',
-              position: previous.position,
-              attributeSources: [child.value!],
-              data: {
-                hName: 'span',
-                hProperties: { 'data-extended-markdown-target-attributes': '{}' },
-              },
-              presentation: {
-                element: previous.type === 'iembed' ? 'embed' : undefined,
-                attributes: {},
-                hidden: child.position ? [child.position] : [],
-              },
-              children: [previous],
-            };
-          continue;
-        }
-        const last = !node.children
-          .slice(node.children.indexOf(child) + 1)
-          .some((after) => after.type !== 'text' || after.value?.trim());
-        if (node.type === 'heading' && last && (!previous || previous.type === 'text')) {
-          (node.attributeSources ??= []).push(child.value!);
-          node.presentation ??= { attributes: {}, hidden: [] };
-          if (child.position) node.presentation.hidden.push(child.position);
-          hideClosingHashes(node, previous);
-          // The empty child keeps the heading name that Obsidian's links use.
-          conceal(child);
-          delete child.presentation;
-          children.push(child);
-          continue;
-        }
-        child.type = 'text';
-      }
-      children.push(child);
-    }
-    node.children = children;
-    for (let i = 0; i < children.length; i++) {
-      const first = children[i];
-      if (first.type !== 'extendedBlockAttributes') continue;
-      const previous = children[i - 1],
-        next = children[i + 1];
-      const target =
-        previous?.type === 'math' &&
-        parseAttributes(first.value!)!.id?.startsWith('eq:') &&
-        previous.position?.end.line === first.position!.start.line - 1
-          ? previous
-          : eligible(next) && next.position?.start.line === first.position!.end.line + 1
-            ? next
-            : undefined;
-      const safe =
-        target &&
-        safeAttributes(resolveAttributes([...(target.attributeSources ?? []), first.value!]), true);
-      if (!safe) {
-        if (target)
-          report(`Unsafe or unsupported attributes at line ${first.position?.start.line}`);
-        // Keep the syntax beside its owner, never as a table row or list item.
-        first.type = 'paragraph';
-        first.children = [{ type: 'text', value: first.value, position: first.position }];
-        continue;
-      }
-      (target.attributeSources ??= []).push(first.value!);
-      target.presentation ??= { attributes: {}, hidden: [] };
-      if (first.position) target.presentation.hidden.push(first.position);
-      children.splice(i, 1);
-      i--;
-    }
-  };
-  attach(root);
+  attach(root, report);
   const ids = new Set<string>();
   const reserve = (node: NativeNode) => {
     if (node.id) ids.add(node.id);
@@ -313,77 +400,7 @@ function applyAttributes(root: NativeNode): void {
         if (requestedId && safeAttributes({ id: requestedId }, true))
           node.attributeId = requestedId;
         if (attributes.id) ids.add(attributes.id);
-        const existing = node.presentation?.attributes ?? {};
-        const effective = { ...existing, ...attributes };
-        if (existing.className && attributes.className)
-          effective.className = existing.className + ' ' + attributes.className;
-        const properties = { ...node.data?.hProperties },
-          domAttributes = { ...effective };
-        // Custom identities are assigned only after checking the rendered document's native IDs.
-        delete domAttributes.id;
-        delete domAttributes.hidden;
-        delete properties.hidden;
-        for (const key of ['number', 'label']) {
-          delete domAttributes[key];
-          delete properties[key];
-        }
-        if (node.div && properties.id === node.div.id) delete properties.id;
-        if (node.div) {
-          node.div = { ...parsed, ...attributes };
-          node.data = {
-            ...node.data,
-            hProperties: {
-              ...properties,
-              ...domAttributes,
-              'data-extended-markdown-self-attributes': JSON.stringify(effective),
-            },
-          };
-        } else if (properties['data-extended-markdown-previous-attributes'] !== undefined)
-          node.data!.hProperties = {
-            ...properties,
-            'data-extended-markdown-previous-attributes': JSON.stringify(effective),
-          };
-        else if (properties['data-extended-markdown-target-attributes'] !== undefined)
-          node.data!.hProperties = {
-            ...properties,
-            'data-extended-markdown-target-attributes': JSON.stringify(effective),
-          };
-        else {
-          node.data = {
-            ...node.data,
-            hProperties: {
-              ...properties,
-              'data-extended-markdown-self-attributes': JSON.stringify(effective),
-            },
-          };
-          if (node.data.hName === 'span')
-            node.data.hProperties = { ...node.data.hProperties, ...domAttributes };
-          if (node.type === 'heading')
-            node.children = [
-              {
-                type: 'paragraph',
-                // Obsidian reads the heading's name from this range.
-                position: node.children?.[0]?.position
-                  ? {
-                      start: node.children[0].position.start,
-                      end: (node.children.at(-1)!.position ?? node.children[0].position).end,
-                    }
-                  : atEnd(node),
-                data: {
-                  hName: 'span',
-                  hProperties: {
-                    'data-extended-markdown-heading-attributes': JSON.stringify(effective),
-                  },
-                },
-                children: node.children,
-              },
-            ];
-        }
-        node.presentation = {
-          ...node.presentation,
-          attributes: effective,
-          hidden: node.presentation?.hidden ?? [],
-        };
+        present(node, parsed, attributes);
       }
     }
     if (!literal.has(node.type)) node.children?.forEach(apply);

@@ -6,6 +6,7 @@ import type { DocumentNode, DocumentStructure } from '../core/structure';
 import type { NumberingRegistry } from '../core/registry';
 import type {
   Anchors,
+  CitationModel,
   Context,
   DocumentModel,
   FootnoteDefinition,
@@ -48,7 +49,6 @@ export function resolveDocument(
     node.range ? source.slice(node.range.from, node.range.to) : '';
   const targets = new Map<string, DocumentTarget>();
   const outline: NonNullable<DocumentModel['outline']>[number][] = [];
-  const citations: import('../core/types').CitationModel[] = [];
   const frontmatterRange = tree.children.find((node) => node.type === 'yaml')?.range;
   const markup = [...structure.markup];
   const properties = frontmatter as Record<string, unknown> | undefined;
@@ -108,23 +108,6 @@ export function resolveDocument(
     blocks: Object.create(null),
     quoted: Object.create(null),
   };
-  function quotedBlocks(nodes: readonly DocumentNode[], quote: number, item?: DocumentNode) {
-    nodes.forEach((node, at) => {
-      const last = node.children?.at(-1),
-        // On a line of its own, an ID names the block before it.
-        [id, named] =
-          node.type === 'blockid'
-            ? [node.id, nodes[at - 1]]
-            : [last?.type === 'blockid' ? last.id : undefined, item ?? node];
-      if (['blockquote', 'list', 'listItem'].includes(node.type) || node.div)
-        quotedBlocks(
-          node.children ?? [],
-          quote + Number(node.type === 'blockquote'),
-          node.type === 'listItem' ? node : undefined,
-        );
-      else if (quote && id && named) anchors.quoted[id.toLowerCase()] = { ...span(named), quote };
-    });
-  }
   const inherited = (scope: Scope) => scope.context ?? scope.headings.at(-1)?.context ?? base;
   const local = (override: Metadata | undefined, natural: Context, scope: Scope) => {
     const dir = natural.explicitDir ?? inherited(scope).explicitDir ?? metadata.dir;
@@ -284,32 +267,9 @@ export function resolveDocument(
                 context.dir ??
                 directionOf(first ? prose(first) : ''),
             },
-            items: [],
+            items: listItems(node, structure.source, span),
           };
           lists.push(list);
-          for (const item of node.children ?? []) {
-            if (!item.range) continue;
-            const start = item.range.from,
-              line = item.line! - 1,
-              match = (
-                node.exampleList
-                  ? /^[>\t ]*(\(\d*@[\p{L}\p{N}_-]*\))(?=[ \t]|$)/u
-                  : node.numbering
-                    ? /^[>\t ]*(\(?(?:\d+|[A-Za-z]+|#)[.)])(?=[ \t]|$)/
-                    : /^[>\t ]*(\d{1,9}[.)])(?=[ \t]|$)/
-              ).exec(source.slice(start, lineStart(line + 1)));
-            if (match) {
-              const from = start + match[0].length - match[1].length;
-              list.items.push({
-                example: item.example?.label,
-                key: item.key ?? '',
-                ...span(item),
-                line,
-                marker: { from, to: from + match[1].length },
-                ordinal: (node.start ?? Number.parseInt(match[1], 10)) + list.items.length,
-              });
-            }
-          }
         }
         const context = list?.context ?? local(override, inherited(scope), scope);
         scope.previous = undefined;
@@ -348,33 +308,12 @@ export function resolveDocument(
       }
       if (node.type === 'footnoteDefinition') {
         const id = String(node.identifier).toLowerCase();
-        const opening = source.indexOf('[^', node.range?.from ?? bounds.from);
-        const marker =
-          opening >= bounds.from && opening < lineStart(node.line ?? 1)
-            ? /^\[\^([^\]\r\n]+)\]:/.exec(source.slice(opening, lineStart(node.line ?? 1)))
-            : null;
         definitionNodes.set(id, node);
-        const dependencies = new Set<string>();
-        const collect = (child: DocumentNode) => {
-          if (
-            ['comment', 'code', 'inlineCode', 'math', 'image', 'imageReference', 'html'].includes(
-              child.type,
-            )
-          )
-            return;
-          if (child.type === 'footnoteReference')
-            dependencies.add(String(child.identifier).toLowerCase());
-          child.children?.forEach(collect);
-        };
-        node.children?.forEach(collect);
         definitions.set(id, {
           ...bounds,
           id,
-          dependencies: [...dependencies],
           text: (node.children ?? []).map(prose).join(' '),
-          ...(marker?.[1].toLowerCase() === id
-            ? { marker: { from: opening + 2, to: opening + 2 + marker[1].length } }
-            : {}),
+          ...definitionFacts(node, id, bounds.from, structure.source),
           ...(definitions.has(id) ? { ambiguous: true } : {}),
         });
         blocks(node.children ?? [], { context: inherited(scope), headings: [] }, undefined);
@@ -400,7 +339,7 @@ export function resolveDocument(
     }
   }
   blocks(tree.children ?? [], { headings: [] });
-  quotedBlocks(tree.children ?? [], 0);
+  quotedBlocks(tree.children ?? [], span, anchors.quoted);
   const examples = new Map<string, { ordinal: number; context: Context; target: number }>();
   for (const list of lists)
     for (const item of list.items)
@@ -418,25 +357,8 @@ export function resolveDocument(
       if (match) footnote.definition = { from, to: from + match[0].length };
     }
   }
-  const proseLines = new Set<number>();
-  for (const node of tree.children ?? []) {
-    const line = node.line;
-    if (
-      line === undefined ||
-      node.type !== 'paragraph' ||
-      node.collection ||
-      node.children?.length !== 1 ||
-      node.children[0].type !== 'text' ||
-      raw(node) !== node.children[0].value ||
-      !plainProseLine(raw(node))
-    )
-      continue;
-    const previous = line > 1 ? source.slice(lineStart(line - 2), lineStart(line - 1)) : '';
-    const following = source.slice(lineStart(line), lineStart(line + 1));
-    if (/^[ \t\r\n]*$/.test(previous + following)) proseLines.add(line);
-  }
   const indexes = {
-    proseLines,
+    proseLines: plainLines(tree, text),
     items: new Map(
       lists.flatMap((list) =>
         list.items.map((item) => [item.marker.from, { list, item }] as const),
@@ -447,43 +369,6 @@ export function resolveDocument(
     ),
     definitions: new Map(definitions),
   };
-  const seenCitationNotes = new Set<string>();
-  const collectCitations = (node: DocumentNode, note?: number) => {
-    if (
-      [
-        'footnoteDefinition',
-        'comment',
-        'html',
-        'code',
-        'inlineCode',
-        'math',
-        'inlineMath',
-        'yaml',
-      ].includes(node.type)
-    )
-      return;
-    if (node.type === 'footnoteReference' && node.ordinal && node.identifier) {
-      const id = node.identifier.toLowerCase();
-      if (!seenCitationNotes.has(id)) {
-        seenCitationNotes.add(id);
-        definitionNodes
-          .get(id)
-          ?.children?.forEach((child) => collectCitations(child, node.ordinal));
-      }
-      return;
-    }
-    if (node.type === 'footnote' && !node.citation) note = node.ordinal;
-    if (node.citation && node.range)
-      citations.push({
-        ...node.citation,
-        ordinal: node.ordinal,
-        note,
-        from: node.range.from,
-        to: node.range.to,
-      });
-    node.children?.forEach((child) => collectCitations(child, note));
-  };
-  collectCitations(tree);
   return preparePresentation(
     {
       environment,
@@ -494,7 +379,7 @@ export function resolveDocument(
       codeNotes: structure.codeNotes,
       referenceOptions: structure.referenceOptions,
       frontmatter: frontmatterRange,
-      citations,
+      citations: citationsInOrder(tree, definitionNodes),
       examples,
       markup,
       key: structure.key,
@@ -513,4 +398,163 @@ export function resolveDocument(
     },
     registry,
   );
+}
+
+/** Find the block IDs in callouts and quotes, which Obsidian's own index leaves out. */
+function quotedBlocks(
+  nodes: readonly DocumentNode[],
+  span: (node: DocumentNode) => Span,
+  quoted: Record<string, Span & { quote: number }>,
+  quote = 0,
+  item?: DocumentNode,
+): void {
+  nodes.forEach((node, at) => {
+    const last = node.children?.at(-1),
+      // On a line of its own, an ID names the block before it.
+      [id, named] =
+        node.type === 'blockid'
+          ? [node.id, nodes[at - 1]]
+          : [last?.type === 'blockid' ? last.id : undefined, item ?? node];
+    if (['blockquote', 'list', 'listItem'].includes(node.type) || node.div)
+      quotedBlocks(
+        node.children ?? [],
+        span,
+        quoted,
+        quote + Number(node.type === 'blockquote'),
+        node.type === 'listItem' ? node : undefined,
+      );
+    else if (quote && id && named) quoted[id.toLowerCase()] = { ...span(named), quote };
+  });
+}
+
+/** The items of an ordered list, with the place of each marker. */
+function listItems(
+  node: DocumentNode,
+  { text: source, lines }: DocumentStructure['source'],
+  span: (node: DocumentNode) => Span,
+): ListItem[] {
+  const items: ListItem[] = [];
+  for (const item of node.children ?? []) {
+    if (!item.range) continue;
+    const start = item.range.from,
+      line = item.line! - 1,
+      match = (
+        node.exampleList
+          ? /^[>\t ]*(\(\d*@[\p{L}\p{N}_-]*\))(?=[ \t]|$)/u
+          : node.numbering
+            ? /^[>\t ]*(\(?(?:\d+|[A-Za-z]+|#)[.)])(?=[ \t]|$)/
+            : /^[>\t ]*(\d{1,9}[.)])(?=[ \t]|$)/
+      ).exec(source.slice(start, lines[line + 1] ?? source.length));
+    if (match) {
+      const from = start + match[0].length - match[1].length;
+      items.push({
+        example: item.example?.label,
+        key: item.key ?? '',
+        ...span(item),
+        line,
+        marker: { from, to: from + match[1].length },
+        ordinal: (node.start ?? Number.parseInt(match[1], 10)) + items.length,
+      });
+    }
+  }
+  return items;
+}
+
+/** Lines that are a whole paragraph of plain text. An edit there cannot change the structure. */
+function plainLines(tree: DocumentNode, { text: source, lines }: DocumentStructure['source']) {
+  const lineStart = (line: number) => lines[line] ?? source.length;
+  const proseLines = new Set<number>();
+  for (const node of tree.children ?? []) {
+    const line = node.line,
+      text = node.range ? source.slice(node.range.from, node.range.to) : '';
+    if (
+      line === undefined ||
+      node.type !== 'paragraph' ||
+      node.collection ||
+      node.children?.length !== 1 ||
+      node.children[0].type !== 'text' ||
+      text !== node.children[0].value ||
+      !plainProseLine(text)
+    )
+      continue;
+    const previous = line > 1 ? source.slice(lineStart(line - 2), lineStart(line - 1)) : '';
+    const following = source.slice(lineStart(line), lineStart(line + 1));
+    if (/^[ \t\r\n]*$/.test(previous + following)) proseLines.add(line);
+  }
+  return proseLines;
+}
+
+/** Citations in reading order. The ones in a footnote count where the note first refers to it. */
+function citationsInOrder(tree: DocumentNode, definitions: ReadonlyMap<string, DocumentNode>) {
+  const citations: CitationModel[] = [];
+  const seen = new Set<string>();
+  const collectCitations = (node: DocumentNode, note?: number) => {
+    if (
+      [
+        'footnoteDefinition',
+        'comment',
+        'html',
+        'code',
+        'inlineCode',
+        'math',
+        'inlineMath',
+        'yaml',
+      ].includes(node.type)
+    )
+      return;
+    if (node.type === 'footnoteReference' && node.ordinal && node.identifier) {
+      const id = node.identifier.toLowerCase();
+      if (!seen.has(id)) {
+        seen.add(id);
+        definitions.get(id)?.children?.forEach((child) => collectCitations(child, node.ordinal));
+      }
+      return;
+    }
+    if (node.type === 'footnote' && !node.citation) note = node.ordinal;
+    if (node.citation && node.range)
+      citations.push({
+        ...node.citation,
+        ordinal: node.ordinal,
+        note,
+        from: node.range.from,
+        to: node.range.to,
+      });
+    node.children?.forEach((child) => collectCitations(child, note));
+  };
+  collectCitations(tree);
+  return citations;
+}
+
+/** Where the name of a footnote definition is, and which other footnotes it refers to. */
+function definitionFacts(
+  node: DocumentNode,
+  id: string,
+  from: number,
+  { text: source, lines }: DocumentStructure['source'],
+) {
+  const lineEnd = lines[node.line ?? 1] ?? source.length;
+  const opening = source.indexOf('[^', node.range?.from ?? from);
+  const marker =
+    opening >= from && opening < lineEnd
+      ? /^\[\^([^\]\r\n]+)\]:/.exec(source.slice(opening, lineEnd))
+      : null;
+  const dependencies = new Set<string>();
+  const collect = (child: DocumentNode) => {
+    if (
+      ['comment', 'code', 'inlineCode', 'math', 'image', 'imageReference', 'html'].includes(
+        child.type,
+      )
+    )
+      return;
+    if (child.type === 'footnoteReference')
+      dependencies.add(String(child.identifier).toLowerCase());
+    child.children?.forEach(collect);
+  };
+  node.children?.forEach(collect);
+  return {
+    dependencies: [...dependencies],
+    ...(marker?.[1].toLowerCase() === id
+      ? { marker: { from: opening + 2, to: opening + 2 + marker[1].length } }
+      : {}),
+  };
 }

@@ -57,9 +57,7 @@ export function presentReading(
   registry: NumberingRegistry,
   options: ReadingOptions = {},
 ): PresentationPatch {
-  const patch = new PresentationPatch(),
-    document = binding.document,
-    embed = root.closest('.internal-embed');
+  const patch = new PresentationPatch();
   const scope = navigationScope(root, options.documentId ?? binding.native.key);
   const context: ReadingContext = {
     root,
@@ -72,15 +70,28 @@ export function presentReading(
     navigation: options.viewNavigation,
   };
   for (const feature of viewFeatures) feature.present?.(context);
-  const nodes = (selector: string) => ownElements(root, selector);
-  const key = (node: HTMLElement) => {
-    const ancestor = node.closest<HTMLElement>('[data-extended-markdown-document]');
-    if (ancestor?.closest('.internal-embed') === embed)
-      return ancestor?.dataset.extendedMarkdownDocument;
-    return [...node.querySelectorAll<HTMLElement>('[data-extended-markdown-document]')].find(
-      (child) => child.closest('.internal-embed') === embed,
-    )?.dataset.extendedMarkdownDocument;
-  };
+  const markers = markerStyles(context, options);
+  presentReferences(context, options);
+  presentLists(context, options, markers);
+  presentContentsLists(context, markers);
+  presentDefinitions(context, markers);
+  markers.finish();
+  return patch;
+}
+
+/** The document that made this element. The page can hold more than one. */
+function documentKey(root: HTMLElement, node: HTMLElement) {
+  const embed = root.closest('.internal-embed');
+  const ancestor = node.closest<HTMLElement>('[data-extended-markdown-document]');
+  if (ancestor?.closest('.internal-embed') === embed)
+    return ancestor?.dataset.extendedMarkdownDocument;
+  return [...node.querySelectorAll<HTMLElement>('[data-extended-markdown-document]')].find(
+    (child) => child.closest('.internal-embed') === embed,
+  )?.dataset.extendedMarkdownDocument;
+}
+
+/** Number formats for list markers, and the space that wide markers need. */
+function markerStyles({ root, registry, patch }: ReadingContext, options: ReadingOptions) {
   const rules = new Map<string, string>(),
     gutters = new Map<HTMLElement, number>();
   const counter = (ordinal: number, system: string, convention?: ListConvention) => {
@@ -117,6 +128,29 @@ export function presentReading(
     patch.style(element, 'list-style-type', name);
     patch.attribute(element, 'data-extended-markdown-system', system);
   };
+  const finish = () => {
+    for (const [list, measured] of gutters) {
+      const computed = list.ownerDocument.defaultView?.getComputedStyle(list);
+      if (computed?.listStylePosition === 'inside') continue;
+      const current = Number.parseFloat(computed?.paddingInlineStart ?? '0') || 0;
+      if (measured > current) patch.style(list, 'padding-inline-start', `${Math.ceil(measured)}px`);
+    }
+    if (rules.size) {
+      const style = root.ownerDocument.createElement('style');
+      style.dataset.extendedMarkdownStyles = '';
+      style.textContent = [...rules.values()].join('\n');
+      root.append(style);
+      patch.inserted(style);
+    }
+  };
+  return { counter, measure, marker, finish };
+}
+
+/** Write footnote references with the numbers of their context. */
+function presentReferences(
+  { root, binding, registry, patch }: ReadingContext,
+  options: ReadingOptions,
+) {
   const localize = (link: HTMLElement, footnote: FootnoteModel, native: number) => {
     const walker = root.ownerDocument.createTreeWalker(link, 4);
     let node: Node | null;
@@ -142,16 +176,29 @@ export function presentReading(
       break;
     }
   };
-  for (const link of nodes(
+  for (const link of ownElements(
+    root,
     'a.footnote-link:not(.footnote-backref),.footnote-ref a,a[data-footnote-id^="fnref-"]',
   )) {
     const match = /#fn-(\d+)(?:-|$)/.exec(link.getAttribute('href') ?? '');
     if (!match) continue;
     const ordinal = Number(match[1]),
-      footnote = binding.footnote(ordinal, link.getAttribute('data-footref'), key(link));
+      footnote = binding.footnote(
+        ordinal,
+        link.getAttribute('data-footref'),
+        documentKey(root, link),
+      );
     if (footnote) localize(link, footnote, ordinal);
   }
-  for (const list of nodes('ol')) {
+}
+
+function presentLists(
+  { root, binding, patch }: ReadingContext,
+  options: ReadingOptions,
+  { counter, measure, marker }: ReturnType<typeof markerStyles>,
+) {
+  const document = binding.document;
+  for (const list of ownElements(root, 'ol')) {
     if (
       list.matches('.footnotes>ol,.footnote-list') ||
       list.querySelector(':scope>li[data-footnote-id^="fn-"],:scope>li.footnote-item')
@@ -169,7 +216,7 @@ export function presentReading(
     const definition = list.closest<HTMLElement>('li[data-footnote-id^="fn-"]');
     if (definition) {
       const ordinal = Number(/^fn-(\d+)(?:-|$)/.exec(definition.dataset.footnoteId ?? '')?.[1]);
-      const footnote = binding.footnote(ordinal, undefined, key(definition));
+      const footnote = binding.footnote(ordinal, undefined, documentKey(root, definition));
       const source = footnote && document.indexes.definitions.get(footnote.id);
       if (source)
         info = {
@@ -246,10 +293,13 @@ export function presentReading(
       });
     }
   }
-  const definitions = nodes(
-    '.footnotes>ol>li,.footnote-list>li,li.footnote-item,li[data-footnote-id^="fn-"]',
-  );
-  for (const list of nodes('nav.extended-markdown-toc ol')) {
+}
+
+function presentContentsLists(
+  { root, binding }: ReadingContext,
+  { counter, measure, marker }: ReturnType<typeof markerStyles>,
+) {
+  for (const list of ownElements(root, 'nav.extended-markdown-toc ol')) {
     const style = list.ownerDocument.defaultView?.getComputedStyle(list).listStyleType;
     [...list.children].forEach((item, index) => {
       if (item.tagName !== 'LI') return;
@@ -261,33 +311,29 @@ export function presentReading(
       measure(item as HTMLElement, text);
     });
   }
+}
+
+function presentDefinitions(
+  { root, binding, patch }: ReadingContext,
+  { counter, measure, marker }: ReturnType<typeof markerStyles>,
+) {
+  const definitions = ownElements(
+    root,
+    '.footnotes>ol>li,.footnote-list>li,li.footnote-item,li[data-footnote-id^="fn-"]',
+  );
   definitions.forEach((item, index) => {
     const ordinal = Number(
       /^fn-(\d+)(?:-|$)/.exec(item.getAttribute('data-footnote-id') ?? '')?.[1] ??
         item.getAttribute('value') ??
         index + 1,
     );
-    const footnote = binding.footnote(ordinal, undefined, key(item));
+    const footnote = binding.footnote(ordinal, undefined, documentKey(root, item));
     if (!footnote) return;
     if (ordinal !== footnote.ordinal) patch.attribute(item, 'value', String(footnote.ordinal));
     const { name, text } = counter(footnote.ordinal, footnote.context.system);
     marker(item, footnote.context.system, name);
     measure(item, text);
   });
-  for (const [list, measured] of gutters) {
-    const computed = list.ownerDocument.defaultView?.getComputedStyle(list);
-    if (computed?.listStylePosition === 'inside') continue;
-    const current = Number.parseFloat(computed?.paddingInlineStart ?? '0') || 0;
-    if (measured > current) patch.style(list, 'padding-inline-start', `${Math.ceil(measured)}px`);
-  }
-  if (rules.size) {
-    const style = root.ownerDocument.createElement('style');
-    style.dataset.extendedMarkdownStyles = '';
-    style.textContent = [...rules.values()].join('\n');
-    root.append(style);
-    patch.inserted(style);
-  }
-  return patch;
 }
 
 function cssString(text: string): string {
