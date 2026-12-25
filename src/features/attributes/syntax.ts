@@ -162,7 +162,7 @@ function attachInline(node: NativeNode, siblings: NativeNode[]): NativeNode[] {
       if (
         previous &&
         (inline.has(previous.type) ||
-          previous.data?.hProperties?.['data-extended-markdown-target-attributes'] !== undefined ||
+          previous.data?.hProperties?.['data-markdown-plus-target-attributes'] !== undefined ||
           (previous.data?.hName === 'span' && previous.attributeSources))
       ) {
         if (['image', 'imageReference'].includes(previous.type)) {
@@ -172,7 +172,7 @@ function attachInline(node: NativeNode, siblings: NativeNode[]): NativeNode[] {
             attributeSources: [child.value!],
             data: {
               hName: 'span',
-              hProperties: { 'data-extended-markdown-previous-attributes': '{}' },
+              hProperties: { 'data-markdown-plus-previous-attributes': '{}' },
             },
             presentation: {
               element: 'embed',
@@ -186,7 +186,7 @@ function attachInline(node: NativeNode, siblings: NativeNode[]): NativeNode[] {
           previous.presentation ??= { attributes: {}, hidden: [] };
           if (child.position) previous.presentation.hidden.push(child.position);
         } else if (
-          previous.data?.hProperties?.['data-extended-markdown-target-attributes'] !== undefined ||
+          previous.data?.hProperties?.['data-markdown-plus-target-attributes'] !== undefined ||
           (previous.data?.hName === 'span' && previous.attributeSources)
         ) {
           (previous.attributeSources ??= []).push(child.value!);
@@ -198,7 +198,7 @@ function attachInline(node: NativeNode, siblings: NativeNode[]): NativeNode[] {
             attributeSources: [child.value!],
             data: {
               hName: 'span',
-              hProperties: { 'data-extended-markdown-target-attributes': '{}' },
+              hProperties: { 'data-markdown-plus-target-attributes': '{}' },
             },
             presentation: {
               element: previous.type === 'iembed' ? 'embed' : undefined,
@@ -287,25 +287,25 @@ function present(node: NativeNode, parsed: Attributes, attributes: Attributes): 
       hProperties: {
         ...properties,
         ...domAttributes,
-        'data-extended-markdown-self-attributes': JSON.stringify(effective),
+        'data-markdown-plus-self-attributes': JSON.stringify(effective),
       },
     };
-  } else if (properties['data-extended-markdown-previous-attributes'] !== undefined)
+  } else if (properties['data-markdown-plus-previous-attributes'] !== undefined)
     node.data!.hProperties = {
       ...properties,
-      'data-extended-markdown-previous-attributes': JSON.stringify(effective),
+      'data-markdown-plus-previous-attributes': JSON.stringify(effective),
     };
-  else if (properties['data-extended-markdown-target-attributes'] !== undefined)
+  else if (properties['data-markdown-plus-target-attributes'] !== undefined)
     node.data!.hProperties = {
       ...properties,
-      'data-extended-markdown-target-attributes': JSON.stringify(effective),
+      'data-markdown-plus-target-attributes': JSON.stringify(effective),
     };
   else {
     node.data = {
       ...node.data,
       hProperties: {
         ...properties,
-        'data-extended-markdown-self-attributes': JSON.stringify(effective),
+        'data-markdown-plus-self-attributes': JSON.stringify(effective),
       },
     };
     if (node.data.hName === 'span')
@@ -324,7 +324,7 @@ function present(node: NativeNode, parsed: Attributes, attributes: Attributes): 
           data: {
             hName: 'span',
             hProperties: {
-              'data-extended-markdown-heading-attributes': JSON.stringify(effective),
+              'data-markdown-plus-heading-attributes': JSON.stringify(effective),
             },
           },
           children: node.children,
@@ -359,7 +359,7 @@ function applyAttributes(root: NativeNode): void {
         node.children = [child];
         node.data = {
           hName: 'div',
-          hProperties: { 'data-extended-markdown-target-attributes': '{}' },
+          hProperties: { 'data-markdown-plus-target-attributes': '{}' },
         };
       }
       for (const source of node.attributeSources)
@@ -452,7 +452,7 @@ function withCodeAttributes(original: Function) {
       position: node.position,
       data: {
         hName: 'div',
-        hProperties: { 'data-extended-markdown-target-attributes': '{}' },
+        hProperties: { 'data-markdown-plus-target-attributes': '{}' },
       },
       presentation: { attributes: {}, hidden: [range(start, info.slice(at, end))] },
       children: [child],

@@ -29,18 +29,18 @@ export function presentCitations(
         if (element.innerHTML === applied) element.replaceChildren(...before);
       });
     };
-  for (const element of root.querySelectorAll<HTMLElement>('[data-extended-markdown-citation]')) {
+  for (const element of root.querySelectorAll<HTMLElement>('[data-markdown-plus-citation]')) {
     if (
       element.closest('.internal-embed') !== embed ||
-      element.dataset.extendedMarkdownDocument !== binding.native.key
+      element.dataset.markdownPlusDocument !== binding.native.key
     )
       continue;
-    const citation = binding.citation(Number(element.dataset.extendedMarkdownCitation));
+    const citation = binding.citation(Number(element.dataset.markdownPlusCitation));
     if (!citation || citation.unsupported) continue;
     const html = result.clusters['c' + citation.index];
     if (html !== undefined) {
       content(element, html, citation.items[0]?.id);
-      const link = element.querySelector<HTMLAnchorElement>('a.extended-markdown-citation-link');
+      const link = element.querySelector<HTMLAnchorElement>('a.markdown-plus-citation-link');
       if (link) linkTarget(link, decodeURIComponent(link.hash.slice(1)), bibliographyOffset);
     } else
       patch.attribute(
@@ -60,23 +60,23 @@ export function presentCitations(
       const author = citation && result.authors['c' + citation.index];
       if (!author) continue;
       const prefix = link.ownerDocument.createElement('span');
-      prefix.className = 'extended-markdown-citation-author';
+      prefix.className = 'markdown-plus-citation-author';
       prefix.append(sanitizeHTMLToDom(author), link.ownerDocument.createTextNode(' '));
       link.closest('.footnote-ref')!.before(prefix);
       patch.inserted(prefix);
     }
   for (const element of [
     root,
-    ...root.querySelectorAll<HTMLElement>('[data-extended-markdown-bibliography]'),
+    ...root.querySelectorAll<HTMLElement>('[data-markdown-plus-bibliography]'),
   ]) {
     if (
-      !element.hasAttribute('data-extended-markdown-bibliography') ||
+      !element.hasAttribute('data-markdown-plus-bibliography') ||
       element.closest('.internal-embed') !== embed ||
-      element.dataset.extendedMarkdownDocument !== binding.native.key
+      element.dataset.markdownPlusDocument !== binding.native.key
     )
       continue;
     const body = element.ownerDocument.createElement('div');
-    body.className = 'extended-markdown-bibliography';
+    body.className = 'markdown-plus-bibliography';
     body.append(sanitizeHTMLToDom(result.bibliography));
     for (const anchor of body.querySelectorAll<HTMLElement>('[id^="ref-"]'))
       anchor.id = 'ref-' + scope + anchor.id.slice(4);

@@ -6,7 +6,7 @@ export async function readingNumbering() {
   const root = reading(view);
   await wait('localized Bengali, Arabic and Roman lists', () =>
     ['beng', 'arab', 'roman'].every((system) =>
-      root.querySelector(`ol[data-extended-markdown-system="${system}"]`),
+      root.querySelector(`ol[data-markdown-plus-system="${system}"]`),
     ),
   );
   await wait('the repeated localized reference', () => labels(root).includes('১-১'));
@@ -22,17 +22,16 @@ export async function readingNumbering() {
   const backHandled = click(back);
   await wait('the repeated reference to be revealed', () => inView(root, lastRepeat));
   const result = {
-    lists: all(root, 'ol[data-extended-markdown-system]').map((ol) => [
-      ol.dataset.extendedMarkdownSystem,
+    lists: all(root, 'ol[data-markdown-plus-system]').map((ol) => [
+      ol.dataset.markdownPlusSystem,
       ol.start,
       ol.children.length,
     ]),
-    rtl: getComputedStyle(root.querySelector('ol[data-extended-markdown-system="arab"] li'))
-      .direction,
+    rtl: getComputedStyle(root.querySelector('ol[data-markdown-plus-system="arab"] li')).direction,
     sharedCounters: ['beng', 'arab'].every((system) => {
-      const list = root.querySelector(`ol[data-extended-markdown-system="${system}"]`);
+      const list = root.querySelector(`ol[data-markdown-plus-system="${system}"]`);
       return (
-        list.style.listStyleType.startsWith(`extended-markdown-n-${system}-`) &&
+        list.style.listStyleType.startsWith(`markdown-plus-n-${system}-`) &&
         [...list.children].every(
           (item) =>
             !item.style.listStyleType &&
@@ -51,7 +50,7 @@ export async function readingNumbering() {
   const editor = sourceView.editor;
   const source = editor.getValue();
   const marker = editor.offsetToPos(source.indexOf('5. First item'));
-  const bengaliStart = () => root.querySelector('ol[data-extended-markdown-system="beng"]')?.start;
+  const bengaliStart = () => root.querySelector('ol[data-markdown-plus-system="beng"]')?.start;
   try {
     editor.replaceRange('8', marker, { ...marker, ch: marker.ch + 1 });
     await wait(
@@ -90,15 +89,13 @@ export async function liveNumbering() {
   const source = editor.getValue();
   const first = editor.offsetToPos(source.indexOf('5. First item'));
   const markers = () =>
-    all(content(view), '.extended-markdown-editor-list').map((el) => el.textContent);
+    all(content(view), '.markdown-plus-editor-list').map((el) => el.textContent);
   const select = (line, ch) => editor.setCursor({ line, ch });
   try {
     select(0, 0);
     await wait('Bengali list markers', () => markers().includes('৬.'));
     const initial = markers().slice(0, 3);
-    const repeat = all(content(view), '.extended-markdown-editor-footnote').map(
-      (el) => el.textContent,
-    );
+    const repeat = all(content(view), '.markdown-plus-editor-footnote').map((el) => el.textContent);
     select(first.line, 1);
     await wait('the original Markdown marker', () =>
       content(view).textContent.includes('5. First item'),
@@ -119,7 +116,7 @@ export async function liveNumbering() {
     const definition = editor.offsetToPos(source.indexOf('[^arabic]:'));
     editor.scrollIntoView({ from: definition, to: definition }, true);
     const footnote = await wait('the Arabic definition marker in Live Preview', () =>
-      all(content(view), '.extended-markdown-editor-definition').find(
+      all(content(view), '.markdown-plus-editor-definition').find(
         (marker) => marker.textContent === '٢',
       ),
     );
@@ -127,7 +124,7 @@ export async function liveNumbering() {
     const raw = await open('numbering.md', 'source');
     await wait(
       'Source mode clearing list decorations',
-      () => !content(raw).querySelector('.extended-markdown-editor-list'),
+      () => !content(raw).querySelector('.markdown-plus-editor-list'),
     );
     return {
       initial,
@@ -169,7 +166,7 @@ export async function checkNativeFootnoteHover(client) {
       const { wait, editor } = nativeTest;
       const view = app.workspace.activeLeaf.view;
       const findMarker = () =>
-        [...editor(view).querySelectorAll('.extended-markdown-editor-footnote')].find(
+        [...editor(view).querySelectorAll('.markdown-plus-editor-footnote')].find(
           (el) => el.textContent === '[১]',
         );
       (await wait('the named footnote marker', findMarker)).scrollIntoView({ block: 'center' });
@@ -191,7 +188,7 @@ export async function checkNativeFootnoteHover(client) {
         [...document.querySelectorAll('.hover-popover')].some(
           (el) =>
             el.textContent.includes('Bengali definition.') &&
-            !el.querySelector('.extended-markdown-footnote-preview'),
+            !el.querySelector('.markdown-plus-footnote-preview'),
         ),
       );
     });
@@ -205,7 +202,7 @@ export async function checkNativeFootnoteHover(client) {
     await hover();
     await client.run(async () => {
       await nativeTest.wait('the unsaved definition in the fallback preview', () =>
-        [...document.querySelectorAll('.extended-markdown-footnote-preview')].some((el) =>
+        [...document.querySelectorAll('.markdown-plus-footnote-preview')].some((el) =>
           el.textContent.includes('Unsaved Bengali definition.'),
         ),
       );
@@ -312,9 +309,7 @@ export async function continuedNumbering(client) {
       app.workspace.setActiveLeaf(panes[0], { focus: true });
       const outlined = (number) =>
         wait(`Outline number ${number}`, () =>
-          outline.view.containerEl.querySelector(
-            `[data-extended-markdown-outline-number="${number}"]`,
-          ),
+          outline.view.containerEl.querySelector(`[data-markdown-plus-outline-number="${number}"]`),
         );
       await outlined(2);
       const { editor } = first;
@@ -330,7 +325,7 @@ export async function continuedNumbering(client) {
       );
       await all(4, 4);
       const problem = async () =>
-        app.plugins.plugins['extended-markdown'].previous.problem(await app.vault.read(two));
+        app.plugins.plugins['markdown-plus'].previous.problem(await app.vault.read(two));
       if (await problem()) throw Error('A problem is reported for a working link');
       await app.fileManager.processFrontMatter(one, (properties) => {
         properties.continues = '[[part-3]]';
@@ -354,7 +349,7 @@ export async function outlineNumbers(client) {
     const file = view.file;
     const source = await app.vault.cachedRead(file);
     const pane = app.workspace.getRightLeaf(true);
-    const attribute = 'data-extended-markdown-outline-number';
+    const attribute = 'data-markdown-plus-outline-number';
     const rows = () => [
       ...pane.view.containerEl.querySelectorAll('.tree-item-self .tree-item-inner'),
     ];
@@ -383,7 +378,7 @@ export async function outlineNumbers(client) {
       );
       view = await open('syntax.md', 'reading', view.leaf);
       const rendered = await wait('matching numbered Reading View headings', () => {
-        const values = all(reading(view), '.extended-markdown-heading-number').map((el) =>
+        const values = all(reading(view), '.markdown-plus-heading-number').map((el) =>
           el.textContent.trim(),
         );
         return values.join('|') === expected.filter(Boolean).join('|') && values;

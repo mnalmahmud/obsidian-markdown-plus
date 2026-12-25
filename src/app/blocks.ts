@@ -2,7 +2,7 @@ import { Prec, StateField, type Extension, type Range, type EditorState } from '
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 import { Component, editorInfoField, editorLivePreviewField } from 'obsidian';
 import type { DocumentModel, BlockPlan, PreparedBlock } from '../core/types';
-import { editorAnalysis, refreshExtendedMarkdown, selected } from '../view/analysis';
+import { editorAnalysis, refreshMarkdownPlus, selected } from '../view/analysis';
 import { preservesPresentation, type ProseChange } from '../document/changes';
 
 interface Host {
@@ -38,7 +38,7 @@ class BlockPresentation extends WidgetType {
   }
   toDOM(view: EditorView): HTMLElement {
     const root = view.dom.ownerDocument.createElement('div');
-    root.className = 'markdown-rendered extended-markdown-block-preview';
+    root.className = 'markdown-rendered markdown-plus-block-preview';
     const component = new Component();
     component.load();
     const observer = new ResizeObserver(() => view.requestMeasure());
@@ -50,7 +50,7 @@ class BlockPresentation extends WidgetType {
       .catch((error) => {
         if (lifetimes.get(root)?.component !== component) return;
         root.textContent = view.state.doc.sliceString(this.markup.from, this.markup.to);
-        root.classList.add('extended-markdown-block-source');
+        root.classList.add('markdown-plus-block-source');
         this.host.reportBlockError(error);
       });
     return root;
@@ -113,7 +113,7 @@ export function createBlockExtension(host: Host): Extension {
       const value = tr.state.field(analysis.field);
       if (value === tr.startState.field(analysis.field, false) && !tr.selection) return previous;
       if (!value.document && !value.composing && tr.state.field(editorLivePreviewField, false)) {
-        const refreshed = tr.effects.some((effect) => effect.is(refreshExtendedMarkdown));
+        const refreshed = tr.effects.some((effect) => effect.is(refreshMarkdownPlus));
         let plain = true;
         const lines: Omit<ProseChange, 'after'>[] = [];
         tr.changes.iterChanges((from, to, _a, _b, inserted) => {

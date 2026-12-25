@@ -16,7 +16,7 @@ function divFence(eat: Eat, source: string, silent?: boolean) {
   if (tail && !attrs) return;
   if (silent) return true;
   return eat(match[0].replace(/\n$/, ''))({
-    type: 'extendedMarkdownDivFence',
+    type: 'markdownPlusDivFence',
     value: match[0].replace(/\n$/, ''),
     div: attrs,
     attributeSources: tail.startsWith('{') ? [braced?.[1] ?? tail] : undefined,
@@ -30,7 +30,7 @@ function groupDivs(root: NativeNode): void {
     stack: NativeNode[] = [];
   const append = (node: NativeNode) => (stack.at(-1)?.children ?? output).push(node);
   for (const node of root.children) {
-    if (node.type !== 'extendedMarkdownDivFence') {
+    if (node.type !== 'markdownPlusDivFence') {
       groupDivs(node);
       append(node);
       continue;
@@ -65,7 +65,7 @@ function groupDivs(root: NativeNode): void {
 
 export const containers: SyntaxFeature = {
   name: 'containers',
-  blocks: { extendedMarkdownDivFence: { tokenize: divFence, interruptsParagraph: true } },
+  blocks: { markdownPlusDivFence: { tokenize: divFence, interruptsParagraph: true } },
   group: groupDivs,
   arrange: prepareLayouts,
 };

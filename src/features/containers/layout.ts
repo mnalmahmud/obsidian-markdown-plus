@@ -22,18 +22,17 @@ export function prepareLayouts(root: NativeNode): void {
           data: {
             hName: 'section',
             hProperties: {
-              className: 'extended-markdown-tab-panel',
-              'data-extended-markdown-tab-title': plainLabel(child),
-              'data-extended-markdown-tab-from': child.position!.start.line - 1,
-              'data-extended-markdown-tab-to': node.position!.end.line - 1,
+              className: 'markdown-plus-tab-panel',
+              'data-markdown-plus-tab-title': plainLabel(child),
+              'data-markdown-plus-tab-from': child.position!.start.line - 1,
+              'data-markdown-plus-tab-to': node.position!.end.line - 1,
             },
           },
           children: [],
         };
         const previous = output.at(-1);
-        if (previous?.data?.hProperties?.['data-extended-markdown-tab-to'] !== undefined)
-          previous.data.hProperties['data-extended-markdown-tab-to'] =
-            child.position!.start.line - 1;
+        if (previous?.data?.hProperties?.['data-markdown-plus-tab-to'] !== undefined)
+          previous.data.hProperties['data-markdown-plus-tab-to'] = child.position!.start.line - 1;
         output.push(panel);
       }
       (panel?.children ?? output).push(child);

@@ -10,7 +10,7 @@ import { editorLivePreviewField } from 'obsidian';
 import { intersects } from '../core/positions';
 import type { DocumentModel, Span } from '../core/types';
 
-export const refreshExtendedMarkdown = StateEffect.define<null>();
+export const refreshMarkdownPlus = StateEffect.define<null>();
 
 /** Whether a cursor or selection touches this text, so that the editor shows its source. */
 export const selected = (state: EditorState, span: Span) =>
@@ -52,8 +52,7 @@ function createAnalysis(host: Host) {
       };
     },
     update(previous, tr) {
-      const changed =
-        tr.docChanged || tr.effects.some((effect) => effect.is(refreshExtendedMarkdown));
+      const changed = tr.docChanged || tr.effects.some((effect) => effect.is(refreshMarkdownPlus));
       let value = changed
         ? {
             ...previous,

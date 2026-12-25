@@ -33,8 +33,8 @@ async function check(name, run) {
 try {
   await session.start();
   await session.client.run(installPageHelpers);
-  // Set EXTENDED_MARKDOWN_TEST_ONLY to a pattern to run only the view tests whose name matches.
-  const only = new RegExp(process.env.EXTENDED_MARKDOWN_TEST_ONLY ?? '');
+  // Set MARKDOWN_PLUS_TEST_ONLY to a pattern to run only the view tests whose name matches.
+  const only = new RegExp(process.env.MARKDOWN_PLUS_TEST_ONLY ?? '');
   for (const { name, run } of viewCases)
     if (only.test(name))
       await check(name, async () => {

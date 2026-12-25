@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { customRbnfRules } from './rbnf.mjs';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-const destination = resolve(process.env.EXTENDED_MARKDOWN_BUILD_DIR || '.');
+const destination = resolve(process.env.MARKDOWN_PLUS_BUILD_DIR || '.');
 mkdirSync(destination, { recursive: true });
 const license = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
 const notices = readFileSync(new URL('./THIRD_PARTY_NOTICES', import.meta.url), 'utf8');

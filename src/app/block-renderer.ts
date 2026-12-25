@@ -36,12 +36,12 @@ export async function renderBlock(
   for (const child of [...template.content.children])
     if (child.matches('.footnotes, pre.frontmatter')) child.remove();
   const reference = (target: EventTarget | null) => {
-    const anchor = (target as Element)?.closest?.<HTMLElement>('[data-extended-markdown-footnote]');
+    const anchor = (target as Element)?.closest?.<HTMLElement>('[data-markdown-plus-footnote]');
     if (!anchor || anchor.closest('.internal-embed') !== events.closest('.internal-embed')) return;
     const current = host.editorDocument(view),
-      footnote = current.footnotes.find((f) => f.id === anchor.dataset.extendedMarkdownFootnote),
+      footnote = current.footnotes.find((f) => f.id === anchor.dataset.markdownPlusFootnote),
       ref = footnote?.references.find(
-        (r) => r.occurrence === Number(anchor.dataset.extendedMarkdownOccurrence),
+        (r) => r.occurrence === Number(anchor.dataset.markdownPlusOccurrence),
       );
     return footnote && ref ? { anchor, footnote, ref } : undefined;
   };
@@ -53,9 +53,9 @@ export async function renderBlock(
   };
   const navigate = (event: MouseEvent) => {
     const backref = (event.target as Element)?.closest?.<HTMLElement>(
-      '[data-extended-markdown-backreference]',
+      '[data-markdown-plus-backreference]',
     );
-    const values = /^(\d+):(\d+)$/.exec(backref?.dataset.extendedMarkdownBackreference ?? '');
+    const values = /^(\d+):(\d+)$/.exec(backref?.dataset.markdownPlusBackreference ?? '');
     if (values) {
       if (backref!.closest('.internal-embed') !== events.closest('.internal-embed')) return;
       const current = host.editorDocument(view);

@@ -93,7 +93,7 @@ async function dump(root, inputs, name) {
     bundle: true,
     platform: 'neutral',
     format: 'iife',
-    globalName: 'ExtendedMarkdownNative',
+    globalName: 'MarkdownPlusNative',
     outfile: join(out, 'native-engine.js'),
   });
   await build({
@@ -118,11 +118,15 @@ async function dump(root, inputs, name) {
   return results.flat().map(numbered);
 }
 
-const before = mkdtempSync(join(tmpdir(), 'extended-markdown-compare-'));
+const before = mkdtempSync(join(tmpdir(), 'markdown-plus-compare-'));
 try {
-  const archive = execFileSync('git', ['archive', ref, 'src', 'tests', 'scripts', 'package.json'], {
-    maxBuffer: 1 << 28,
-  });
+  const archive = execFileSync(
+    'git',
+    ['archive', ref, 'src', 'tests', 'scripts', 'package.json', 'tsconfig.json'],
+    {
+      maxBuffer: 1 << 28,
+    },
+  );
   execFileSync('tar', ['-x', '-C', before], { input: archive });
   symlinkSync(resolve('node_modules'), join(before, 'node_modules'));
   cpSync('src/generated', join(before, 'src/generated'), { recursive: true });

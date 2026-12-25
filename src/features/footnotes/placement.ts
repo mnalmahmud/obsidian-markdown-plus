@@ -45,7 +45,7 @@ export function placeFootnotes(root: NativeNode): void {
         hName: 'div',
         hProperties: {
           ...node.data?.hProperties,
-          className: [node.data?.hProperties?.className, 'extended-markdown-footnotes-placement']
+          className: [node.data?.hProperties?.className, 'markdown-plus-footnotes-placement']
             .filter(Boolean)
             .join(' '),
         },

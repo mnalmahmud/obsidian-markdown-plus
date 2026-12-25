@@ -14,7 +14,7 @@ export function sizeImage(patch: PresentationPatch, image: HTMLElement, width: s
   patch.style(image, 'display', 'inline-block');
   patch.style(image, 'width', width);
   patch.style(image, 'max-width', '100%');
-  patch.attribute(image, 'data-extended-markdown-image-width', '');
+  patch.attribute(image, 'data-markdown-plus-image-width', '');
 }
 
 /** Restore only presentation values still owned by this render. */

@@ -5,13 +5,13 @@ import { installOutlineNumbers } from './outline';
 
 function presentHeadings({ root, binding, registry, patch, scope }: ReadingContext) {
   const nodes = (selector: string) => ownElements(root, selector);
-  for (const marker of nodes('[data-extended-markdown-heading-target]')) {
-    const heading = binding.heading(Number(marker.dataset.extendedMarkdownHeadingTarget));
+  for (const marker of nodes('[data-markdown-plus-heading-target]')) {
+    const heading = binding.heading(Number(marker.dataset.markdownPlusHeadingTarget));
     if (!heading) continue;
     patch.attribute(marker, 'id', headingId(scope, heading.index));
     if (heading.numbers) {
       const number = marker.ownerDocument.createElement('span');
-      number.className = 'extended-markdown-heading-number';
+      number.className = 'markdown-plus-heading-number';
       number.textContent = headingNumber(heading.numbers, heading.context.system, registry) + ' ';
       marker.append(number);
       patch.inserted(number);

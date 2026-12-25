@@ -10,7 +10,7 @@ title: Images and code
 ![Diagram|20rem](diagram.png)
 ```
 
-Extended Markdown adds relative sizing to Obsidian's native image syntax. Existing pixel sizes, links and aliases keep their meaning. [Obsidian image embeds](https://help.obsidian.md/embeds#Embed+an+image+in+a+note)
+Markdown Plus adds relative sizing to Obsidian's native image syntax. Existing pixel sizes, links and aliases keep their meaning. [Obsidian image embeds](https://help.obsidian.md/embeds#Embed+an+image+in+a+note)
 
 A Markdown image can also take a width as an attribute, as in `![Diagram](diagram.png){width=50%}`. [Pandoc link attributes](https://pandoc.org/MANUAL.html#extension-link_attributes)
 

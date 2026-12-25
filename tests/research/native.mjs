@@ -96,7 +96,7 @@ if (failure) throw failure;
 console.log(JSON.stringify({ passed: true, checks, observations }, null, 2));
 
 async function probe(source) {
-  const API = window.__EXTENDED_MARKDOWN_TEST_API__,
+  const API = window.__MARKDOWN_PLUS_TEST_API__,
     pause = () => new Promise((resolve) => setTimeout(resolve, 80));
   const file = await app.vault.create('research-containers.md', source);
   await app.vault.create('research-target.md', '# Target\n\nEmbedded native content.\n');
@@ -117,10 +117,10 @@ async function probe(source) {
   };
   let baseline;
   try {
-    await app.plugins.disablePlugin('extended-markdown');
+    await app.plugins.disablePlugin('markdown-plus');
     baseline = parse();
   } finally {
-    await app.plugins.enablePlugin('extended-markdown');
+    await app.plugins.enablePlugin('markdown-plus');
   }
   const grouped = parse();
   await leaf.setViewState({
@@ -193,7 +193,7 @@ async function probe(source) {
   editor.setCursor({ line: 0, ch: 0 });
   await pause();
   const livePreview = {
-    fenceDecorations: editor.cm.dom.querySelectorAll('.extended-markdown-editor-fence').length,
+    fenceDecorations: editor.cm.dom.querySelectorAll('.markdown-plus-editor-fence').length,
     semanticContainer: !!editor.cm.dom.querySelector('#research-outer'),
   };
   const headings = {};
@@ -207,9 +207,9 @@ async function probe(source) {
     headings[name] = (app.metadataCache.getFileCache(note)?.headings ?? []).map((h) => h.heading);
   }
   const sourceUnchanged = (await app.vault.read(file)) === source;
-  await app.plugins.disablePlugin('extended-markdown');
+  await app.plugins.disablePlugin('markdown-plus');
   const cleanup = parse().outerSections === baseline.outerSections;
-  await app.plugins.enablePlugin('extended-markdown');
+  await app.plugins.enablePlugin('markdown-plus');
   return {
     baseline,
     grouped,

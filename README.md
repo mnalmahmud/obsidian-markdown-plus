@@ -1,6 +1,6 @@
-# Extended Markdown
+# Markdown Plus
 
-Extended Markdown adds attributes, containers, structured lists and tables, and citations to Obsidian. It also localizes list and footnote numbers, adds responsive image sizes and improves nested Properties editing. The plugin extends Obsidian's parser and preserves note source during rendering.
+Markdown Plus adds attributes, containers, structured lists and tables, and citations to Obsidian. It also localizes list and footnote numbers, adds responsive image sizes and improves nested Properties editing. The plugin extends Obsidian's parser and preserves note source during rendering.
 
 Requires **Obsidian 1.9.10 or later**. Reading View, Live Preview and native PDF export are tested on desktop. See [platform coverage](docs/TESTING.md#native-obsidian).
 
@@ -13,7 +13,7 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-Copy `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/plugins/extended-markdown/`, then enable **Extended Markdown** under **Settings → Community plugins**. The first build downloads pinned standards data. Citations use local resources and the bundled styles work offline.
+Copy `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/plugins/markdown-plus/`, then enable **Markdown Plus** under **Settings → Community plugins**. The first build downloads pinned standards data. Citations use local resources and the bundled styles work offline.
 
 ## Examples
 

@@ -156,8 +156,8 @@ test('localized markers keep native ordinals, repeat occurrences, and exact UTF-
     const before = root.innerHTML;
     const patch = presentReading(root, new RenderBinding(model), registry);
     const list = root.querySelector<HTMLOListElement>('ol')!;
-    assert.equal(list.dataset.extendedMarkdownSystem, 'arab');
-    assert.match(list.style.listStyleType, /^extended-markdown-n-arab-/);
+    assert.equal(list.dataset.markdownPlusSystem, 'arab');
+    assert.match(list.style.listStyleType, /^markdown-plus-n-arab-/);
     assert.equal(list.querySelector<HTMLElement>('li')!.style.listStyleType, '');
     assert.equal(root.querySelectorAll('.footnote-backref').length, 3);
     patch.restore();
@@ -183,7 +183,7 @@ test('ordinary Latin lists keep the browser counter and the native starting valu
     const list = root.querySelector('ol')!;
     assert.equal(dom.window.getComputedStyle(list).listStyleType, 'decimal');
     assert.equal(list.start, 5);
-    assert.equal(root.querySelector('style[data-extended-markdown-styles]'), null);
+    assert.equal(root.querySelector('style[data-markdown-plus-styles]'), null);
     patch.restore();
   } finally {
     dom.window.close();
@@ -307,7 +307,7 @@ test('analysis retains preview roots and external definitions without storing or
   const model = service.analyze(source);
   const preview = service.renderBlock(model, model.blocks[0].markup);
   assert.equal(model.blocks[0].markup.previewAfter, true);
-  assert.match(preview.html, /<div\b[^>]*\bclass="extended-markdown-editor-caption"/);
+  assert.match(preview.html, /<div\b[^>]*\bclass="markdown-plus-editor-caption"/);
   assert.match(preview.html, /Definition text/);
   const ordinary = nativeSource('Reference[^n].\n\n[^n]: Definition.');
   assert.equal(ordinary.tree.children?.length, 0);

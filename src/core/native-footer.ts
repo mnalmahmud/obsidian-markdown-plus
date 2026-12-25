@@ -30,7 +30,7 @@ export function relocateNativeFooter(root: NativeNode, owner: NativeNode): void 
             match &&
             String(properties.className ?? '').includes('footnote-backref')
           )
-            properties['data-extended-markdown-backreference'] = match[1] + ':' + (match[2] ?? '0');
+            properties['data-markdown-plus-backreference'] = match[1] + ':' + (match[2] ?? '0');
           node.children?.forEach(backrefs);
         };
         backrefs(footer);

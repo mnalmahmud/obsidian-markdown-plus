@@ -26,7 +26,7 @@ export async function propertyValues(client) {
       if (mode === 'live') view.editor.setCursor({ line: 3, ch: 0 });
       const root = nativeTest.page(view);
       const texts = () =>
-        [...root.querySelectorAll('.extended-markdown-value')].map((e) => e.textContent.trim());
+        [...root.querySelectorAll('.markdown-plus-value')].map((e) => e.textContent.trim());
       const settled = (price) =>
         nativeTest.wait(`the price ${price}`, () => {
           const found = texts();
@@ -46,7 +46,7 @@ export async function propertyValues(client) {
         await settled('40');
         view.editor.setCursor({ line: 3, ch: 0 });
       }
-      const line = root.querySelector('.extended-markdown-value').closest('p, .cm-line');
+      const line = root.querySelector('.markdown-plus-value').closest('p, .cm-line');
       shown[mode] = {
         values: before,
         text: line.textContent.trim(),
@@ -54,7 +54,7 @@ export async function propertyValues(client) {
           line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight),
         ),
         embeds: root.querySelectorAll('.internal-embed').length,
-        links: root.querySelectorAll('.extended-markdown-value a.internal-link').length,
+        links: root.querySelectorAll('.markdown-plus-value a.internal-link').length,
       };
     }
     const { editor } = app.workspace.activeLeaf.view;
@@ -137,9 +137,7 @@ export async function tableValues(client) {
     window.shownValues = (view) => {
       const root =
         view.getMode() === 'source' ? view.editor.cm.contentDOM : view.previewMode.containerEl;
-      return [...root.querySelectorAll('.extended-markdown-value')].map((e) =>
-        e.textContent.trim(),
-      );
+      return [...root.querySelectorAll('.markdown-plus-value')].map((e) => e.textContent.trim());
     };
     const shown = {};
     for (const mode of ['reading', 'live']) {
@@ -149,7 +147,7 @@ export async function tableValues(client) {
         return values.length === 6 && values.every(Boolean) && values;
       });
       const root = nativeTest.page(view);
-      shown[mode].push(root.querySelectorAll('.extended-markdown-value strong').length);
+      shown[mode].push(root.querySelectorAll('.markdown-plus-value strong').length);
     }
     const { editor } = app.workspace.activeLeaf.view;
     const line = editor.lastLine(),

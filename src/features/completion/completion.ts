@@ -149,7 +149,7 @@ export function completionCandidates(
     const languages = new Set<string>(model.metadata.lang ? [model.metadata.lang] : []);
     for (const mark of model.markup) {
       for (const name of mark.attributes.className?.split(/\s+/) ?? [])
-        if (name && !name.startsWith('extended-markdown-')) usedClasses.add(name);
+        if (name && !name.startsWith('markdown-plus-')) usedClasses.add(name);
       if (mark.attributes.lang) languages.add(mark.attributes.lang);
     }
     if (trigger.classes || trigger.attribute === 'class') {

@@ -43,7 +43,7 @@ export async function completeCitation(client) {
     );
     const view = await nativeTest.open(file.path, 'live');
     const editor = view.editor;
-    const plugin = app.plugins.plugins[window.__EXTENDED_MARKDOWN_TEST_ID__];
+    const plugin = app.plugins.plugins[window.__MARKDOWN_PLUS_TEST_ID__];
     const provider = app.workspace.editorSuggest.suggests.find(
       (suggest) => suggest.documents === plugin.documents,
     );
@@ -59,7 +59,7 @@ export async function completeCitation(client) {
     editor.focus();
   });
   const query = await client.run(() => {
-    const [major, minor, patch] = window.__EXTENDED_MARKDOWN_TEST_API__.apiVersion
+    const [major, minor, patch] = window.__MARKDOWN_PLUS_TEST_API__.apiVersion
       .split('.')
       .map(Number);
     return major > 1 || minor > 15 || (minor === 15 && patch >= 1) ? 'Fírst' : 'First';

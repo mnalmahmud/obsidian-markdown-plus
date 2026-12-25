@@ -21,7 +21,7 @@ export class Diagnostics extends Modal {
   onOpen() {
     const generation = ++this.generation;
     this.titleEl.setText('Markdown diagnostics');
-    this.modalEl.addClass('extended-markdown-diagnostics');
+    this.modalEl.addClass('markdown-plus-diagnostics');
     const pre = this.contentEl.createEl('pre');
     const file = this.app.workspace.getActiveFile();
     void (async () => {

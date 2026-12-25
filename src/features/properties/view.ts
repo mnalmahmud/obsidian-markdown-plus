@@ -124,7 +124,7 @@ function installNestedProperties(
   });
   let active = true;
   const widget = {
-    type: 'extended-markdown-nested',
+    type: 'markdown-plus-nested',
     icon: 'lucide-braces',
     name: () => 'Nested',
     default: () => ({}),

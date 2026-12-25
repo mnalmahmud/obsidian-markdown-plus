@@ -7,27 +7,25 @@ function presentExamples({ root, binding, registry, patch, scope, linkTarget }: 
   const embed = root.closest('.internal-embed'),
     document = binding.document;
   const exampleId = (name: string) =>
-    'extended-markdown-example-' + encodeURIComponent(scope) + '-' + encodeURIComponent(name);
-  for (const item of root.querySelectorAll<HTMLElement>(
-    '[data-extended-markdown-example-label][id]',
-  )) {
-    const name = item.dataset.extendedMarkdownExampleLabel!;
+    'markdown-plus-example-' + encodeURIComponent(scope) + '-' + encodeURIComponent(name);
+  for (const item of root.querySelectorAll<HTMLElement>('[data-markdown-plus-example-label][id]')) {
+    const name = item.dataset.markdownPlusExampleLabel!;
     if (
       item.closest('.internal-embed') === embed &&
-      item.dataset.extendedMarkdownKey &&
-      item.id === 'extended-markdown-example-' + encodeURIComponent(name)
+      item.dataset.markdownPlusKey &&
+      item.id === 'markdown-plus-example-' + encodeURIComponent(name)
     )
       patch.attribute(item, 'id', exampleId(name));
   }
   for (const reference of root.querySelectorAll<HTMLElement>(
-    '[data-extended-markdown-example-reference]',
+    '[data-markdown-plus-example-reference]',
   )) {
     if (
       reference.closest('.internal-embed') !== embed ||
-      reference.dataset.extendedMarkdownDocument !== binding.native.key
+      reference.dataset.markdownPlusDocument !== binding.native.key
     )
       continue;
-    const name = reference.dataset.extendedMarkdownExampleReference!,
+    const name = reference.dataset.markdownPlusExampleReference!,
       example = document.examples.get(name);
     if (!example) continue;
     const text = reference.firstChild;

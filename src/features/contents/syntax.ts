@@ -48,7 +48,7 @@ function levels(value: unknown): number[] | undefined {
 /** The title is shown above the list, so it is not also a tooltip. */
 function withoutTitle(properties: Record<string, unknown> = {}): Record<string, unknown> {
   const { title: _title, ...rest } = properties,
-    key = 'data-extended-markdown-self-attributes';
+    key = 'data-markdown-plus-self-attributes';
   if (typeof rest[key] === 'string') {
     const { title: _title, ...attributes } = JSON.parse(rest[key]) as Record<string, string>;
     rest[key] = JSON.stringify(attributes);
@@ -115,8 +115,8 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
         stack.at(-1)!.list.children!.push(
           blockElement('li', [
             blockElement('a', [text(heading.outline!.title)], {
-              href: '#extended-markdown-heading-' + heading.outline!.index,
-              'data-extended-markdown-heading-link': String(heading.outline!.index),
+              href: '#markdown-plus-heading-' + heading.outline!.index,
+              'data-markdown-plus-heading-link': String(heading.outline!.index),
             }),
           ]),
         );
@@ -138,7 +138,7 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
               ],
               {
                 href: '#' + encodeURIComponent(target.documentTarget!.id),
-                'data-extended-markdown-caption-link': target.documentTarget!.id,
+                'data-markdown-plus-caption-link': target.documentTarget!.id,
               },
             ),
           ]),
@@ -152,8 +152,8 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
       hProperties: {
         ...withoutTitle(node.data?.hProperties),
         className:
-          collection.kind === 'toc' ? 'extended-markdown-toc' : `list list-of-${collection.kind}`,
-        'data-extended-markdown-collection': String(index),
+          collection.kind === 'toc' ? 'markdown-plus-toc' : `list list-of-${collection.kind}`,
+        'data-markdown-plus-collection': String(index),
       },
     };
     const titleKey = ({ fig: 'lofTitle', tbl: 'lotTitle', lst: 'lolTitle' } as const)[

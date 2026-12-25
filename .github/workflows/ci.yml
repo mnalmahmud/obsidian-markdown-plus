@@ -32,7 +32,7 @@ jobs:
           require-lockfile: true
       - uses: actions/cache@v6
         with:
-          path: node_modules/.cache/extended-markdown
+          path: node_modules/.cache/markdown-plus
           key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.py', 'scripts/citations.py', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
       - name: Download Obsidian
         env:
@@ -59,7 +59,7 @@ jobs:
           require-lockfile: true
       - uses: actions/cache@v6
         with:
-          path: node_modules/.cache/extended-markdown
+          path: node_modules/.cache/markdown-plus
           key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.py', 'scripts/citations.py', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
       - name: Download Obsidian
         env:
@@ -105,7 +105,7 @@ jobs:
           require-lockfile: true
       - uses: actions/cache@v6
         with:
-          path: node_modules/.cache/extended-markdown
+          path: node_modules/.cache/markdown-plus
           key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.py', 'scripts/citations.py', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
       - name: Download Obsidian
         id: obsidian

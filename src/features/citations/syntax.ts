@@ -63,7 +63,7 @@ function prepareCitations(root: NativeNode, environment?: CitationEnvironment) {
         type: 'paragraph',
         data: {
           hName: 'span',
-          hProperties: { 'data-extended-markdown-citation': String(node.citation.index) },
+          hProperties: { 'data-markdown-plus-citation': String(node.citation.index) },
         },
         children: [{ type: 'text', value: node.citation.raw }],
       };
@@ -113,7 +113,7 @@ function placeBibliography(root: NativeNode) {
       hProperties: {
         ...placement.data?.hProperties,
         id: 'refs',
-        'data-extended-markdown-bibliography': 'true',
+        'data-markdown-plus-bibliography': 'true',
       },
     };
   else
@@ -124,7 +124,7 @@ function placeBibliography(root: NativeNode) {
         : undefined,
       data: {
         hName: 'div',
-        hProperties: { id: 'refs', 'data-extended-markdown-bibliography': 'true' },
+        hProperties: { id: 'refs', 'data-markdown-plus-bibliography': 'true' },
       },
       children: [],
     });

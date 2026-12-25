@@ -27,13 +27,11 @@ export function presentReferences({
     id = (name: string) => referenceId(scope, name);
   const targets = binding.document.targets;
   const options = binding.document.referenceOptions ?? {};
-  for (const title of root.querySelectorAll<HTMLElement>(
-    '[data-extended-markdown-theorem-title]',
-  )) {
+  for (const title of root.querySelectorAll<HTMLElement>('[data-markdown-plus-theorem-title]')) {
     if (title.closest('.internal-embed') !== embed) continue;
     const theorem = (title.closest('h1, h2, h3, h4, h5, h6') ?? title).parentElement,
-      target = targets?.get(theorem?.dataset.extendedMarkdownReferenceTarget ?? '');
-    let label = title.dataset.extendedMarkdownTheoremTitle!;
+      target = targets?.get(theorem?.dataset.markdownPlusReferenceTarget ?? '');
+    let label = title.dataset.markdownPlusTheoremTitle!;
     if (target)
       label =
         (options.prefixes?.[target.kind]?.[0] ?? label) +
@@ -48,10 +46,8 @@ export function presentReferences({
     patch.inserted(after);
   }
   if (!targets?.size) return;
-  for (const caption of root.querySelectorAll<HTMLElement>(
-    '[data-extended-markdown-caption-label]',
-  )) {
-    const target = targets.get(caption.dataset.extendedMarkdownCaptionLabel!);
+  for (const caption of root.querySelectorAll<HTMLElement>('[data-markdown-plus-caption-label]')) {
+    const target = targets.get(caption.dataset.markdownPlusCaptionLabel!);
     // A panel already starts with its letter.
     if (!target || target.subfigure || caption.closest('.internal-embed') !== embed) continue;
     const number = caption.ownerDocument.createTextNode(
@@ -61,10 +57,10 @@ export function presentReferences({
     patch.inserted(number);
   }
   for (const target of root.querySelectorAll<HTMLElement>(
-    '[data-extended-markdown-reference-target]',
+    '[data-markdown-plus-reference-target]',
   )) {
     if (target.closest('.internal-embed') !== embed) continue;
-    const name = target.dataset.extendedMarkdownReferenceTarget!;
+    const name = target.dataset.markdownPlusReferenceTarget!;
     if (!targets.has(name)) continue;
     const resolved = targets.get(name)!;
     const present = () => {
@@ -72,9 +68,9 @@ export function presentReferences({
       anchor.id = id(name);
       target.prepend(anchor);
       patch.inserted(anchor);
-      if (resolved.kind === 'eq' && target.hasAttribute('data-extended-markdown-equation-number')) {
+      if (resolved.kind === 'eq' && target.hasAttribute('data-markdown-plus-equation-number')) {
         const number = target.ownerDocument.createElement('span');
-        number.className = 'extended-markdown-equation-number';
+        number.className = 'markdown-plus-equation-number';
         number.textContent =
           '(' +
           referenceLabel(
@@ -90,17 +86,16 @@ export function presentReferences({
     else present();
   }
   for (const original of root.querySelectorAll<HTMLElement>(
-    '[data-extended-markdown-reference-cluster],a[data-extended-markdown-reference]',
+    '[data-markdown-plus-reference-cluster],a[data-markdown-plus-reference]',
   )) {
     if (
       original.closest('.internal-embed') !== embed ||
-      (!original.dataset.extendedMarkdownReferenceCluster &&
-        original.parentElement?.closest('[data-extended-markdown-reference-cluster]'))
+      (!original.dataset.markdownPlusReferenceCluster &&
+        original.parentElement?.closest('[data-markdown-plus-reference-cluster]'))
     )
       continue;
     const items = JSON.parse(
-      original.dataset.extendedMarkdownReferenceCluster ??
-        original.dataset.extendedMarkdownReference!,
+      original.dataset.markdownPlusReferenceCluster ?? original.dataset.markdownPlusReference!,
     ) as CitationItem[];
     const parts = referenceParts(
       items,
@@ -113,10 +108,10 @@ export function presentReferences({
     if (original.tagName === 'A') {
       cluster = original.ownerDocument.createElement('span');
       for (const attribute of [...original.attributes])
-        if (!['href', 'target', 'rel', 'data-extended-markdown-reference'].includes(attribute.name))
+        if (!['href', 'target', 'rel', 'data-markdown-plus-reference'].includes(attribute.name))
           cluster.setAttribute(attribute.name, attribute.value);
       cluster.classList.remove('external-link');
-      cluster.dataset.extendedMarkdownReferenceCluster = JSON.stringify(items);
+      cluster.dataset.markdownPlusReferenceCluster = JSON.stringify(items);
       original.replaceWith(cluster);
       const replacement = cluster;
       patch.cleanup(() => {
@@ -129,7 +124,7 @@ export function presentReferences({
       if (part.separator) nodes.push(cluster.ownerDocument.createTextNode(part.separator));
       const link = cluster.ownerDocument.createElement('a');
       link.textContent = part.text;
-      link.dataset.extendedMarkdownReference = JSON.stringify([{ id: part.id }]);
+      link.dataset.markdownPlusReference = JSON.stringify([{ id: part.id }]);
       linkTarget(link, id(part.id), targets.get(part.id)!.target);
       nodes.push(link);
     }

@@ -82,12 +82,11 @@ export function presentReading(
 /** The document that made this element. The page can hold more than one. */
 function documentKey(root: HTMLElement, node: HTMLElement) {
   const embed = root.closest('.internal-embed');
-  const ancestor = node.closest<HTMLElement>('[data-extended-markdown-document]');
-  if (ancestor?.closest('.internal-embed') === embed)
-    return ancestor?.dataset.extendedMarkdownDocument;
-  return [...node.querySelectorAll<HTMLElement>('[data-extended-markdown-document]')].find(
+  const ancestor = node.closest<HTMLElement>('[data-markdown-plus-document]');
+  if (ancestor?.closest('.internal-embed') === embed) return ancestor?.dataset.markdownPlusDocument;
+  return [...node.querySelectorAll<HTMLElement>('[data-markdown-plus-document]')].find(
     (child) => child.closest('.internal-embed') === embed,
-  )?.dataset.extendedMarkdownDocument;
+  )?.dataset.markdownPlusDocument;
 }
 
 /** Number formats for list markers, and the space that wide markers need. */
@@ -105,8 +104,8 @@ function markerStyles({ root, registry, patch }: ReadingContext, options: Readin
     if (numeric?.digits === '0123456789' && prefix === '' && suffix === '. ')
       return { name: 'decimal', text: formatted.text + suffix, numeric: true };
     const name = numeric?.digits
-      ? `extended-markdown-n-${formatted.system}-${valueKey(prefix + suffix)}`
-      : `extended-markdown-v-${valueKey(JSON.stringify([system, ordinal, prefix, formatted.text, suffix]))}`;
+      ? `markdown-plus-n-${formatted.system}-${valueKey(prefix + suffix)}`
+      : `markdown-plus-v-${valueKey(JSON.stringify([system, ordinal, prefix, formatted.text, suffix]))}`;
     if (!rules.has(name))
       rules.set(
         name,
@@ -126,7 +125,7 @@ function markerStyles({ root, registry, patch }: ReadingContext, options: Readin
   };
   const marker = (element: HTMLElement, system: string, name: string) => {
     patch.style(element, 'list-style-type', name);
-    patch.attribute(element, 'data-extended-markdown-system', system);
+    patch.attribute(element, 'data-markdown-plus-system', system);
   };
   const finish = () => {
     for (const [list, measured] of gutters) {
@@ -137,7 +136,7 @@ function markerStyles({ root, registry, patch }: ReadingContext, options: Readin
     }
     if (rules.size) {
       const style = root.ownerDocument.createElement('style');
-      style.dataset.extendedMarkdownStyles = '';
+      style.dataset.markdownPlusStyles = '';
       style.textContent = [...rules.values()].join('\n');
       root.append(style);
       patch.inserted(style);
@@ -162,8 +161,8 @@ function presentReferences(
       const occurrence = bound ? bound.reference.occurrence : Number(match[4] ?? 0),
         system = footnote.context.system;
       if (bound) {
-        patch.attribute(link, 'data-extended-markdown-footnote', footnote.id);
-        patch.attribute(link, 'data-extended-markdown-occurrence', String(occurrence));
+        patch.attribute(link, 'data-markdown-plus-footnote', footnote.id);
+        patch.attribute(link, 'data-markdown-plus-occurrence', String(occurrence));
       }
       patch.text(
         text,
@@ -172,7 +171,7 @@ function presentReferences(
           text.data.slice(match[0].length),
       );
       patch.style(link, 'unicode-bidi', 'isolate');
-      patch.attribute(link, 'data-extended-markdown-system', system);
+      patch.attribute(link, 'data-markdown-plus-system', system);
       break;
     }
   };
@@ -207,9 +206,9 @@ function presentLists(
     const items = [...list.children].filter((node): node is HTMLLIElement => node.tagName === 'LI');
     if (
       !items.length ||
-      (!list.dataset.extendedMarkdownKey &&
-        !list.dataset.extendedMarkdownList &&
-        !items.some((item) => item.dataset.extendedMarkdownKey))
+      (!list.dataset.markdownPlusKey &&
+        !list.dataset.markdownPlusList &&
+        !items.some((item) => item.dataset.markdownPlusKey))
     )
       continue;
     let info = options.sectionFor?.(list) ?? options.section;
@@ -226,18 +225,18 @@ function presentLists(
     }
     const resolved = binding.list(
       {
-        document: list.dataset.extendedMarkdownDocument,
-        key: list.dataset.extendedMarkdownKey,
+        document: list.dataset.markdownPlusDocument,
+        key: list.dataset.markdownPlusKey,
         index:
-          list.dataset.extendedMarkdownList === undefined
+          list.dataset.markdownPlusList === undefined
             ? undefined
-            : Number(list.dataset.extendedMarkdownList),
+            : Number(list.dataset.markdownPlusList),
         items: items.map((item) => ({
-          key: item.dataset.extendedMarkdownKey,
+          key: item.dataset.markdownPlusKey,
           index:
-            item.dataset.extendedMarkdownItem === undefined
+            item.dataset.markdownPlusItem === undefined
               ? undefined
-              : Number(item.dataset.extendedMarkdownItem),
+              : Number(item.dataset.markdownPlusItem),
         })),
       },
       info
@@ -258,8 +257,8 @@ function presentLists(
       !ownDecimal &&
       !!style &&
       !['decimal', 'initial'].includes(style) &&
-      !/^extended-markdown-(?:n|v)-/.test(style);
-    if (!preserve) patch.attribute(list, 'data-extended-markdown-system', context.system);
+      !/^markdown-plus-(?:n|v)-/.test(style);
+    if (!preserve) patch.attribute(list, 'data-markdown-plus-system', context.system);
     const direction = context.dir;
     if (direction) {
       const explicit = contentDirection(list, root),
@@ -299,12 +298,12 @@ function presentContentsLists(
   { root, binding }: ReadingContext,
   { counter, measure, marker }: ReturnType<typeof markerStyles>,
 ) {
-  for (const list of ownElements(root, 'nav.extended-markdown-toc ol')) {
+  for (const list of ownElements(root, 'nav.markdown-plus-toc ol')) {
     const style = list.ownerDocument.defaultView?.getComputedStyle(list).listStyleType;
     [...list.children].forEach((item, index) => {
       if (item.tagName !== 'LI') return;
-      const link = item.querySelector<HTMLElement>('a[data-extended-markdown-heading-link]');
-      const heading = link && binding.heading(Number(link.dataset.extendedMarkdownHeadingLink));
+      const link = item.querySelector<HTMLElement>('a[data-markdown-plus-heading-link]');
+      const heading = link && binding.heading(Number(link.dataset.markdownPlusHeadingLink));
       if (!heading || (!heading.context.forced && style && style !== 'decimal')) return;
       const { name, text } = counter(index + 1, heading.context.system);
       marker(item as HTMLElement, heading.context.system, name);

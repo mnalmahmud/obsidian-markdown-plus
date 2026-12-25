@@ -83,7 +83,7 @@ function extendedTable(this: NativeBlockParser, eat: Eat, source: string, silent
         );
         const header = row < geometry.head;
         const result = blockElement(header ? 'th' : 'td', children, {
-          'data-extended-markdown-column': String(cell.column),
+          'data-markdown-plus-column': String(cell.column),
           ...(cell.rowspan > 1 ? { rowSpan: cell.rowspan } : {}),
           ...(cell.colspan > 1 ? { colSpan: cell.colspan } : {}),
           ...(header ? { scope: cell.colspan > 1 ? 'colgroup' : 'col' } : {}),
@@ -125,7 +125,7 @@ function extendedTable(this: NativeBlockParser, eat: Eat, source: string, silent
   children.push(...tableGroups(rows, kinds));
   const consumed = offsets[last] + raw[last].length;
   const table = blockElement('table', children, {
-    className: 'extended-markdown-table',
+    className: 'markdown-plus-table',
     style: 'width:100%',
   });
   table.table = { kind: grid ? 'grid' : 'multiline', columns: geometry.columns };
@@ -174,7 +174,7 @@ function withTableCaptions(original: Function) {
   return tokenizer;
 }
 
-export const mergedCell = 'extended-markdown-merged-cell';
+export const mergedCell = 'markdown-plus-merged-cell';
 /**
  * In a pipe table, a cell that holds only `<` joins the cell on its left, and `^` the cell above.
  * Joined cells stay in the row, hidden, because Obsidian's table editor counts them.
@@ -224,7 +224,7 @@ function nativePipe(node: NativeNode): void {
       (row.children ?? []).map((cell, column) => ({
         ...blockElement(index === 0 ? 'th' : 'td', cell.children ?? [], {
           ...(index === 0 ? { scope: 'col' } : {}),
-          'data-extended-markdown-column': String(column),
+          'data-markdown-plus-column': String(column),
           ...(align?.[column] ? { style: `text-align:${align[column]}` } : {}),
           ...cell.data?.hProperties,
         }),
@@ -250,7 +250,7 @@ function nativePipe(node: NativeNode): void {
   node.data = {
     ...node.data,
     hName: 'table',
-    hProperties: { ...node.data?.hProperties, className: 'extended-markdown-table' },
+    hProperties: { ...node.data?.hProperties, className: 'markdown-plus-table' },
   };
 }
 
@@ -308,7 +308,7 @@ function enhanceTables(root: NativeNode): void {
       continue;
     }
     if (table.type === 'table') nativePipe(table);
-    caption.data = { hName: 'caption', hProperties: { className: 'extended-markdown-caption' } };
+    caption.data = { hName: 'caption', hProperties: { className: 'markdown-plus-caption' } };
     caption.content = undefined;
     if (table.table?.kind === 'pipe') {
       caption.editorCaption = 'replace';

@@ -19,7 +19,7 @@ await build({
   bundle: true,
   platform: 'neutral',
   format: 'iife',
-  globalName: 'ExtendedMarkdownNative',
+  globalName: 'MarkdownPlusNative',
   outfile: 'build/tests/native-engine.js',
 });
 if (mode === '--reference') {

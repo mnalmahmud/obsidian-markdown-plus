@@ -17,8 +17,8 @@ export async function embeds() {
     );
     const ids = targets(root);
     const examples = sections().map((section) => {
-      const reference = section.querySelector('a[data-extended-markdown-example-reference]');
-      const target = section.querySelector('[data-extended-markdown-example-label]');
+      const reference = section.querySelector('a[data-markdown-plus-example-reference]');
+      const target = section.querySelector('[data-markdown-plus-example-label]');
       return reference && target?.id === decodeURIComponent(reference.hash.slice(1))
         ? target.id
         : undefined;
@@ -89,7 +89,7 @@ export async function inlineEmbeds(client) {
         return (
           found.length === 3 &&
           found.every((embed) => embed.querySelector('p, li')) &&
-          found[0].matches('.extended-markdown-inline-embed') &&
+          found[0].matches('.markdown-plus-inline-embed') &&
           // Obsidian first shows the Properties of the embedded note.
           !found[0].querySelector('.metadata-container') &&
           found

@@ -81,14 +81,13 @@ class TextPresentation extends WidgetType {
     if (this.links) {
       this.links.forEach((link, index) => {
         if (index) el.append(link.separator ?? '; ');
-        el.append(reference(link.text, link.target, 'extended-markdown-reference'));
+        el.append(reference(link.text, link.target, 'markdown-plus-reference'));
       });
       return el;
     }
-    if (this.target !== undefined)
-      return reference(this.text, this.target, 'extended-markdown-text');
+    if (this.target !== undefined) return reference(this.text, this.target, 'markdown-plus-text');
     el.textContent = this.text;
-    el.className = 'extended-markdown-text';
+    el.className = 'markdown-plus-text';
     return el;
   }
   ignoreEvent() {
@@ -135,7 +134,7 @@ export function createMarkupExtension(host: Host, report: (message: string) => v
               ...view.contentDOM.querySelectorAll<HTMLElement>('.internal-embed, .cm-table-widget'),
             ].flatMap((widget) => {
               const owner = widget.parentElement?.closest(
-                '.internal-embed, .extended-markdown-block-preview',
+                '.internal-embed, .markdown-plus-block-preview',
               );
               if (owner && view.contentDOM.contains(owner)) return [];
               const position = view.posAtDOM(widget);

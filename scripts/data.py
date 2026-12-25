@@ -11,13 +11,13 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = ROOT / 'node_modules/.cache/extended-markdown'
+CACHE = ROOT / 'node_modules/.cache/markdown-plus'
 CLDR_VERSION = '49'
 CLDR_JSON_VERSION = '49.0.0'
 UNICODE_VERSION = '18.0.0'
 
 def download(url):
-    request = urllib.request.Request(url, headers={'User-Agent': 'ExtendedMarkdown-data-builder'})
+    request = urllib.request.Request(url, headers={'User-Agent': 'MarkdownPlus-data-builder'})
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read()
 
@@ -42,7 +42,7 @@ stamp = CACHE / 'sources.json'
 inputs = [CACHE / path for path in sources]
 cached_sources = json.loads(stamp.read_text()) if stamp.is_file() else {}
 if '--refresh' in sys.argv or cached_sources != sources or not all(path.is_file() for path in inputs):
-    print('Downloading pinned standards into node_modules/.cache/extended-markdown.', flush=True)
+    print('Downloading pinned standards into node_modules/.cache/markdown-plus.', flush=True)
     for path, url in files.items():
         destination = CACHE/path
         destination.parent.mkdir(parents=True, exist_ok=True)

@@ -6,7 +6,7 @@ import { projectDocument } from '../../document/projection';
 import { RenderBinding } from '../../document/binding';
 import { createHover, hasPagePreview } from '../../view/hover';
 
-export const footnoteHoverSource = 'extended-markdown-footnotes';
+export const footnoteHoverSource = 'markdown-plus-footnotes';
 
 /** Renders part of a note with the numbering of the whole note. */
 interface ContentRenderer {
@@ -94,7 +94,7 @@ export class FootnotePreviews {
     popover.register(() => this.popovers.delete(popover));
     popover.load();
     const root = popover.hoverEl.createDiv({
-      cls: 'markdown-rendered extended-markdown-footnote-preview',
+      cls: 'markdown-rendered markdown-plus-footnote-preview',
     });
     void (async () => {
       const rendered = await this.render(document, reference, root, file.path, popover);
@@ -127,14 +127,14 @@ export class FootnotePreviews {
     if (!section || !first) return false;
     section.querySelectorAll('a.footnote-backref').forEach((el) => el.remove());
     const body = root.ownerDocument.createElement('div');
-    body.className = 'extended-markdown-footnote-content';
+    body.className = 'markdown-plus-footnote-content';
     for (const name of ['id', 'data-footnote-id']) {
       const value = first.getAttribute(name);
       if (value) body.setAttribute(name, value);
     }
     body.append(...first.childNodes);
     first.remove();
-    const styles = [...root.querySelectorAll(':scope>style[data-extended-markdown-styles]')];
+    const styles = [...root.querySelectorAll(':scope>style[data-markdown-plus-styles]')];
     root.replaceChildren(body, ...styles);
     if (section.querySelector('li')) root.append(section);
     return true;

@@ -75,7 +75,7 @@ function attach(
       if (heading.numbers)
         patch.attribute(
           row.innerEl,
-          'data-extended-markdown-outline-number',
+          'data-markdown-plus-outline-number',
           headingNumber(heading.numbers, heading.context.system, registry),
         );
     }

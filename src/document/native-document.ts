@@ -78,7 +78,7 @@ export function documentStructure(
         ...(tableStart ? { tableStart: point(tableStart) } : {}),
         ...(node.table?.nativeCells ? { nativeTableCells: node.table.nativeCells } : {}),
         ...(node.documentTarget?.kind === 'eq' &&
-        node.data?.hProperties?.['data-extended-markdown-equation-number']
+        node.data?.hProperties?.['data-markdown-plus-equation-number']
           ? { editorEquation: node.documentTarget.id }
           : {}),
         tag: node.presentation.tag,
@@ -210,7 +210,7 @@ export function documentStructure(
     if (node.value !== undefined) value.value = node.value;
     const attributes = metadata(node.presentation?.attributes);
     if (attributes) value.metadata = attributes;
-    const key = node.identity?.node ?? node.data?.hProperties?.['data-extended-markdown-key'];
+    const key = node.identity?.node ?? node.data?.hProperties?.['data-markdown-plus-key'];
     if (typeof key === 'string') value.key = key;
     if (node.identity) value.index = node.identity.index;
     if (node.collection) value.collection = true;

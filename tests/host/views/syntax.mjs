@@ -6,8 +6,7 @@ export async function syntax() {
   const root = reading(view);
   await wait(
     'the table of contents and styled paragraph',
-    () =>
-      root.querySelector('nav.extended-markdown-toc a') && root.querySelector('.styled.important'),
+    () => root.querySelector('nav.markdown-plus-toc a') && root.querySelector('.styled.important'),
   );
   const content = {
     attribute: root.querySelector('.styled.important')?.title,
@@ -17,7 +16,7 @@ export async function syntax() {
     image: all(root, '.image-embed').find((node) => node.style.width)?.style.width,
     figure: root.querySelector('figure figcaption')?.textContent,
     caption: root.querySelector('table caption')?.textContent,
-    contents: all(root, 'nav.extended-markdown-toc a').map((link) => link.textContent),
+    contents: all(root, 'nav.markdown-plus-toc a').map((link) => link.textContent),
     raw: ['{.', '{{TOC}}', '[@fig:sample]'].filter((token) => root.textContent.includes(token)),
   };
   await wait('native heading metadata', () =>
@@ -25,7 +24,7 @@ export async function syntax() {
       .getFileCache(view.file)
       ?.headings?.some((heading) => heading.heading === 'Overview'),
   );
-  const toc = all(root, 'nav.extended-markdown-toc a');
+  const toc = all(root, 'nav.markdown-plus-toc a');
   const overview = toc.find((link) => link.textContent.endsWith('Overview'));
   const duplicates = toc.filter((link) => link.textContent.endsWith('Repeated title'));
   const original = view.setEphemeralState;
@@ -84,7 +83,7 @@ export async function syntax() {
   const end = { ...start, ch: start.ch + 3 };
   editor.scrollIntoView({ from: start, to: end }, true);
   await wait('the initial Live Preview image size', () => width() === '50%');
-  const plugin = app.plugins.plugins[window.__EXTENDED_MARKDOWN_TEST_ID__];
+  const plugin = app.plugins.plugins[window.__MARKDOWN_PLUS_TEST_ID__];
   try {
     editor.replaceRange('65%', start, end);
     await wait('the updated Live Preview image size', () => width() === '65%');
@@ -109,9 +108,7 @@ export async function syntax() {
         );
       const embed = await wait('the relative Markdown image at its original width', getImage);
       const img = embed.querySelector('img');
-      const [major, minor] = window.__EXTENDED_MARKDOWN_TEST_API__.apiVersion
-        .split('.')
-        .map(Number);
+      const [major, minor] = window.__MARKDOWN_PLUS_TEST_API__.apiVersion.split('.').map(Number);
       if (major > 1 || minor >= 13) {
         img.click();
         editor.cm.contentDOM.dispatchEvent(
@@ -290,16 +287,16 @@ a ![C](sample.svg){#pic width=50%}
   const share = (image) =>
     Math.round((image.clientWidth / image.closest('p, .cm-line, .cm-content').clientWidth) * 100);
   const root = readingRoot(await open(file.path));
-  await wait('the emphasized code', () => root.querySelector('.extended-markdown-emphasized-line'));
+  await wait('the emphasized code', () => root.querySelector('.markdown-plus-emphasized-line'));
   const image = await wait('the sized image', () => {
     const node = root.querySelector('p > .internal-embed img, p > span .internal-embed img');
     return node?.clientWidth && node;
   });
   await wait('the figures', () => grid(root) !== undefined);
-  const emphasized = root.querySelector('.extended-markdown-emphasized-line'),
+  const emphasized = root.querySelector('.markdown-plus-emphasized-line'),
     block = emphasized.closest('pre').querySelector('code');
   const reading = {
-    filename: root.querySelector('.extended-markdown-code-filename')?.textContent,
+    filename: root.querySelector('.markdown-plus-code-filename')?.textContent,
     background: getComputedStyle(emphasized, '::after').backgroundColor !== 'rgba(0, 0, 0, 0)',
     lines: Math.round(
       block.getBoundingClientRect().height / parseFloat(getComputedStyle(block).lineHeight),
@@ -313,15 +310,15 @@ a ![C](sample.svg){#pic width=50%}
   const content = live.containerEl.querySelector('.cm-content');
   await wait('the Live Preview grid', () => grid(content) !== undefined);
   const sized = await wait('the Live Preview image', () => {
-    const node = content.querySelector('[data-extended-markdown-image-width] img');
+    const node = content.querySelector('[data-markdown-plus-image-width] img');
     return node?.clientWidth && node;
   });
   return {
     reading,
     live: {
-      filename: content.querySelector('[data-extended-markdown-code-filename]')?.dataset
-        .extendedMarkdownCodeFilename,
-      emphasized: [...content.querySelectorAll('.extended-markdown-emphasized-line')].map(
+      filename: content.querySelector('[data-markdown-plus-code-filename]')?.dataset
+        .markdownPlusCodeFilename,
+      emphasized: [...content.querySelectorAll('.markdown-plus-emphasized-line')].map(
         (line) => line.textContent,
       ),
       grid: grid(content),
@@ -357,7 +354,7 @@ export async function fancyListEditing(client) {
     const view = await open('syntax.md', 'live');
     const editor = view.editor;
     const original = editor.getValue();
-    const plugin = app.plugins.plugins[window.__EXTENDED_MARKDOWN_TEST_ID__];
+    const plugin = app.plugins.plugins[window.__MARKDOWN_PLUS_TEST_ID__];
     const cases = [
       ['a.', 'b.', 'c.', ''],
       ['i.', 'ii.', 'iii.', '> '],
@@ -554,7 +551,7 @@ export async function codeNotes(client) {
     try {
       const reading = (await open(file.path, 'reading')).previewMode.containerEl;
       const marks = await wait('the numbers', () => {
-        const found = [...reading.querySelectorAll('pre .extended-markdown-code-note')];
+        const found = [...reading.querySelectorAll('pre .markdown-plus-code-note')];
         return found.length === 3 && reading.querySelector('pre .token') && found;
       });
       const text = document.createTreeWalker(reading.querySelector('pre code'), 4);
@@ -567,8 +564,8 @@ export async function codeNotes(client) {
       // Also below a line that wraps.
       const aligned = [
         marks[1],
-        [...reading.querySelectorAll('.extended-markdown-code-number')].at(-1),
-        reading.querySelector('.extended-markdown-emphasized-line'),
+        [...reading.querySelectorAll('.markdown-plus-code-number')].at(-1),
+        reading.querySelector('.markdown-plus-emphasized-line'),
       ].map((element) => Math.abs(middle(element.getBoundingClientRect()) - line) < 4);
       (await wait('the copy button', () => reading.querySelector('.copy-code-button'))).click();
       marks[0].dispatchEvent(new MouseEvent('mouseenter'));
@@ -577,7 +574,7 @@ export async function codeNotes(client) {
       const view = await open(file.path, 'live');
       const content = view.editor.cm.contentDOM;
       const shown = () =>
-        [...content.querySelectorAll('.extended-markdown-code-note')].map(
+        [...content.querySelectorAll('.markdown-plus-code-note')].map(
           (e) => `${e.textContent} ${e.getAttribute('aria-label')}`,
         );
       view.editor.setCursor(0, 0);
@@ -612,7 +609,7 @@ export async function commands() {
   const file = await app.vault.create('commands.md', 'One[^5] two[^2].\n\n[^2]: Two.\n[^5]: Five.');
   const view = await open(file.path, 'live');
   const { editor } = view;
-  const plugin = window.__EXTENDED_MARKDOWN_TEST_ID__;
+  const plugin = window.__MARKDOWN_PLUS_TEST_ID__;
   const run = (id) => app.commands.executeCommandById(plugin + ':' + id);
   editor.setCursor({ line: 0, ch: 5 });
   run('jump-footnote');

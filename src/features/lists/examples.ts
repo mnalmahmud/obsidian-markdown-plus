@@ -49,7 +49,7 @@ export function exampleList(this: NativeBlockParser, eat: Eat, source: string, s
     ordered: true,
     start: 1,
     exampleList: true,
-    data: { hProperties: { style: 'list-style-type:extended-markdown-list-decimal-parens' } },
+    data: { hProperties: { style: 'list-style-type:markdown-plus-list-decimal-parens' } },
     numbering: { style: 'decimal', prefix: '(', suffix: ') ' },
     children,
   });
@@ -65,8 +65,8 @@ export function exampleReference(eat: Eat, source: string, silent?: boolean) {
     data: {
       hName: 'a',
       hProperties: {
-        'data-extended-markdown-example-reference': match[1],
-        href: '#extended-markdown-example-' + encodeURIComponent(match[1]),
+        'data-markdown-plus-example-reference': match[1],
+        href: '#markdown-plus-example-' + encodeURIComponent(match[1]),
       },
     },
     value: undefined,
@@ -94,10 +94,8 @@ export function resolveExamples(root: NativeNode): void {
             ...item.data,
             hProperties: {
               ...item.data?.hProperties,
-              ...(!registered
-                ? { id: 'extended-markdown-example-' + encodeURIComponent(label) }
-                : {}),
-              'data-extended-markdown-example-label': label,
+              ...(!registered ? { id: 'markdown-plus-example-' + encodeURIComponent(label) } : {}),
+              'data-markdown-plus-example-label': label,
             },
           };
         if (!(node.children?.length === 1 && registered && first?.reset === undefined))
@@ -113,7 +111,7 @@ export function resolveExamples(root: NativeNode): void {
     if (ordinal === undefined) {
       node.data = {
         hName: 'a',
-        hProperties: { 'data-extended-markdown-example-reference': node.exampleReference },
+        hProperties: { 'data-markdown-plus-example-reference': node.exampleReference },
       };
       (root.diagnostics ??= []).push(`Unknown example reference: ${node.exampleReference}`);
       return;

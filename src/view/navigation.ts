@@ -63,7 +63,7 @@ export class ViewNavigation {
   }
 }
 
-export const revealEvent = 'extended-markdown-reveal';
+export const revealEvent = 'markdown-plus-reveal';
 /** Structural containers reveal their target before ordinary native DOM scrolling. */
 function revealTarget(target: HTMLElement) {
   const Event = target.ownerDocument.defaultView!.Event;

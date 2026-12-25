@@ -39,5 +39,5 @@ export function listLabel(
 
 export function listCounterStyle(convention: ListConvention): string {
   if (!convention.prefix && convention.suffix === '. ') return convention.style;
-  return `extended-markdown-list-${convention.style}-${convention.prefix ? 'parens' : 'paren'}`;
+  return `markdown-plus-list-${convention.style}-${convention.prefix ? 'parens' : 'paren'}`;
 }

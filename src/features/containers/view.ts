@@ -29,19 +29,19 @@ function presentLayouts(
   if (!navigation?.available) return;
   for (const [index, container] of owned('.panel-tabset').entries()) {
     const panels = [...container.children].filter((n): n is HTMLElement =>
-      n.classList.contains('extended-markdown-tab-panel'),
+      n.classList.contains('markdown-plus-tab-panel'),
     );
-    if (!panels.length || container.querySelector(':scope > .extended-markdown-tab-list')) continue;
+    if (!panels.length || container.querySelector(':scope > .markdown-plus-tab-list')) continue;
     const nav = container.ownerDocument.createElement('div');
-    nav.className = 'extended-markdown-tab-list';
+    nav.className = 'markdown-plus-tab-list';
     nav.setAttribute('role', 'tablist');
     nav.setAttribute('aria-label', container.getAttribute('title') || 'Sections');
     const tabs = panels.map((panel, i) => {
       const tab = nav.ownerDocument.createElement('button');
-      const id = `extended-markdown-tab-${encodeURIComponent(scope)}-${index}-${i}`;
+      const id = `markdown-plus-tab-${encodeURIComponent(scope)}-${index}-${i}`;
       tab.type = 'button';
       tab.id = id;
-      tab.textContent = panel.dataset.extendedMarkdownTabTitle ?? '';
+      tab.textContent = panel.dataset.markdownPlusTabTitle ?? '';
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-controls', id + '-panel');
       patch.attribute(panel, 'id', id + '-panel');
@@ -55,7 +55,7 @@ function presentLayouts(
       tabs.forEach((tab, i) => {
         tab.setAttribute('aria-selected', String(i === at));
         tab.tabIndex = i === at ? 0 : -1;
-        patch.attribute(panels[i], 'data-extended-markdown-tab-active', String(i === at));
+        patch.attribute(panels[i], 'data-markdown-plus-tab-active', String(i === at));
       });
       if (focus) tabs[at].focus();
     };
@@ -106,8 +106,8 @@ function presentLayouts(
       const at = panels.findIndex(
         (panel) =>
           (typeof request.line === 'number' &&
-            request.line >= Number(panel.dataset.extendedMarkdownTabFrom) &&
-            request.line < Number(panel.dataset.extendedMarkdownTabTo)) ||
+            request.line >= Number(panel.dataset.markdownPlusTabFrom) &&
+            request.line < Number(panel.dataset.markdownPlusTabTo)) ||
           (!!title &&
             [...panel.querySelectorAll<HTMLElement>('[data-heading]')].some(
               (heading) => heading.dataset.heading === title,

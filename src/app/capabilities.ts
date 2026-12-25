@@ -10,7 +10,7 @@ export class RenderingCapabilities {
       this.documents.add(document);
       const style = document.createElement('style');
       style.textContent =
-        '@counter-style extended-markdown-capability-probe {system:numeric;symbols:"0" "1"}';
+        '@counter-style markdown-plus-capability-probe {system:numeric;symbols:"0" "1"}';
       try {
         document.head.append(style);
         if ((style.sheet?.cssRules[0] as CSSRule & { system?: string })?.system !== 'numeric')
@@ -24,8 +24,8 @@ export class RenderingCapabilities {
       }
     }
     const systems = new Set(
-      [root, ...root.querySelectorAll<HTMLElement>('[data-extended-markdown-system]')]
-        .map((node) => node.dataset.extendedMarkdownSystem)
+      [root, ...root.querySelectorAll<HTMLElement>('[data-markdown-plus-system]')]
+        .map((node) => node.dataset.markdownPlusSystem)
         .filter((value): value is string => !!value),
     );
     // Reading the style forces a layout, and most sections have no such numerals.

@@ -1,6 +1,6 @@
 {
-  "id": "extended-markdown",
-  "name": "Extended Markdown",
+  "id": "markdown-plus",
+  "name": "Markdown Plus",
   "version": "0.1.0",
   "minAppVersion": "1.9.10",
   "description": "Numbered figures and references, citations, attributes, containers, richer lists and tables, and localized numbers for Obsidian notes.",

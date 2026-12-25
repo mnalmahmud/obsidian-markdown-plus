@@ -67,7 +67,7 @@ export function equationEditor(host: {
             const equations = [
               ...view.contentDOM.querySelectorAll<HTMLElement>('.math-block.cm-embed-block'),
             ].flatMap((element) => {
-              if (element.parentElement?.closest('.extended-markdown-block-preview')) return [];
+              if (element.parentElement?.closest('.markdown-plus-block-preview')) return [];
               const offset = view.posAtDOM(element);
               const mark = marks.find(({ from, to }) => offset >= from && offset < to);
               const target = mark && doc.targets?.get(mark.editorEquation!);
@@ -102,8 +102,8 @@ export function equationEditor(host: {
                 if (title) {
                   element.prepend(number);
                 } else {
-                  number.className = 'extended-markdown-equation-number';
-                  patch.attribute(element, 'data-extended-markdown-equation-number', 'true');
+                  number.className = 'markdown-plus-equation-number';
+                  patch.attribute(element, 'data-markdown-plus-equation-number', 'true');
                   element.append(number);
                 }
                 patch.inserted(number);
@@ -112,8 +112,8 @@ export function equationEditor(host: {
               if (title === 'replaced')
                 for (const node of element.childNodes)
                   if (node.nodeType === 3 && node.nodeValue) entry.patch.text(node as Text, '');
-              if (element.dataset.extendedMarkdownReferenceTarget !== id)
-                entry.patch.attribute(element, 'data-extended-markdown-reference-target', id);
+              if (element.dataset.markdownPlusReferenceTarget !== id)
+                entry.patch.attribute(element, 'data-markdown-plus-reference-target', id);
               if (entry.number.textContent !== text) entry.number.textContent = text;
               if (entry.number.parentElement !== element)
                 element[title ? 'prepend' : 'append'](entry.number);

@@ -36,7 +36,7 @@ function markInline(node: NativeNode, withinText = false): void {
     markInline(child, !!inline && styled);
     return inline && embed
       ? // The attributes feature gives the embed this class in every view.
-        [child, { type: 'extendedAttributes', value: '{.extended-markdown-inline-embed}' }]
+        [child, { type: 'extendedAttributes', value: '{.markdown-plus-inline-embed}' }]
       : [child];
   });
 }
@@ -53,8 +53,8 @@ function placeValues(node: NativeNode): void {
           data: {
             hName: 'span',
             hProperties: {
-              className: 'extended-markdown-value',
-              'data-extended-markdown-value': child.href!,
+              className: 'markdown-plus-value',
+              'data-markdown-plus-value': child.href!,
             },
           },
           children: [],

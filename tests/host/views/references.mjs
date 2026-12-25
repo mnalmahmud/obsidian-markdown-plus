@@ -60,7 +60,7 @@ export async function liveReferences(client) {
       wait(`the rendered ${prefix} link`, () =>
         [...editor.cm.contentDOM.querySelectorAll('.cm-line')]
           .find((line) => line.textContent.startsWith(prefix))
-          ?.querySelector('a.extended-markdown-reference'),
+          ?.querySelector('a.markdown-plus-reference'),
       );
     const activate = (element, detail, modifiers = {}) => {
       const options = { bubbles: true, cancelable: true, detail, ...modifiers };
@@ -106,7 +106,7 @@ export async function liveReferences(client) {
       const generated = editor.posToOffset(editor.getCursor()) === source.indexOf('![Generated]');
       start();
       const blockPreview = await wait('the reference inside a block preview', () =>
-        editor.cm.contentDOM.querySelector('.reference-check a[data-extended-markdown-reference]'),
+        editor.cm.contentDOM.querySelector('.reference-check a[data-markdown-plus-reference]'),
       );
       activate(blockPreview, 1);
       activate(await link('By block'), 1, { ctrlKey: true });
@@ -116,7 +116,7 @@ export async function liveReferences(client) {
       editor.focus();
       if (
         !app.commands.executeCommandById(
-          window.__EXTENDED_MARKDOWN_TEST_ID__ + ':rename-cross-reference',
+          window.__MARKDOWN_PLUS_TEST_ID__ + ':rename-cross-reference',
         )
       )
         throw Error('Rename cross-reference was unavailable');
@@ -198,8 +198,8 @@ export async function blockFigures(client) {
     );
     view = await open(file.path, 'live');
     const editor = view.editor.cm.contentDOM;
-    const titles = () => read(editor, '.extended-markdown-editor-caption, .callout-title-inner');
-    const links = () => read(editor, 'a.extended-markdown-text');
+    const titles = () => read(editor, '.markdown-plus-editor-caption, .callout-title-inner');
+    const links = () => read(editor, 'a.markdown-plus-text');
     await wait(
       'live numbers',
       () => links()[1] === 'figures-other > Figure 2' && titles()[2]?.includes('1:'),
@@ -215,7 +215,7 @@ export async function blockFigures(client) {
     );
     view.editor.setCursor({ line: 2, ch: 0 });
     const link = await wait('the link to the other note', () =>
-      [...editor.querySelectorAll('a.extended-markdown-text')].find((node) =>
+      [...editor.querySelectorAll('a.markdown-plus-text')].find((node) =>
         node.textContent.startsWith('figures-other'),
       ),
     );
@@ -286,7 +286,7 @@ export async function nativeCaptions(client) {
     const root = editor.cm.contentDOM;
     const selector = '.cm-table-widget table.reviewed[lang="bn"]';
     const captionText = (text) =>
-      [...root.querySelectorAll('.extended-markdown-editor-caption')].find(
+      [...root.querySelectorAll('.markdown-plus-editor-caption')].find(
         (element) => element.textContent.trim() === text,
       );
     try {
@@ -300,7 +300,7 @@ export async function nativeCaptions(client) {
         () =>
           captionText('Diagram')?.querySelector('strong') && root.querySelector('.image-embed img'),
       );
-      if (image.closest('.extended-markdown-block-preview'))
+      if (image.closest('.markdown-plus-block-preview'))
         throw Error('A figure caption replaced the native image');
       await wait(
         'the native highlighted code block and listing caption',
@@ -339,14 +339,14 @@ export async function nativeCaptions(client) {
           'the note-wide footnote ordinal localized for the pipe table',
           () =>
             root
-              .querySelector('.cm-table-widget table td a[data-extended-markdown-footnote="note"]')
+              .querySelector('.cm-table-widget table td a[data-markdown-plus-footnote="note"]')
               ?.textContent.replace(/[[\]\s]/g, '') === (withCaption ? '১' : '1'),
         );
         await wait('a formatted citation and equation reference in the native table', () => {
           const cell = root.querySelector('.cm-table-widget table td:nth-child(2)');
           return (
             cell?.textContent.includes('Smith') &&
-            cell.querySelector('a[data-extended-markdown-reference]')
+            cell.querySelector('a[data-markdown-plus-reference]')
           );
         });
         const position = editor.offsetToPos(editor.getValue().indexOf('[^note]') + 2);
@@ -373,16 +373,16 @@ export async function nativeCaptions(client) {
         }
         editor.setCursor({ line: 5, ch: 0 });
         await wait('the localized cell marker after source editing', () =>
-          root.querySelector('.cm-table-widget td a[data-extended-markdown-footnote="note"]'),
+          root.querySelector('.cm-table-widget td a[data-markdown-plus-footnote="note"]'),
         );
       }
       const math = await wait('the equation number beside native MathJax', () => {
         const math = root.querySelector(
-          '.math-block.cm-embed-block[data-extended-markdown-reference-target="eq:energy"]',
+          '.math-block.cm-embed-block[data-markdown-plus-reference-target="eq:energy"]',
         );
         return (
           math?.querySelector('mjx-container') &&
-          math.querySelector('.extended-markdown-equation-number')?.textContent === '(1)' &&
+          math.querySelector('.markdown-plus-equation-number')?.textContent === '(1)' &&
           math
         );
       });
@@ -426,9 +426,7 @@ End.
   const { open, reading: readingRoot, wait } = nativeTest;
   const file = await app.vault.create('pandoc-forms.md', source);
   const root = readingRoot(await open(file.path));
-  await wait('the numbered equation', () =>
-    root.querySelector('.extended-markdown-equation-number'),
-  );
+  await wait('the numbered equation', () => root.querySelector('.markdown-plus-equation-number'));
   const heading = root.querySelector('h2');
   const image = await wait('the sized image', () => {
     const node = root.querySelector('img');
@@ -439,7 +437,7 @@ End.
     nativeName: heading.dataset.heading,
     cachedName: app.metadataCache.getFileCache(file).headings.at(-1).heading,
     nativeLinkResolved: !root.querySelector('a.internal-link.is-unresolved'),
-    references: [...root.querySelectorAll('[data-extended-markdown-reference-cluster]')].map(
+    references: [...root.querySelectorAll('[data-markdown-plus-reference-cluster]')].map(
       (node) => node.textContent,
     ),
     footnotesPlaced: !!root.querySelector('#footnotes section.footnotes'),
@@ -477,7 +475,7 @@ End.
         ?.textContent.replace('\u200b', '')
         .trim(),
       label: content.textContent.includes('{#eq:energy}'),
-      number: content.querySelector('.extended-markdown-equation-number')?.textContent,
+      number: content.querySelector('.markdown-plus-equation-number')?.textContent,
       footnotes: !!content.querySelector('section.footnotes'),
     },
   };

@@ -1,34 +1,34 @@
 /* Preserve document fonts, indentation, native superscripts and link styling. */
-[data-extended-markdown-system]::marker,
-ol[data-extended-markdown-system] > li::marker {
+[data-markdown-plus-system]::marker,
+ol[data-markdown-plus-system] > li::marker {
   unicode-bidi: isolate;
 }
-.extended-markdown-editor-list,
-.extended-markdown-editor-footnote,
-.extended-markdown-editor-definition {
+.markdown-plus-editor-list,
+.markdown-plus-editor-footnote,
+.markdown-plus-editor-definition {
   unicode-bidi: isolate;
 }
-.extended-markdown-editor-list {
+.markdown-plus-editor-list {
   color: var(--list-marker-color, inherit);
 }
-.extended-markdown-listing {
+.markdown-plus-listing {
   margin-inline: 0;
 }
-[data-extended-markdown-reference],
-.extended-markdown-reference {
+[data-markdown-plus-reference],
+.markdown-plus-reference {
   unicode-bidi: isolate;
 }
 @media print {
   .print {
     color-scheme: light;
   }
-  [data-extended-markdown-system]::marker,
-  ol[data-extended-markdown-system] > li::marker {
+  [data-markdown-plus-system]::marker,
+  ol[data-markdown-plus-system] > li::marker {
     unicode-bidi: isolate;
   }
 }
 
-.extended-markdown-diagnostics pre {
+.markdown-plus-diagnostics pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
@@ -54,141 +54,139 @@ ol[data-extended-markdown-system] > li::marker {
   font-variant: small-caps;
 }
 .markdown-rendered .line-block > .line,
-.markdown-source-view .extended-markdown-line {
+.markdown-source-view .markdown-plus-line {
   white-space: pre-wrap;
 }
-.markdown-source-view .extended-markdown-definition {
+.markdown-source-view .markdown-plus-definition {
   padding-inline-start: 2em;
 }
 
-@counter-style extended-markdown-list-decimal-paren {
+@counter-style markdown-plus-list-decimal-paren {
   system: extends decimal;
   prefix: '';
   suffix: ') ';
 }
 
-@counter-style extended-markdown-list-decimal-parens {
+@counter-style markdown-plus-list-decimal-parens {
   system: extends decimal;
   prefix: '(';
   suffix: ') ';
 }
 
-@counter-style extended-markdown-list-lower-alpha-paren {
-  fallback: extended-markdown-list-decimal-paren;
+@counter-style markdown-plus-list-lower-alpha-paren {
+  fallback: markdown-plus-list-decimal-paren;
   system: extends lower-alpha;
   prefix: '';
   suffix: ') ';
 }
 
-@counter-style extended-markdown-list-lower-alpha-parens {
-  fallback: extended-markdown-list-decimal-parens;
+@counter-style markdown-plus-list-lower-alpha-parens {
+  fallback: markdown-plus-list-decimal-parens;
   system: extends lower-alpha;
   prefix: '(';
   suffix: ') ';
 }
 
-@counter-style extended-markdown-list-upper-alpha-paren {
-  fallback: extended-markdown-list-decimal-paren;
+@counter-style markdown-plus-list-upper-alpha-paren {
+  fallback: markdown-plus-list-decimal-paren;
   system: extends upper-alpha;
   prefix: '';
   suffix: ') ';
 }
 
-@counter-style extended-markdown-list-upper-alpha-parens {
-  fallback: extended-markdown-list-decimal-parens;
+@counter-style markdown-plus-list-upper-alpha-parens {
+  fallback: markdown-plus-list-decimal-parens;
   system: extends upper-alpha;
   prefix: '(';
   suffix: ') ';
 }
 
-@counter-style extended-markdown-list-lower-roman-paren {
-  fallback: extended-markdown-list-decimal-paren;
+@counter-style markdown-plus-list-lower-roman-paren {
+  fallback: markdown-plus-list-decimal-paren;
   system: extends lower-roman;
   prefix: '';
   suffix: ') ';
 }
 
-@counter-style extended-markdown-list-lower-roman-parens {
-  fallback: extended-markdown-list-decimal-parens;
+@counter-style markdown-plus-list-lower-roman-parens {
+  fallback: markdown-plus-list-decimal-parens;
   system: extends lower-roman;
   prefix: '(';
   suffix: ') ';
 }
 
-@counter-style extended-markdown-list-upper-roman-paren {
-  fallback: extended-markdown-list-decimal-paren;
+@counter-style markdown-plus-list-upper-roman-paren {
+  fallback: markdown-plus-list-decimal-paren;
   system: extends upper-roman;
   prefix: '';
   suffix: ') ';
 }
 
-@counter-style extended-markdown-list-upper-roman-parens {
-  fallback: extended-markdown-list-decimal-parens;
+@counter-style markdown-plus-list-upper-roman-parens {
+  fallback: markdown-plus-list-decimal-parens;
   system: extends upper-roman;
   prefix: '(';
   suffix: ') ';
 }
 
-.metadata-property.extended-markdown-property-owner.is-nested-expanded {
+.metadata-property.markdown-plus-property-owner.is-nested-expanded {
   flex-wrap: wrap;
 }
-.extended-markdown-property-owner > .extended-markdown-property-tree {
+.markdown-plus-property-owner > .markdown-plus-property-tree {
   flex: 0 0 calc(100% - var(--size-4-3));
   min-width: 0;
 }
-.extended-markdown-properties {
+.markdown-plus-properties {
   width: 100%;
   min-width: 0;
 }
-.extended-markdown-property-tree,
-.extended-markdown-property-children {
+.markdown-plus-property-tree,
+.markdown-plus-property-children {
   margin-inline-start: var(--size-4-3);
 }
-.extended-markdown-property-node > .metadata-property,
-.extended-markdown-property-draft-row {
+.markdown-plus-property-node > .metadata-property,
+.markdown-plus-property-draft-row {
   display: flex;
 }
-.extended-markdown-property-node .metadata-property-key {
+.markdown-plus-property-node .metadata-property-key {
   flex: 0 0 min(var(--metadata-label-width), 45%);
   min-width: 0;
 }
-.extended-markdown-property-toggle {
+.markdown-plus-property-toggle {
   gap: var(--size-4-1);
 }
-.extended-markdown-property-count,
-.extended-markdown-property-index {
+.markdown-plus-property-count,
+.markdown-plus-property-index {
   color: var(--text-muted);
   font-size: var(--metadata-label-font-size);
 }
-.extended-markdown-property-index {
+.markdown-plus-property-index {
   align-self: center;
   padding-inline-start: var(--size-4-1);
 }
-.extended-markdown-property-tree .extended-markdown-property-add {
+.markdown-plus-property-tree .markdown-plus-property-add {
   margin-inline-start: 0;
 }
-.extended-markdown-properties [role='alert'] {
+.markdown-plus-properties [role='alert'] {
   color: var(--text-error);
 }
 
 @media print {
-  .extended-markdown-table caption,
-  .extended-markdown-table thead {
+  .markdown-plus-table caption,
+  .markdown-plus-table thead {
     break-after: avoid;
   }
 }
 
-:is(.extended-markdown-bibliography, .extended-markdown-citation-preview) .csl-entry {
+:is(.markdown-plus-bibliography, .markdown-plus-citation-preview) .csl-entry {
   margin-block-end: var(--csl-entry-spacing, 0em);
   break-inside: avoid;
 }
-:is(.extended-markdown-bibliography, .extended-markdown-citation-preview)
-  .csl-hanging-indent
-  > .csl-entry {
+:is(.markdown-plus-bibliography, .markdown-plus-citation-preview) .csl-hanging-indent > .csl-entry {
   padding-inline-start: 2em;
   text-indent: -2em;
 }
-:is(.extended-markdown-bibliography, .extended-markdown-citation-preview)
+:is(.markdown-plus-bibliography, .markdown-plus-citation-preview)
   .csl-entry:has(> .csl-left-margin) {
   display: grid;
   grid-template-columns: var(--csl-label-width, 3ch) minmax(0, 1fr);
@@ -196,70 +194,70 @@ ol[data-extended-markdown-system] > li::marker {
   padding-inline-start: 0;
   text-indent: 0;
 }
-.extended-markdown-citation-link {
+.markdown-plus-citation-link {
   color: inherit;
   text-decoration: inherit;
 }
 
 /* An unresolved example remains a noninteractive source placeholder. */
-a[data-extended-markdown-example-reference]:not([href]) {
+a[data-markdown-plus-example-reference]:not([href]) {
   color: inherit;
   text-decoration: none;
 }
 
-.extended-markdown-code-filename,
-.cm-line[data-extended-markdown-code-filename]::before {
+.markdown-plus-code-filename,
+.cm-line[data-markdown-plus-code-filename]::before {
   color: var(--text-muted);
   font-family: var(--font-monospace);
   font-size: var(--code-size);
 }
-.extended-markdown-code-filename + pre {
+.markdown-plus-code-filename + pre {
   margin-block-start: 0;
 }
-.cm-line[data-extended-markdown-code-filename]::before {
-  content: attr(data-extended-markdown-code-filename);
+.cm-line[data-markdown-plus-code-filename]::before {
+  content: attr(data-markdown-plus-code-filename);
 }
 /* A tint, as some themes have a solid highlight color that hides the colors of code. */
 body {
-  --extended-markdown-emphasis: color-mix(
+  --markdown-plus-emphasis: color-mix(
     in srgb,
     var(--highlight-background, var(--text-highlight-bg)) 40%,
     transparent
   );
 }
 /* The code and a layer with one row for each of its lines, on top of each other. */
-pre.extended-markdown-code-lines {
+pre.markdown-plus-code-lines {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   isolation: isolate;
 }
-pre.extended-markdown-code-lines > code {
+pre.markdown-plus-code-lines > code {
   grid-area: 1 / 1;
   /* Room for the line numbers. */
-  margin-inline-start: calc((var(--extended-markdown-code-digits, -1) + 1) * 1ch);
+  margin-inline-start: calc((var(--markdown-plus-code-digits, -1) + 1) * 1ch);
 }
-code.extended-markdown-code-rows {
+code.markdown-plus-code-rows {
   pointer-events: none;
   user-select: none;
 }
-.extended-markdown-code-rows > * {
+.markdown-plus-code-rows > * {
   position: relative;
   display: block;
   min-height: 1lh;
 }
-.extended-markdown-code-rows > *::before {
+.markdown-plus-code-rows > *::before {
   content: attr(data-line);
   visibility: hidden;
 }
-.extended-markdown-code-rows > .extended-markdown-emphasized-line::after {
+.markdown-plus-code-rows > .markdown-plus-emphasized-line::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-color: var(--extended-markdown-emphasis);
+  background-color: var(--markdown-plus-emphasis);
   print-color-adjust: exact;
 }
-.extended-markdown-code-number {
+.markdown-plus-code-number {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: calc(100% + 1ch);
@@ -268,7 +266,7 @@ code.extended-markdown-code-rows {
   pointer-events: auto;
 }
 /* Takes no room, so that a number never makes its line wrap. */
-.extended-markdown-code-marks {
+.markdown-plus-code-marks {
   position: absolute;
   display: inline-flex;
   align-items: center;
@@ -276,7 +274,7 @@ code.extended-markdown-code-rows {
   margin-inline-start: 1em;
   pointer-events: auto;
 }
-.extended-markdown-code-note:not(li) {
+.markdown-plus-code-note:not(li) {
   display: inline-block;
   box-sizing: border-box;
   min-width: 1.5em;
@@ -291,48 +289,45 @@ code.extended-markdown-code-rows {
   line-height: calc(1.5em - 2px);
   text-align: center;
 }
-.extended-markdown-code-note.is-active {
+.markdown-plus-code-note.is-active {
   background-color: var(--text-accent);
   color: var(--background-primary);
 }
-li[data-extended-markdown-code-note].is-active {
-  background-color: var(--extended-markdown-emphasis);
+li[data-markdown-plus-code-note].is-active {
+  background-color: var(--markdown-plus-emphasis);
 }
-.cm-line.extended-markdown-emphasized-line {
-  background-image: linear-gradient(
-    var(--extended-markdown-emphasis),
-    var(--extended-markdown-emphasis)
-  );
+.cm-line.markdown-plus-emphasized-line {
+  background-image: linear-gradient(var(--markdown-plus-emphasis), var(--markdown-plus-emphasis));
 }
-.cm-gutter.extended-markdown-code-lines {
+.cm-gutter.markdown-plus-code-lines {
   color: var(--text-faint);
   padding-inline: 0.5em;
 }
 
-.cm-gutter.extended-markdown-code-lines:empty {
+.cm-gutter.markdown-plus-code-lines:empty {
   padding-inline: 0;
 }
 
-.extended-markdown-review-comment {
+.markdown-plus-review-comment {
   color: var(--text-muted);
   background: var(--background-secondary);
   border-inline-start: 2px solid var(--text-accent);
   padding-inline: 0.3em;
 }
-.extended-markdown-revision ins {
+.markdown-plus-revision ins {
   text-decoration: underline;
 }
-.extended-markdown-subfigures > figure {
+.markdown-plus-subfigures > figure {
   margin-inline: 0;
 }
-.extended-markdown-heading-number,
-.extended-markdown-text,
-[data-extended-markdown-heading-link],
-[data-extended-markdown-caption-link] {
+.markdown-plus-heading-number,
+.markdown-plus-text,
+[data-markdown-plus-heading-link],
+[data-markdown-plus-caption-link] {
   unicode-bidi: isolate;
 }
-[data-extended-markdown-outline-number]::before {
-  content: attr(data-extended-markdown-outline-number) ' ';
+[data-markdown-plus-outline-number]::before {
+  content: attr(data-markdown-plus-outline-number) ' ';
   unicode-bidi: isolate;
 }
 .list-of-fig > ol,
@@ -352,8 +347,8 @@ li[data-extended-markdown-code-note].is-active {
   overflow-wrap: anywhere;
 }
 /* A theorem's name is a heading in the note, but not a section heading on the page. */
-.markdown-rendered :is(h1, h2, h3, h4, h5, h6):has([data-extended-markdown-theorem-title]),
-.markdown-rendered p[data-extended-markdown-theorem-title] {
+.markdown-rendered :is(h1, h2, h3, h4, h5, h6):has([data-markdown-plus-theorem-title]),
+.markdown-rendered p[data-markdown-plus-theorem-title] {
   margin-block: 0 0.25em;
   color: inherit;
   font-family: inherit;
@@ -377,60 +372,58 @@ li[data-extended-markdown-code-note].is-active {
 [layout-ncol] > span:empty {
   position: absolute;
 }
-.panel-tabset > .extended-markdown-tab-list {
+.panel-tabset > .markdown-plus-tab-list {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25em;
   border-bottom: 1px solid var(--background-modifier-border);
 }
-.extended-markdown-tab-list > [aria-selected='true'] {
+.markdown-plus-tab-list > [aria-selected='true'] {
   color: var(--text-accent);
   border-bottom: 2px solid currentColor;
 }
-.panel-tabset > [data-extended-markdown-tab-active='false'] {
+.panel-tabset > [data-markdown-plus-tab-active='false'] {
   display: none;
 }
 @media print {
-  .panel-tabset > .extended-markdown-tab-list {
+  .panel-tabset > .markdown-plus-tab-list {
     display: none !important;
   }
-  .panel-tabset > .extended-markdown-tab-panel {
+  .panel-tabset > .markdown-plus-tab-panel {
     display: block !important;
   }
 }
-[data-extended-markdown-equation-number] {
+[data-markdown-plus-equation-number] {
   display: flex;
   align-items: center;
   gap: 1em;
 }
-[data-extended-markdown-equation-number] > mjx-container {
+[data-markdown-plus-equation-number] > mjx-container {
   flex: 1;
   min-width: 0;
 }
-.extended-markdown-equation-number {
+.markdown-plus-equation-number {
   flex: none;
   margin-inline-start: auto;
   unicode-bidi: isolate;
 }
-[data-extended-markdown-relative-image]:not(
-  [data-extended-markdown-relative-image='resizable'][width]
-) {
+[data-markdown-plus-relative-image]:not([data-markdown-plus-relative-image='resizable'][width]) {
   width: 100%;
 }
-[data-extended-markdown-relative-image='resizable'][width] {
+[data-markdown-plus-relative-image='resizable'][width] {
   max-width: none !important;
   height: auto !important;
 }
-[data-extended-markdown-image-width] img {
+[data-markdown-plus-image-width] img {
   width: 100%;
 }
 
-.extended-markdown-merged-cell {
+.markdown-plus-merged-cell {
   display: none;
 }
 
 /* A paragraph embedded in a sentence continues that sentence. Lists, tables and other blocks don't. */
-.extended-markdown-inline-embed:not(
+.markdown-plus-inline-embed:not(
   :has(
     ul,
     ol,
@@ -444,7 +437,7 @@ li[data-extended-markdown-code-note].is-active {
     p ~ p
   )
 ),
-.extended-markdown-inline-embed:not(
+.markdown-plus-inline-embed:not(
     :has(
       ul,
       ol,
@@ -471,31 +464,31 @@ li[data-extended-markdown-code-note].is-active {
 .markdown-source-view .internal-embed:is([src*='#:'], [src*='#^'][src*=':']) {
   display: none;
 }
-.cm-content > .extended-markdown-value {
+.cm-content > .markdown-plus-value {
   display: block;
 }
-.extended-markdown-missing-value {
+.markdown-plus-missing-value {
   color: var(--text-error);
 }
-.extended-markdown-value > .markdown-embed-link {
+.markdown-plus-value > .markdown-embed-link {
   display: inline-flex;
   inset: auto;
   padding: 0;
   background: var(--background-primary);
   opacity: 0;
 }
-.extended-markdown-value:hover > .markdown-embed-link {
+.markdown-plus-value:hover > .markdown-embed-link {
   opacity: 1;
 }
 @media print {
-  .extended-markdown-value > .markdown-embed-link {
+  .markdown-plus-value > .markdown-embed-link {
     display: none;
   }
 }
-.extended-markdown-inline-embed > .markdown-embed-title {
+.markdown-plus-inline-embed > .markdown-embed-title {
   display: none;
 }
-.extended-markdown-inline-embed:not(
+.markdown-plus-inline-embed:not(
     :has(
       ul,
       ol,
@@ -516,7 +509,7 @@ li[data-extended-markdown-code-note].is-active {
   background: var(--background-primary);
   opacity: 0;
 }
-.extended-markdown-inline-embed:not(
+.markdown-plus-inline-embed:not(
     :has(
       ul,
       ol,
@@ -539,54 +532,54 @@ li[data-extended-markdown-code-note].is-active {
  * stay hidden and the normal list of footnotes shows.
  */
 .workspace-leaf-content[data-type='markdown'] {
-  container: extended-markdown-note / inline-size;
+  container: markdown-plus-note / inline-size;
 }
-.extended-markdown-margin-note {
+.markdown-plus-margin-note {
   display: none;
 }
-@container extended-markdown-note (min-width: 46rem) {
-  .extended-markdown-margin-notes .markdown-reading-view > .markdown-preview-view,
-  .extended-markdown-margin-notes
+@container markdown-plus-note (min-width: 46rem) {
+  .markdown-plus-margin-notes .markdown-reading-view > .markdown-preview-view,
+  .markdown-plus-margin-notes
     .markdown-source-view.is-live-preview.mod-cm6
     > .cm-editor
     > .cm-scroller {
     padding-inline-end: calc(var(--size-4-8) + 14rem);
   }
-  .extended-markdown-margin-notes .extended-markdown-margin-note:not(.internal-embed *) {
+  .markdown-plus-margin-notes .markdown-plus-margin-note:not(.internal-embed *) {
     display: block;
   }
-  .extended-markdown-margin-notes
+  .markdown-plus-margin-notes
     :is(
-      .footnotes li:has(.extended-markdown-margin-source),
-      .footnotes:has(.extended-markdown-margin-only)
+      .footnotes li:has(.markdown-plus-margin-source),
+      .footnotes:has(.markdown-plus-margin-only)
     ):not(.internal-embed *) {
     display: none;
   }
 }
 @media print {
-  .print > .markdown-preview-view:has(.extended-markdown-margin-note) {
+  .print > .markdown-preview-view:has(.markdown-plus-margin-note) {
     padding-inline-end: 14rem;
   }
-  .print .extended-markdown-margin-note:not(.internal-embed *) {
+  .print .markdown-plus-margin-note:not(.internal-embed *) {
     display: block;
     break-inside: avoid;
   }
   .print
     :is(
-      .footnotes li:has(.extended-markdown-margin-source),
-      .footnotes:has(.extended-markdown-margin-only)
+      .footnotes li:has(.markdown-plus-margin-source),
+      .footnotes:has(.markdown-plus-margin-only)
     ):not(.internal-embed *) {
     display: none;
   }
 }
 /* A float cannot start above an earlier one, so Obsidian's floating bullets would drop below a note. */
-.extended-markdown-margin-notes .markdown-preview-view .list-bullet,
-.print > .markdown-preview-view:has(.extended-markdown-margin-note) .list-bullet {
+.markdown-plus-margin-notes .markdown-preview-view .list-bullet,
+.print > .markdown-preview-view:has(.markdown-plus-margin-note) .list-bullet {
   float: none;
   position: absolute;
 }
 /* `clear` keeps notes that are close together from covering each other. */
-.extended-markdown-margin-note {
+.markdown-plus-margin-note {
   float: right;
   clear: right;
   width: 12.5rem;
@@ -601,26 +594,26 @@ li[data-extended-markdown-code-note].is-active {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.extended-markdown-margin-note :is(.extended-markdown-margin-paragraph, p) {
+.markdown-plus-margin-note :is(.markdown-plus-margin-paragraph, p) {
   display: block;
   margin: 0;
 }
-.extended-markdown-margin-note
-  :is(.extended-markdown-margin-paragraph, p)
-  + :is(.extended-markdown-margin-paragraph, p) {
+.markdown-plus-margin-note
+  :is(.markdown-plus-margin-paragraph, p)
+  + :is(.markdown-plus-margin-paragraph, p) {
   margin-block-start: 0.5em;
 }
-.extended-markdown-margin-number {
+.markdown-plus-margin-number {
   float: left;
   margin-inline-end: 0.5em;
   color: var(--text-accent);
   unicode-bidi: isolate;
 }
-[dir='rtl'] .extended-markdown-margin-note {
+[dir='rtl'] .markdown-plus-margin-note {
   float: left;
   clear: left;
   margin: 0 0 0.75rem -14rem;
 }
-[dir='rtl'] .extended-markdown-margin-number {
+[dir='rtl'] .markdown-plus-margin-number {
   float: right;
 }

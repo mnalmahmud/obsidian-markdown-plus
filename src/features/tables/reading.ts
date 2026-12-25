@@ -3,20 +3,20 @@ let sequence = 0;
 /** Header IDs belong to this rendered table, including repeated embeds and multiple panes. */
 export function tableHeaders(root: HTMLElement, patch: PresentationPatch): void {
   for (const table of [
-    ...(root.matches('table.extended-markdown-table') ? [root] : []),
-    ...root.querySelectorAll<HTMLElement>('table.extended-markdown-table'),
+    ...(root.matches('table.markdown-plus-table') ? [root] : []),
+    ...root.querySelectorAll<HTMLElement>('table.markdown-plus-table'),
   ]) {
     const headers = [...table.querySelectorAll<HTMLTableCellElement>('thead th')].map((cell) => {
-      const id = `extended-markdown-header-${++sequence}`;
+      const id = `markdown-plus-header-${++sequence}`;
       patch.attribute(cell, 'id', id);
       return {
         id,
-        from: Number(cell.dataset.extendedMarkdownColumn ?? 0),
-        to: Number(cell.dataset.extendedMarkdownColumn ?? 0) + cell.colSpan,
+        from: Number(cell.dataset.markdownPlusColumn ?? 0),
+        to: Number(cell.dataset.markdownPlusColumn ?? 0) + cell.colSpan,
       };
     });
     for (const cell of table.querySelectorAll<HTMLTableCellElement>('tbody td,tfoot td')) {
-      const from = Number(cell.dataset.extendedMarkdownColumn ?? 0),
+      const from = Number(cell.dataset.markdownPlusColumn ?? 0),
         to = from + cell.colSpan;
       const ids = headers.filter((h) => h.from < to && h.to > from).map((h) => h.id);
       if (ids.length) patch.attribute(cell, 'headers', ids.join(' '));

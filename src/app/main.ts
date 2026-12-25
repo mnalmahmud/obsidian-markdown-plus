@@ -13,7 +13,7 @@ import { NumberingRegistry } from '../core/registry';
 import { createFrontmatterReader } from '../core/frontmatter';
 import { DocumentService } from '../document/service';
 import { RenderedDocuments } from './controller';
-import { createEditorExtension, refreshExtendedMarkdown } from './editor';
+import { createEditorExtension, refreshMarkdownPlus } from './editor';
 import { SourceUpdates } from './sources';
 import { navigateNativeLink, navigateSource, observeViewNavigation } from '../view/host-navigation';
 import { openBlocks, previewLinks, resolveAnchor } from '../view/anchors';
@@ -36,7 +36,7 @@ import type { CitationEnvironment } from '../document/citations';
 import { CitationResourcesStore } from '../features/citations/resources';
 
 /** Composition root: host services, shared document analysis, then view adapters. */
-export default class ExtendedMarkdown extends Plugin implements FeatureHost {
+export default class MarkdownPlus extends Plugin implements FeatureHost {
   settings = readSettings(undefined);
   readonly registry = new NumberingRegistry();
   private readonly navigation = new ViewNavigation();
@@ -209,7 +209,7 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
   private refreshEditors(matches?: (source: string) => boolean): void {
     for (const editor of this.editors)
       if (!matches || matches(editor.state.doc.toString()))
-        editor.dispatch({ effects: refreshExtendedMarkdown.of(null) });
+        editor.dispatch({ effects: refreshMarkdownPlus.of(null) });
   }
   refresh(): void {
     this.refreshEditors();

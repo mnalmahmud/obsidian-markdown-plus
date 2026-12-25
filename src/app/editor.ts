@@ -14,8 +14,8 @@ import { directionOf } from '../core/context';
 import { contentDirection } from '../view/direction';
 import { listLabel } from '../document/lists';
 
-import { editorAnalysis, refreshExtendedMarkdown } from '../view/analysis';
-export { refreshExtendedMarkdown } from '../view/analysis';
+import { editorAnalysis, refreshMarkdownPlus } from '../view/analysis';
+export { refreshMarkdownPlus } from '../view/analysis';
 interface EditorHost {
   registry: NumberingRegistry;
   analyze(source: string): DocumentModel;
@@ -50,7 +50,7 @@ class OrdinalWidget extends WidgetType {
     const el = view.dom.ownerDocument.createElement(
       this.marker.kind === 'footnote' ? 'sup' : 'span',
     );
-    el.className = `extended-markdown-editor-${this.marker.kind}`;
+    el.className = `markdown-plus-editor-${this.marker.kind}`;
     el.textContent = this.marker.text;
     if (this.marker.kind === 'list') el.title = this.marker.source;
     if (this.marker.kind === 'footnote' || this.marker.kind === 'definition')
@@ -88,7 +88,7 @@ export function createEditorExtension(host: EditorHost): Extension {
     update(previous, tr) {
       return tr.state.field(analysis.field) !== tr.startState.field(analysis.field, false) ||
         previous.enabled !== live(tr.state) ||
-        tr.effects.some((e) => e.is(refreshExtendedMarkdown))
+        tr.effects.some((e) => e.is(refreshMarkdownPlus))
         ? derive(tr.state)
         : previous;
     },

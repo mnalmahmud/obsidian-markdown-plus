@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 export async function stoppedWorker(client) {
   const result = await client.run(async () => {
-    const plugin = app.plugins.plugins[window.__EXTENDED_MARKDOWN_TEST_ID__],
+    const plugin = app.plugins.plugins[window.__MARKDOWN_PLUS_TEST_ID__],
       Native = window.Worker,
       workers = [];
     window.Worker = function (url) {

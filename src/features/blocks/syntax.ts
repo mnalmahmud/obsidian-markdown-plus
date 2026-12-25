@@ -38,7 +38,7 @@ function lineBlock(this: Parser, eat: Eat, source: string, silent?: boolean) {
       children: this.tokenizeInline(content, contentStart),
       presentation: {
         feature: 'lineBlocks',
-        attributes: { className: 'extended-markdown-line' },
+        attributes: { className: 'markdown-plus-line' },
         hidden: [{ start: point, end: contentStart }],
       },
     };
@@ -148,7 +148,7 @@ function definitionList(this: Parser, eat: Eat, source: string, silent?: boolean
         ),
         presentation: {
           feature: 'definitionLists',
-          attributes: { className: 'extended-markdown-definition' },
+          attributes: { className: 'markdown-plus-definition' },
           hidden: [{ start: bodyStart, end: contentStart }],
         },
       });

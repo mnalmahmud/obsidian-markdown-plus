@@ -10,7 +10,7 @@ export function tableGrid(table: HTMLTableElement): Grid | undefined {
   rows.forEach((row, y) => {
     let x = 0;
     for (const cell of row.cells) {
-      if (cell.classList.contains('extended-markdown-merged-cell')) continue;
+      if (cell.classList.contains('markdown-plus-merged-cell')) continue;
       while (places[y]?.[x]) x++;
       for (let below = y; below < Math.min(rows.length, y + cell.rowSpan); below++)
         for (let right = x; right < x + cell.colSpan; right++) (places[below] ??= [])[right] = cell;

@@ -30,11 +30,11 @@ runInContext(workerCode, scope, {
   filename: 'obsidian-worker.js',
 });
 runInContext(readFileSync('build/tests/native-engine.js', 'utf8'), scope, {
-  filename: 'extended-markdown-native-engine.js',
+  filename: 'markdown-plus-native-engine.js',
 });
 let citations: CitationEnvironment | undefined;
 let previous: NumberingState | undefined;
-const engine = scope.ExtendedMarkdownNative.installNativeSemantics(
+const engine = scope.MarkdownPlusNative.installNativeSemantics(
   (source: string) => {
     response = undefined;
     scope.onmessage({

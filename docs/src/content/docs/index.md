@@ -1,13 +1,13 @@
 ---
-title: Extended Markdown
-description: Syntax and examples for the Extended Markdown plugin for Obsidian.
+title: Markdown Plus
+description: Syntax and examples for the Markdown Plus plugin for Obsidian.
 ---
 
-Extended Markdown adds Markdown features that Obsidian does not have, and extends the ones it does. It requires Obsidian 1.9.10 or later. Desktop checks cover Reading View, Live Preview and native PDF export. Rendering preserves the note's source text.
+Markdown Plus adds Markdown features that Obsidian does not have, and extends the ones it does. It requires Obsidian 1.9.10 or later. Desktop checks cover Reading View, Live Preview and native PDF export. Rendering preserves the note's source text.
 
 ## Install
 
-Copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins/extended-markdown/`. Enable **Extended Markdown** under **Settings → Community plugins**.
+Copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins/markdown-plus/`. Enable **Markdown Plus** under **Settings → Community plugins**.
 
 ## Features
 

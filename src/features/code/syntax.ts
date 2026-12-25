@@ -16,7 +16,7 @@ function numberLines(root: NativeNode): void {
         node.data ??= {};
         node.data.hProperties = {
           ...node.data.hProperties,
-          'data-extended-markdown-code-lines': JSON.stringify(lines),
+          'data-markdown-plus-code-lines': JSON.stringify(lines),
         };
       }
     }
@@ -75,11 +75,11 @@ function annotateCode(root: NativeNode): void {
     };
     mark(
       code,
-      'data-extended-markdown-code-notes',
+      'data-markdown-plus-code-notes',
       JSON.stringify({ block, lines: lines.map(({ line, numbers }) => [line, numbers]) }),
     );
     list.children!.forEach((item, at) =>
-      mark(item, 'data-extended-markdown-code-note', `${block}-${(list.start ?? 1) + at}`),
+      mark(item, 'data-markdown-plus-code-note', `${block}-${(list.start ?? 1) + at}`),
     );
   };
   visit(root);

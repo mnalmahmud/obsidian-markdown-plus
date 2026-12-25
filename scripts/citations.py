@@ -10,7 +10,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = json.loads(Path(__file__).with_name('citations.json').read_text())
-CACHE = ROOT / 'node_modules/.cache/extended-markdown/citations'
+CACHE = ROOT / 'node_modules/.cache/markdown-plus/citations'
 CACHE.mkdir(parents=True, exist_ok=True)
 styles = {'apa': 'apa.csl', 'ieee': 'ieee.csl', 'chicago': 'chicago-notes-bibliography.csl'}
 resources = [(name, 'styles', PIN['stylesCommit']) for name in styles.values()]
@@ -21,7 +21,7 @@ def read(resource):
     path = CACHE / f'{commit}-{name}'
     if not path.is_file():
         url = f'https://raw.githubusercontent.com/citation-style-language/{repo}/{commit}/{name}'
-        request = urllib.request.Request(url, headers={'User-Agent': 'Extended-Markdown-data-builder'})
+        request = urllib.request.Request(url, headers={'User-Agent': 'Markdown-Plus-data-builder'})
         with urllib.request.urlopen(request, timeout=60) as response:
             contents = response.read().decode('utf-8')
         if not contents.lstrip().startswith('<?xml') or '</' not in contents:

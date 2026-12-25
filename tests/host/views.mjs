@@ -50,7 +50,7 @@ export const viewCases = [
   ],
   ['BOM, CRLF and literal brackets in footnote definitions', boundaries, checkBoundaries],
   ['Section and block embeds across panes', embeds, checkEmbeds],
-  ['Extended Markdown alongside native links and embeds', syntax, checkSyntax],
+  ['Markdown Plus alongside native links and embeds', syntax, checkSyntax],
   ['Live Preview cross-references follow native destinations', liveReferences],
   ['Live Preview attribute edits', attributes, checkAttributes],
   ['Smart list commands keep fancy-list items intact', fancyListEditing],

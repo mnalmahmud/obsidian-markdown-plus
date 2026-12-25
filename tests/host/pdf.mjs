@@ -32,7 +32,7 @@ async function print({ file, path, css, cold }) {
     type: 'markdown',
     state: { file, mode: 'preview', source: false },
   });
-  const { Modal } = window.__EXTENDED_MARKDOWN_TEST_API__;
+  const { Modal } = window.__MARKDOWN_PLUS_TEST_API__;
   const original = Modal.prototype.open;
   let modal;
   // Obsidian exposes the export command, but its file chooser needs a real dialog.
@@ -49,7 +49,7 @@ async function print({ file, path, css, cold }) {
   modal.close();
   const style = css && document.head.createEl('style', { text: css });
   try {
-    if (cold) app.plugins.plugins[window.__EXTENDED_MARKDOWN_TEST_ID__].citations.invalidate();
+    if (cold) app.plugins.plugins[window.__MARKDOWN_PLUS_TEST_ID__].citations.invalidate();
     await modal.printToPdf({
       includeName: false,
       pageSize: 'Letter',
@@ -108,7 +108,7 @@ const verifySyntax = (path) => {
     ],
     ['{.', '{{TOC}}', '[@fig:sample]', ':::'],
   );
-  assert.match(poppler('pdfinfo', '-dests', path), /extended-markdown-reference-/);
+  assert.match(poppler('pdfinfo', '-dests', path), /markdown-plus-reference-/);
   const xml = poppler('pdftohtml', '-xml', '-i', '-stdout', path);
   for (const [phrase, color] of [
     ['Styled paragraph\\.', '#ff0000'],

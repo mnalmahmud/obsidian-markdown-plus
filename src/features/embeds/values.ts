@@ -52,11 +52,11 @@ async function read(host: FeatureHost, tables: Tables, link: string, sourcePath:
   }
 }
 
-const inner = '[data-extended-markdown-value]';
+const inner = '[data-markdown-plus-value]';
 function display(app: App, element: HTMLElement, shown: Shown): void {
   const { link, path, block, texts, cell, several } = shown;
   element.empty();
-  element.classList.toggle('extended-markdown-missing-value', !texts && !cell);
+  element.classList.toggle('markdown-plus-missing-value', !texts && !cell);
   const activate = (target: HTMLElement, open: (event: MouseEvent) => void) => {
     // Live Preview would move the cursor here and replace the link before the click.
     target.addEventListener('mousedown', (event) => {
@@ -144,7 +144,7 @@ class Values extends MarkdownRenderChild {
   show(changed?: string) {
     return (this.pending = this.pending.then(async () => {
       for (const element of this.elements) {
-        const link = element.dataset.extendedMarkdownValue!,
+        const link = element.dataset.markdownPlusValue!,
           file = valueFile(this.host.app, valueLink(link)!.path, this.sourcePath);
         if (changed === undefined || file?.path === changed || element.querySelector(inner))
           display(
@@ -159,7 +159,7 @@ class Values extends MarkdownRenderChild {
 
 export function readingValues(host: FeatureHost, tables: Tables): void {
   host.registerMarkdownPostProcessor((root, context) => {
-    const elements = [...root.querySelectorAll<HTMLElement>('[data-extended-markdown-value]')];
+    const elements = [...root.querySelectorAll<HTMLElement>('[data-markdown-plus-value]')];
     if (!elements.length) return;
     const values = new Values(root, host, tables, elements, context.sourcePath);
     context.addChild(values);
@@ -182,8 +182,8 @@ class ValueWidget extends WidgetType {
   }
   toDOM(view: EditorView) {
     const element = view.dom.ownerDocument.createElement('span');
-    element.className = 'extended-markdown-value';
-    element.dataset.extendedMarkdownValue = this.link;
+    element.className = 'markdown-plus-value';
+    element.dataset.markdownPlusValue = this.link;
     const values = new Values(element, this.host, this.tables, [element], this.sourcePath);
     widgets.set(element, values);
     values.load();

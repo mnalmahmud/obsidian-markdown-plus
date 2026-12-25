@@ -20,11 +20,11 @@ let sequence = 0;
  */
 function codeRows(code: HTMLElement, patch: PresentationPatch): HTMLElement[] {
   const known = code.nextElementSibling;
-  if (known?.matches('.extended-markdown-code-rows')) return [...known.children] as HTMLElement[];
+  if (known?.matches('.markdown-plus-code-rows')) return [...known.children] as HTMLElement[];
   const document = code.ownerDocument,
     // The same element as the code, so that a theme gives both the same size and wrapping.
     layer = document.createElement('code');
-  layer.className = 'extended-markdown-code-rows';
+  layer.className = 'markdown-plus-code-rows';
   const rows = code
     .textContent!.replace(/\n$/, '')
     .split('\n')
@@ -38,23 +38,23 @@ function codeRows(code: HTMLElement, patch: PresentationPatch): HTMLElement[] {
   code.after(layer);
   patch.inserted(layer);
   const pre = code.parentElement!;
-  patch.attribute(pre, 'class', [...pre.classList, 'extended-markdown-code-lines'].join(' '));
+  patch.attribute(pre, 'class', [...pre.classList, 'markdown-plus-code-lines'].join(' '));
   return rows;
 }
 function presentCodeLines(root: HTMLElement, patch: PresentationPatch) {
-  for (const owner of root.querySelectorAll<HTMLElement>('[data-extended-markdown-code-lines]')) {
+  for (const owner of root.querySelectorAll<HTMLElement>('[data-markdown-plus-code-lines]')) {
     const pre = owner.querySelector('pre'),
       code = pre?.querySelector('code');
     if (!pre || !code) continue;
-    const { start, count, anchors } = JSON.parse(owner.dataset.extendedMarkdownCodeLines!) as {
+    const { start, count, anchors } = JSON.parse(owner.dataset.markdownPlusCodeLines!) as {
       start: number;
       count: number;
       anchors: boolean;
     };
-    const prefix = pre.id || `extended-markdown-code-${++sequence}`;
+    const prefix = pre.id || `markdown-plus-code-${++sequence}`;
     for (const [i, row] of codeRows(code, patch).entries()) {
       const line = pre.ownerDocument.createElement(anchors ? 'a' : 'span');
-      line.className = 'extended-markdown-code-number';
+      line.className = 'markdown-plus-code-number';
       line.setAttribute('aria-hidden', 'true');
       line.textContent = String(start + i);
       if (line instanceof pre.ownerDocument.defaultView!.HTMLAnchorElement) {
@@ -66,7 +66,7 @@ function presentCodeLines(root: HTMLElement, patch: PresentationPatch) {
     }
     patch.style(
       pre,
-      '--extended-markdown-code-digits',
+      '--markdown-plus-code-digits',
       String(Math.max(String(start).length, String(start + count - 1).length)),
     );
   }
@@ -89,7 +89,7 @@ function presentCodeAttributes(root: HTMLElement, patch: PresentationPatch) {
       ranges = lineRanges(pre.getAttribute('emphasize-lines') ?? '');
     if (filename) {
       const label = pre.ownerDocument.createElement('div');
-      label.className = 'extended-markdown-code-filename';
+      label.className = 'markdown-plus-code-filename';
       label.textContent = filename;
       pre.before(label);
       patch.inserted(label);
@@ -97,7 +97,7 @@ function presentCodeAttributes(root: HTMLElement, patch: PresentationPatch) {
     if (!code || !ranges.length) continue;
     for (const [i, row] of codeRows(code, patch).entries())
       if (ranges.some(([first, last]) => i + 1 >= first && i + 1 <= last))
-        row.className = 'extended-markdown-emphasized-line';
+        row.className = 'markdown-plus-emphasized-line';
   }
 }
 /** Numbers in the numerals that the list of explanations uses. */
@@ -111,10 +111,10 @@ function noteNumber(
   return list ? registry.format(number, list.context.system).text : String(number);
 }
 function presentCodeNotes({ root, binding, registry, patch }: ReadingContext) {
-  for (const code of root.querySelectorAll<HTMLElement>('[data-extended-markdown-code-notes]')) {
+  for (const code of root.querySelectorAll<HTMLElement>('[data-markdown-plus-code-notes]')) {
     const pre = code.closest('pre');
     if (!pre) continue;
-    const { block, lines } = JSON.parse(code.dataset.extendedMarkdownCodeNotes!) as {
+    const { block, lines } = JSON.parse(code.dataset.markdownPlusCodeNotes!) as {
       block: number;
       lines: [line: number, numbers: number[]][];
     };
@@ -123,11 +123,11 @@ function presentCodeNotes({ root, binding, registry, patch }: ReadingContext) {
       rows = codeRows(code, patch);
     for (const [line, numbers] of lines) {
       const marks = pre.ownerDocument.createElement('span');
-      marks.className = 'extended-markdown-code-marks';
+      marks.className = 'markdown-plus-code-marks';
       for (const number of numbers) {
         const mark = pre.ownerDocument.createElement('span');
-        mark.className = 'extended-markdown-code-note';
-        mark.dataset.extendedMarkdownCodeNote = `${block}-${number}`;
+        mark.className = 'markdown-plus-code-note';
+        mark.dataset.markdownPlusCodeNote = `${block}-${number}`;
         mark.textContent = noteNumber(number, notes, binding.document, registry);
         marks.append(mark);
       }
@@ -135,11 +135,11 @@ function presentCodeNotes({ root, binding, registry, patch }: ReadingContext) {
     }
   }
   // Pointing at a number or an explanation marks the other one.
-  for (const part of root.querySelectorAll<HTMLElement>('[data-extended-markdown-code-note]')) {
+  for (const part of root.querySelectorAll<HTMLElement>('[data-markdown-plus-code-note]')) {
     const mark = (event: Event) => {
       const page = part.closest('.internal-embed, .markdown-preview-view, .markdown-rendered');
       for (const other of page?.querySelectorAll(
-        `[data-extended-markdown-code-note="${part.dataset.extendedMarkdownCodeNote}"]`,
+        `[data-markdown-plus-code-note="${part.dataset.markdownPlusCodeNote}"]`,
       ) ?? [])
         other.classList.toggle('is-active', event.type === 'mouseenter');
     };
@@ -163,7 +163,7 @@ class NoteMarks extends WidgetType {
     const root = view.dom.ownerDocument.createElement('span');
     for (const { number, label } of this.notes) {
       const mark = view.dom.ownerDocument.createElement('span');
-      mark.className = 'extended-markdown-code-note';
+      mark.className = 'markdown-plus-code-note';
       mark.textContent = number;
       // Obsidian shows this as a tooltip.
       mark.setAttribute('aria-label', label);
@@ -214,14 +214,14 @@ function codeAttributeLines(state: EditorState, document?: DocumentModel) {
     if (filename && !selected(state, { from, to }))
       lines.push(
         Decoration.line({
-          attributes: { 'data-extended-markdown-code-filename': filename },
+          attributes: { 'data-markdown-plus-code-filename': filename },
         }).range(fence.from),
       );
     const count = state.doc.lineAt(to).number - fence.number - 1;
     for (const [first, last] of lineRanges(emphasized ?? ''))
       for (let line = first; line <= Math.min(last, count); line++)
         lines.push(
-          Decoration.line({ class: 'extended-markdown-emphasized-line' }).range(
+          Decoration.line({ class: 'markdown-plus-emphasized-line' }).range(
             state.doc.line(fence.number + line).from,
           ),
         );
@@ -265,7 +265,7 @@ function codeLineExtension(host: FeatureHost) {
       return { destroy: () => view.dom.removeEventListener('click', copy) };
     }),
     gutter({
-      class: 'extended-markdown-code-lines',
+      class: 'markdown-plus-code-lines',
       lineMarkerChange(update) {
         return (
           update.state.field(analysis.field, false) !==

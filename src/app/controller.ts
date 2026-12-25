@@ -245,8 +245,8 @@ export class RenderedDocuments {
         (document.citations.length > 0 || resources.includeUncited) &&
         !context.getSectionInfo(element) &&
         (!!root.presentation?.projection ||
-          (!element.hasAttribute('data-extended-markdown-bibliography') &&
-            !element.querySelector('[data-extended-markdown-bibliography]')));
+          (!element.hasAttribute('data-markdown-plus-bibliography') &&
+            !element.querySelector('[data-markdown-plus-bibliography]')));
     const scope =
       element.closest<HTMLElement>('.markdown-preview-view') ??
       (lateCitations ? element : undefined);
@@ -275,10 +275,10 @@ export class RenderedDocuments {
       const nativeMatches =
         !lateCitations &&
         !this.roots.get(scope)?.presentation?.projection &&
-        [scope, ...scope.querySelectorAll<HTMLElement>('[data-extended-markdown-document]')].some(
+        [scope, ...scope.querySelectorAll<HTMLElement>('[data-markdown-plus-document]')].some(
           (node) =>
             node.closest('.internal-embed') === embed &&
-            node.dataset.extendedMarkdownDocument === local.key,
+            node.dataset.markdownPlusDocument === local.key,
         );
       if (!nativeMatches) {
         const owner = scope === element ? root : this.acquire(scope, context);

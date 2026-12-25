@@ -60,7 +60,7 @@ export class ImageSizing {
       patch.style(embed, 'max-width', '100%');
       const resizable =
         !image.hasAttribute('width') && !!embed.querySelector('.image-resize-corner');
-      patch.attribute(image, 'data-extended-markdown-relative-image', resizable ? 'resizable' : '');
+      patch.attribute(image, 'data-markdown-plus-relative-image', resizable ? 'resizable' : '');
       if (resizable) {
         // Obsidian reads its temporary width synchronously at pointerup.
         // Clear that width after the commit or cancellation restores the image.

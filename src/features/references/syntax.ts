@@ -38,7 +38,7 @@ const labelKind = (node: NativeNode) => {
   return id ? referenceKind(id) : undefined;
 };
 /** The page shows the number of the labelled block in front of this element's text. */
-const numbered = (id: string) => ({ 'data-extended-markdown-caption-label': id });
+const numbered = (id: string) => ({ 'data-markdown-plus-caption-label': id });
 
 /** The caption attribute belongs to an explicitly labelled pandoc-crossref listing. */
 function prepareListings(root: NativeNode): void {
@@ -53,7 +53,7 @@ function prepareListings(root: NativeNode): void {
       node.data = {
         ...node.data,
         hName: 'figure',
-        hProperties: { ...node.data?.hProperties, className: 'extended-markdown-listing' },
+        hProperties: { ...node.data?.hProperties, className: 'markdown-plus-listing' },
       };
       node.presentation!.feature = 'crossReferences';
       node.children.push(
@@ -294,7 +294,7 @@ function enhanceReferences(
     let kind = labelKind(node);
     if (!id && node.type === 'math' && properties?.autoEqnLabels === true) {
       kind = 'eq';
-      id = `extended-markdown-auto-eq-${node.position?.start.offset ?? targets.size}`;
+      id = `markdown-plus-auto-eq-${node.position?.start.offset ?? targets.size}`;
     }
     if (
       !kind &&
@@ -302,7 +302,7 @@ function enhanceReferences(
       node.children?.some((child) => ['figcaption', 'caption'].includes(child.data?.hName ?? ''))
     ) {
       kind = node.figure ? 'fig' : 'tbl';
-      id ??= `extended-markdown-auto-${kind}-${node.position?.start.offset ?? targets.size}`;
+      id ??= `markdown-plus-auto-${kind}-${node.position?.start.offset ?? targets.size}`;
     }
     if (id && kind) {
       const compatible =
@@ -365,7 +365,7 @@ function enhanceReferences(
           const marker = section
             ? node.children?.find(
                 (child) =>
-                  child.data?.hProperties?.['data-extended-markdown-heading-target'] !== undefined,
+                  child.data?.hProperties?.['data-markdown-plus-heading-target'] !== undefined,
               )
             : node;
           marker!.data ??= {};
@@ -373,12 +373,12 @@ function enhanceReferences(
             node.presentation ??= { feature: 'crossReferences', attributes: {}, hidden: [] };
             marker!.data.hProperties = {
               ...marker!.data.hProperties,
-              'data-extended-markdown-equation-number': 'true',
+              'data-markdown-plus-equation-number': 'true',
             };
           }
           marker!.data.hProperties = {
             ...marker!.data.hProperties,
-            'data-extended-markdown-reference-target': id,
+            'data-markdown-plus-reference-target': id,
           };
           if (targets.has(id)) {
             const previous = targets.get(id);
@@ -387,14 +387,13 @@ function enhanceReferences(
               const oldMarker = previous.outline
                 ? previous.children?.find(
                     (child) =>
-                      child.data?.hProperties?.['data-extended-markdown-heading-target'] !==
-                      undefined,
+                      child.data?.hProperties?.['data-markdown-plus-heading-target'] !== undefined,
                   )
                 : previous;
-              delete oldMarker!.data!.hProperties!['data-extended-markdown-reference-target'];
+              delete oldMarker!.data!.hProperties!['data-markdown-plus-reference-target'];
             }
             delete node.documentTarget;
-            delete marker!.data.hProperties!['data-extended-markdown-reference-target'];
+            delete marker!.data.hProperties!['data-markdown-plus-reference-target'];
             targets.set(id, undefined);
             report(`Duplicate document reference: ${id}`);
           } else targets.set(id, node);
@@ -443,7 +442,7 @@ function enhanceReferences(
         node.documentReference = { items: syntax.items };
         node.data = {
           hName: 'a',
-          hProperties: { 'data-extended-markdown-reference': JSON.stringify(syntax.items) },
+          hProperties: { 'data-markdown-plus-reference': JSON.stringify(syntax.items) },
         };
         delete node.citation;
         delete node.formatCitation;
@@ -458,7 +457,7 @@ function enhanceReferences(
       delete node.formatCitation;
       node.data = {
         hName: 'span',
-        hProperties: { 'data-extended-markdown-reference-cluster': JSON.stringify(syntax.items) },
+        hProperties: { 'data-markdown-plus-reference-cluster': JSON.stringify(syntax.items) },
       };
       node.children = parts.flatMap((part) => [
         ...(part.separator ? [{ type: 'text', value: part.separator }] : []),
@@ -468,7 +467,7 @@ function enhanceReferences(
             hName: 'a',
             hProperties: {
               href: '#' + encodeURIComponent(part.id),
-              'data-extended-markdown-reference': JSON.stringify([{ id: part.id }]),
+              'data-markdown-plus-reference': JSON.stringify([{ id: part.id }]),
             },
           },
           children: [{ type: 'text', value: part.text }],
@@ -527,7 +526,7 @@ function prepareSubfigures(root: NativeNode): void {
     node.subfigures = true;
     node.data.hProperties = {
       ...node.data.hProperties,
-      className: 'extended-markdown-subfigures',
+      className: 'markdown-plus-subfigures',
     };
   };
   visit(root);
@@ -565,7 +564,7 @@ function prepareTheorems(root: NativeNode): void {
     if (!name) return;
     const title: NativeNode = {
       type: 'paragraph',
-      data: { hProperties: { 'data-extended-markdown-theorem-title': name } },
+      data: { hProperties: { 'data-markdown-plus-theorem-title': name } },
       children: [],
     };
     const heading = node.children?.find((child) => child.type !== 'comment');
@@ -577,7 +576,7 @@ function prepareTheorems(root: NativeNode): void {
     // Obsidian drops properties of the heading itself, and its own attributes come first.
     const attributes = heading.children?.[0],
       owner =
-        attributes?.data?.hProperties?.['data-extended-markdown-heading-attributes'] !== undefined
+        attributes?.data?.hProperties?.['data-markdown-plus-heading-attributes'] !== undefined
           ? attributes
           : heading;
     title.data!.hName = 'span';

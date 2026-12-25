@@ -12,14 +12,14 @@ import type { DocumentModel, FootnoteModel, FootnoteReference } from '../../core
 import { editorAnalysis } from '../../view/analysis';
 import type { FeatureHost, ReadingContext } from '../../view/feature';
 
-const viewClass = 'extended-markdown-margin-notes';
+const viewClass = 'markdown-plus-margin-notes';
 
 const hasMargin = (document: DocumentModel) =>
   document.footnotes.some((note) => note.references.some((reference) => reference.margin));
 
 function numberElement(owner: Document, text: string) {
   const number = owner.createElement('span');
-  number.className = 'extended-markdown-margin-number';
+  number.className = 'markdown-plus-margin-number';
   number.textContent = text;
   return number;
 }
@@ -46,7 +46,7 @@ export function reserveMargins(host: FeatureHost): void {
 
 export function presentMarginNotes({ root, binding, registry, patch }: ReadingContext): void {
   const embed = root.closest('.internal-embed');
-  for (const note of root.querySelectorAll<HTMLElement>('.extended-markdown-margin-note')) {
+  for (const note of root.querySelectorAll<HTMLElement>('.markdown-plus-margin-note')) {
     if (note.closest('.internal-embed') !== embed) continue;
     let reference = note.previousElementSibling;
     while (reference && !reference.matches('.footnote-ref, .footnote-link'))
@@ -83,7 +83,7 @@ class MarginWidget extends WidgetType {
   }
   toDOM(view: EditorView) {
     const element = view.dom.ownerDocument.createElement('span');
-    element.className = 'extended-markdown-margin-note markdown-rendered';
+    element.className = 'markdown-plus-margin-note markdown-rendered';
     element.setAttribute('role', 'note');
     this.render(view, element);
     return element;

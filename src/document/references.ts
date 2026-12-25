@@ -19,7 +19,7 @@ export function advanceSection(
 }
 /** The generated page id of a referenced target. */
 export const referenceId = (scope: string, name: string) =>
-  `extended-markdown-reference-${encodeURIComponent(scope)}-${encodeURIComponent(name)}`;
+  `markdown-plus-reference-${encodeURIComponent(scope)}-${encodeURIComponent(name)}`;
 export const theoremKinds: Record<TheoremKind, string> = {
   thm: 'Theorem',
   lem: 'Lemma',

@@ -4,8 +4,8 @@ import { enableImageReset } from './menu';
 
 export function relativeImageReset(view: EditorView, embed: Element | null | undefined) {
   if (!embed || view.state.readOnly || view.composing || !view.contentDOM.contains(embed)) return;
-  const img = embed.querySelector('img[data-extended-markdown-relative-image]');
-  if (!img || embed.closest('.extended-markdown-block-preview')) return;
+  const img = embed.querySelector('img[data-markdown-plus-relative-image]');
+  if (!img || embed.closest('.markdown-plus-block-preview')) return;
   const { doc } = view.state;
   const from = view.posAtDOM(embed);
   const source = doc.sliceString(from, doc.lineAt(from).to);

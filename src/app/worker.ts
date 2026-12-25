@@ -41,8 +41,7 @@ scope.onmessage = ({ data: { path, options } }) => {
     scope.onmessage = (event) => {
       resources = (event.data as unknown as { resources?: SyntaxResources }).resources ?? {};
       syntaxOptions =
-        (event.data as unknown as { extendedMarkdown?: SyntaxOptions }).extendedMarkdown ??
-        defaults;
+        (event.data as unknown as { markdownPlus?: SyntaxOptions }).markdownPlus ?? defaults;
       const request = event.data as unknown as {
         analyzeSource?: string;
         parseSections?: string;

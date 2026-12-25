@@ -28,7 +28,7 @@ export async function copyFootnotes(client) {
       clipboard.writeText = async (text) => {
         copied = text;
       };
-      const id = window.__EXTENDED_MARKDOWN_TEST_ID__;
+      const id = window.__MARKDOWN_PLUS_TEST_ID__;
       app.commands.executeCommandById(id + ':copy-with-footnotes');
       if (copied !== [prose, definition, dependency].join('\n\n'))
         throw Error('Unexpected copied Markdown: ' + JSON.stringify(copied));
@@ -131,7 +131,7 @@ export async function marginNotes(client) {
       const leaf = view.containerEl;
       const visible = (selector) =>
         [...root.querySelectorAll(selector)].filter((node) => node.getClientRects().length);
-      const notes = () => visible('.extended-markdown-margin-note');
+      const notes = () => visible('.markdown-plus-margin-note');
       await nativeTest.wait('three notes in the margin', () => {
         const found = notes();
         return found.length === 3 && found.every((note) => note.textContent.length > 5);

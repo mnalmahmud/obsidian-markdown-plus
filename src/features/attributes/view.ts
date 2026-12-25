@@ -27,31 +27,31 @@ function previousImage(marker: HTMLElement, root: HTMLElement): HTMLElement | un
 /** Native heading compilation owns its anchor data; enhance the completed heading. */
 function presentAttributes(root: HTMLElement, patch: PresentationPatch): void {
   const selector =
-    'span[data-extended-markdown-heading-attributes], [data-extended-markdown-target-attributes], [data-extended-markdown-self-attributes], [data-extended-markdown-previous-attributes]';
+    'span[data-markdown-plus-heading-attributes], [data-markdown-plus-target-attributes], [data-markdown-plus-self-attributes], [data-markdown-plus-previous-attributes]';
   for (const span of [
     ...(root.matches(selector) ? [root] : []),
     ...root.querySelectorAll<HTMLElement>(selector),
   ]) {
     if (span.closest('.internal-embed') !== root.closest('.internal-embed')) continue;
-    const heading = span.dataset.extendedMarkdownPreviousAttributes
+    const heading = span.dataset.markdownPlusPreviousAttributes
       ? previousImage(span, root)
-      : span.dataset.extendedMarkdownSelfAttributes
+      : span.dataset.markdownPlusSelfAttributes
         ? span
-        : span.dataset.extendedMarkdownHeadingAttributes
+        : span.dataset.markdownPlusHeadingAttributes
           ? span.parentElement
           : span.firstElementChild;
     if (
       !heading ||
-      (span.dataset.extendedMarkdownHeadingAttributes && !/^H[1-6]$/.test(heading.tagName))
+      (span.dataset.markdownPlusHeadingAttributes && !/^H[1-6]$/.test(heading.tagName))
     )
       continue;
     let value: unknown;
     try {
       value = JSON.parse(
-        (span.dataset.extendedMarkdownPreviousAttributes ??
-          span.dataset.extendedMarkdownSelfAttributes ??
-          span.dataset.extendedMarkdownHeadingAttributes ??
-          span.dataset.extendedMarkdownTargetAttributes)!,
+        (span.dataset.markdownPlusPreviousAttributes ??
+          span.dataset.markdownPlusSelfAttributes ??
+          span.dataset.markdownPlusHeadingAttributes ??
+          span.dataset.markdownPlusTargetAttributes)!,
       );
     } catch {
       continue;

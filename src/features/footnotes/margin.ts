@@ -43,7 +43,7 @@ function marginContent(note: NativeNode): NativeNode[] | undefined {
   for (const paragraph of copy) {
     paragraph.data = {
       hName: 'span',
-      hProperties: { className: 'extended-markdown-margin-paragraph' },
+      hProperties: { className: 'markdown-plus-margin-paragraph' },
     };
     paragraph.children = paragraph.children?.filter((child) => child.type !== 'blockid');
   }
@@ -84,7 +84,7 @@ export function placeMarginNotes(root: NativeNode, everyNote: boolean): void {
           type: 'paragraph',
           data: {
             hName: 'span',
-            hProperties: { className: 'extended-markdown-margin-note', role: 'note' },
+            hProperties: { className: 'markdown-plus-margin-note', role: 'note' },
           },
           children: content,
         },
@@ -100,8 +100,8 @@ export function placeMarginNotes(root: NativeNode, everyNote: boolean): void {
         hName: 'span',
         hProperties: {
           className:
-            'extended-markdown-margin-source' +
-            (placed.size === all.size ? ' extended-markdown-margin-only' : ''),
+            'markdown-plus-margin-source' +
+            (placed.size === all.size ? ' markdown-plus-margin-only' : ''),
         },
       },
       children: [],

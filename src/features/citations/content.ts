@@ -10,7 +10,7 @@ export function citationContents(
   const content = sanitizeHTMLToDom(html);
   if (id && !element.closest('a') && !content.querySelector('a')) {
     const link = element.ownerDocument.createElement('a');
-    link.className = 'extended-markdown-citation-link';
+    link.className = 'markdown-plus-citation-link';
     link.href = '#' + encodeURIComponent('ref-' + scope + encodeURIComponent(id));
     link.append(content);
     element.replaceChildren(link);

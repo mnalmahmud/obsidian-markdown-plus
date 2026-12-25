@@ -6,24 +6,24 @@ import { applyInsertion, insertBlock } from '../../view/insert';
 
 function presentContents({ root, binding, registry, patch, scope, linkTarget }: ReadingContext) {
   const nodes = (selector: string) => ownElements(root, selector);
-  for (const collection of nodes('[data-extended-markdown-collection]'))
+  for (const collection of nodes('[data-markdown-plus-collection]'))
     if (!collection.id)
       patch.attribute(
         collection,
         'id',
-        `extended-markdown-contents-${encodeURIComponent(scope)}-${collection.dataset.extendedMarkdownCollection}`,
+        `markdown-plus-contents-${encodeURIComponent(scope)}-${collection.dataset.markdownPlusCollection}`,
       );
   for (const link of nodes(
-    'a[data-extended-markdown-heading-link],a[data-extended-markdown-caption-link]',
+    'a[data-markdown-plus-heading-link],a[data-markdown-plus-caption-link]',
   )) {
     const heading =
-        link.dataset.extendedMarkdownHeadingLink === undefined
+        link.dataset.markdownPlusHeadingLink === undefined
           ? undefined
-          : binding.heading(Number(link.dataset.extendedMarkdownHeadingLink)),
+          : binding.heading(Number(link.dataset.markdownPlusHeadingLink)),
       target =
-        link.dataset.extendedMarkdownCaptionLink === undefined
+        link.dataset.markdownPlusCaptionLink === undefined
           ? undefined
-          : binding.document.targets?.get(link.dataset.extendedMarkdownCaptionLink);
+          : binding.document.targets?.get(link.dataset.markdownPlusCaptionLink);
     if (!heading && !target) continue;
     const number =
       heading?.numbers && headingNumber(heading.numbers, heading.context.system, registry);

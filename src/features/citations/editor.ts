@@ -31,10 +31,10 @@ class CitationWidget extends WidgetType {
   toDOM(view: EditorView) {
     const element = view.dom.ownerDocument.createElement(this.bibliography ? 'div' : 'span');
     element.className = this.bibliography
-      ? 'markdown-rendered extended-markdown-bibliography'
-      : 'extended-markdown-citation';
+      ? 'markdown-rendered markdown-plus-bibliography'
+      : 'markdown-plus-citation';
     citationContents(element, this.html, this.target);
-    const link = element.querySelector('a.extended-markdown-citation-link');
+    const link = element.querySelector('a.markdown-plus-citation-link');
     link?.addEventListener('click', (event) => event.preventDefault());
     link?.addEventListener('mousedown', (event) => {
       const mouse = event as MouseEvent;
@@ -123,9 +123,7 @@ export function citationEditor(host: Host): Extension {
       constructor(readonly view: EditorView) {}
       hover(event: MouseEvent) {
         const view = this.view;
-        const target = (event.target as Element).closest?.<HTMLElement>(
-          '.extended-markdown-citation',
-        );
+        const target = (event.target as Element).closest?.<HTMLElement>('.markdown-plus-citation');
         if (!target || target.contains(event.relatedTarget as Node)) return false;
         const info = view.state.field(editorInfoField, false);
         const model = analysis.current(view.state);
@@ -140,7 +138,7 @@ export function citationEditor(host: Host): Extension {
         hover.popover.register(() => this.popovers.delete(hover.close));
         hover.popover.load();
         const body = hover.popover.hoverEl.createDiv({
-          cls: 'markdown-rendered csl-bib-body extended-markdown-citation-preview',
+          cls: 'markdown-rendered csl-bib-body markdown-plus-citation-preview',
         });
         for (const item of citation.items) {
           const html = result.entries[item.id];

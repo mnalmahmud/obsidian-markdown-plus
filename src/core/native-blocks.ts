@@ -74,7 +74,7 @@ export class NativeBlocks {
           hName: 'div',
           hProperties: {
             ...selected.data?.hProperties,
-            className: 'extended-markdown-editor-caption',
+            className: 'markdown-plus-editor-caption',
           },
         },
       };

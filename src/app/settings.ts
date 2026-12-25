@@ -1,10 +1,10 @@
 import { PluginSettingTab, Setting } from 'obsidian';
 import type { App } from 'obsidian';
-import type ExtendedMarkdown from './main';
+import type MarkdownPlus from './main';
 export class ExtensionSettings extends PluginSettingTab {
   constructor(
     app: App,
-    private readonly plugin: ExtendedMarkdown,
+    private readonly plugin: MarkdownPlus,
   ) {
     super(app, plugin);
   }

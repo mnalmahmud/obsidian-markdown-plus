@@ -31,7 +31,7 @@ export function relativeResize(view: EditorView, tr: Transaction) {
     const line = tr.startState.doc.lineAt(from);
     const candidates = [
       ...view.contentDOM.querySelectorAll<HTMLElement>(
-        '.image-embed.is-selected, .image-embed:has([data-extended-markdown-relative-image="resizable"][width])',
+        '.image-embed.is-selected, .image-embed:has([data-markdown-plus-relative-image="resizable"][width])',
       ),
     ].filter((node) => {
       if (

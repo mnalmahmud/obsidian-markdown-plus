@@ -7,7 +7,7 @@ export async function properties() {
   const source = editor.getValue();
   const changed = source.replace("'Alice'", "'Alicia'");
   const input = (root) =>
-    root.querySelector('.extended-markdown-property-tree [contenteditable][aria-label="name"]');
+    root.querySelector('.markdown-plus-property-tree [contenteditable][aria-label="name"]');
   const update = (el) => {
     el.focus();
     el.textContent = 'Alicia';
@@ -44,7 +44,7 @@ export async function properties() {
       pane.detach();
     }
     const tree = await wait('the native value widgets', () =>
-      view.containerEl.querySelector('.extended-markdown-property-tree:has([aria-label="since"])'),
+      view.containerEl.querySelector('.markdown-plus-property-tree:has([aria-label="since"])'),
     );
     if (
       !tree.querySelector('input[type="checkbox"][aria-label="active"]')?.checked ||
@@ -68,7 +68,7 @@ export async function properties() {
     const shown = date.value ?? ['year', 'month', 'day'].map(part).join('-');
     if (shown !== (parts.length ? '2026-1-8' : '2026-01-08'))
       throw Error('Expected the native date widget to retain the date');
-    const owner = tree.closest('.extended-markdown-property-owner');
+    const owner = tree.closest('.markdown-plus-property-owner');
     const row =
       input(tree)?.closest('[data-nested-path]') ?? tree.querySelector('[data-nested-path]');
     const key = (key) =>
@@ -131,22 +131,22 @@ export async function properties() {
     await wait('undo of the date edit', () => editor.getValue() === source);
     const add = await wait('the nested author Add button', () =>
       view.containerEl.querySelector(
-        '[data-property-key="author"] .extended-markdown-property-tree > .extended-markdown-property-add',
+        '[data-property-key="author"] .markdown-plus-property-tree > .markdown-plus-property-add',
       ),
     );
     const nativeAdd = view.containerEl.querySelector(
-      '.metadata-add-button:not(.extended-markdown-property-add)',
+      '.metadata-add-button:not(.markdown-plus-property-add)',
     );
     if (add.tagName !== nativeAdd?.tagName)
       throw Error('Expected the native Add property element style');
     add.click();
     const name = await wait('an inline property name', () =>
-      view.containerEl.querySelector('.extended-markdown-property-draft'),
+      view.containerEl.querySelector('.markdown-plus-property-draft'),
     );
     name.value = 'ali';
     name.dispatchEvent(new Event('input', { bubbles: true }));
     const suggestion = await wait('the suggested property name', () =>
-      [...document.querySelectorAll('.extended-markdown-property-suggestion')].find(
+      [...document.querySelectorAll('.markdown-plus-property-suggestion')].find(
         (item) => item.textContent.trim() === 'aliases',
       ),
     );
@@ -183,7 +183,7 @@ export async function properties() {
     await wait('the native menu to close before editing', () => !document.querySelector('.menu'));
     const initialControls = await wait('the empty nested property controls', () => {
       const controls = view.containerEl.querySelectorAll(
-        '[data-property-key="draft"] .extended-markdown-property-add',
+        '[data-property-key="draft"] .markdown-plus-property-add',
       );
       return controls.length === 2 && [...controls];
     });
@@ -191,9 +191,7 @@ export async function properties() {
       throw Error('Selecting Nested on an empty value should open the controls directly');
     initialControls[0].click();
     const firstName = await wait('the first key in a new nested object', () =>
-      view.containerEl.querySelector(
-        '[data-property-key="draft"] .extended-markdown-property-draft',
-      ),
+      view.containerEl.querySelector('[data-property-key="draft"] .markdown-plus-property-draft'),
     );
     firstName.value = 'status';
     firstName.dispatchEvent(
@@ -206,7 +204,7 @@ export async function properties() {
     );
     await wait('the first key in YAML', () => {
       const yaml = editor.getValue().split(/^---$/m)[1];
-      return window.__EXTENDED_MARKDOWN_TEST_API__.parseYaml(yaml)?.draft?.status === null;
+      return window.__MARKDOWN_PLUS_TEST_API__.parseYaml(yaml)?.draft?.status === null;
     });
     editor.undo();
     await wait('undo of the new nested object', () => editor.getValue() === source);

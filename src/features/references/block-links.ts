@@ -113,7 +113,7 @@ class LinkLabel extends WidgetType {
   toDOM(view: EditorView) {
     const element = view.dom.ownerDocument.createElement('a'),
       path = this.info.file?.path ?? '';
-    element.className = 'extended-markdown-text';
+    element.className = 'markdown-plus-text';
     element.href = '#';
     element.textContent = this.text;
     const open = (event: MouseEvent) => {

@@ -183,7 +183,7 @@ const cases: Rule[] = [
     spec: 'https://lierdakil.github.io/pandoc-crossref/#equation-labels',
     name: 'a label after a display equation numbers it',
     source: '$$x$$ {#eq:energy}\n\nSee [@eq:energy].',
-    text: { '.math-block > .extended-markdown-equation-number': ['(1)'], p: ['See Equation 1.'] },
+    text: { '.math-block > .markdown-plus-equation-number': ['(1)'], p: ['See Equation 1.'] },
     presentation: true,
   },
   {
@@ -192,9 +192,9 @@ const cases: Rule[] = [
     source:
       '```js {filename="a.js" emphasize-lines="3, 1"}\na\nb\nc\n```\n\n```js {emphasize-lines="0,3-2"}\nx\n```',
     text: {
-      '.extended-markdown-code-filename + pre > code:first-child': ['a\nb\nc'],
-      'pre:not(.extended-markdown-code-lines) > code': ['x'],
-      '.extended-markdown-code-rows > :not(.extended-markdown-emphasized-line)': [''],
+      '.markdown-plus-code-filename + pre > code:first-child': ['a\nb\nc'],
+      'pre:not(.markdown-plus-code-lines) > code': ['x'],
+      '.markdown-plus-code-rows > :not(.markdown-plus-emphasized-line)': [''],
     },
     presentation: true,
   },
@@ -224,14 +224,14 @@ const cases: Rule[] = [
     source:
       '---\nnumberSections: true\nsectionsDepth: -1\n---\n\n{{TOC}}\n\n# One\n\n::: {#thm:line}\n\n## Line *L* {.wide}\n\nText.\n\n:::\n\n::: {#cor:a}\n\nFirst.\n\n:::\n\n::: {#cor:b}\n:::\n\n::: {.proof}\n\nClear.\n\n:::\n\n## Two\n\nSee @thm:line, [@cor:a; @cor:b] and @sec:two.\n\n{#sec:two}\n### Three',
     text: {
-      '[data-extended-markdown-theorem-title]': [
+      '[data-markdown-plus-theorem-title]': [
         'Theorem 1 (Line L)',
         'Corollary 1',
         'Corollary 2',
         'Proof',
       ],
       'nav a': ['1 One', '1.1 Two', '1.1.1 Three'],
-      'h2:not(:has([data-extended-markdown-theorem-title]))': ['1.1 Two'],
+      'h2:not(:has([data-markdown-plus-theorem-title]))': ['1.1 Two'],
       'body > p': ['See Theorem 1, Corollaries 1, 2 and Section 1.1.1.'],
     },
     presentation: true,
@@ -256,7 +256,7 @@ const cases: Rule[] = [
     source: 'See @fig:survey.\n\n![Survey](sample.svg){#fig:survey}',
     text: {
       'figure figcaption': ['Survey'],
-      '[data-extended-markdown-reference][href]': ['Figure 1'],
+      '[data-markdown-plus-reference][href]': ['Figure 1'],
     },
     presentation: true,
   },
@@ -339,7 +339,7 @@ test('an embedded block inside a sentence is marked, and an embed on its own lin
     ['The section ![[R#Heading]] here', 0],
   ] as const) {
     const root = renderSpec(source, true);
-    assert.equal(root.querySelectorAll('.extended-markdown-inline-embed').length, expected, source);
+    assert.equal(root.querySelectorAll('.markdown-plus-inline-embed').length, expected, source);
     root.ownerDocument.defaultView?.close();
   }
   assert.equal(renderSpec('Forty ^max', true).querySelector('p')!.textContent, 'Forty');
@@ -351,8 +351,8 @@ test('a property embed leaves a place for the value and reads nested names', () 
     true,
   );
   assert.deepEqual(
-    [...root.querySelectorAll('[data-extended-markdown-value]')].map((place) =>
-      place.getAttribute('data-extended-markdown-value'),
+    [...root.querySelectorAll('[data-markdown-plus-value]')].map((place) =>
+      place.getAttribute('data-markdown-plus-value'),
     ),
     ['P#:price', '#:a.b', 'P#^t:A.B c'],
   );
@@ -439,7 +439,7 @@ test('a code line takes its note from the numbered list right below the code', (
   assert.equal(quoted.slice(marker.from, marker.to), '// <1>');
   assert.match(
     nativeHtml(quoted),
-    /<code[^>]*data-extended-markdown-code-notes="[^"]+"[^>]*>a\n<\/code>/,
+    /<code[^>]*data-markdown-plus-code-notes="[^"]+"[^>]*>a\n<\/code>/,
   );
 });
 
@@ -534,7 +534,7 @@ test('cells with only < or ^ join a neighbor in a pipe table', () => {
     assert.deepEqual(
       [...root.querySelectorAll('tr')].map((row) =>
         [...row.cells]
-          .filter((cell) => !cell.matches('.extended-markdown-merged-cell'))
+          .filter((cell) => !cell.matches('.markdown-plus-merged-cell'))
           .map(
             (cell) =>
               cell.textContent +
@@ -567,15 +567,13 @@ test('margin notes repeat a footnote beside its first reference', () => {
       count = (selector: string) => root.querySelectorAll(selector).length;
     assert.deepEqual(
       [
-        ...root.querySelectorAll(
-          'p .extended-markdown-margin-note, li > .extended-markdown-margin-note',
-        ),
+        ...root.querySelectorAll('p .markdown-plus-margin-note, li > .markdown-plus-margin-note'),
       ].map((node) => node.textContent),
       notes,
       source,
     );
-    assert.equal(count('.footnotes li .extended-markdown-margin-source'), hidden, source);
-    assert.equal(count('.extended-markdown-margin-only') > 0, onlyMargin, source);
+    assert.equal(count('.footnotes li .markdown-plus-margin-source'), hidden, source);
+    assert.equal(count('.markdown-plus-margin-only') > 0, onlyMargin, source);
     assert.ok(!root.textContent!.includes('{.margin}'), source);
     root.ownerDocument.defaultView?.close();
   }
@@ -585,7 +583,7 @@ test('Obsidian block IDs number figures, tables, code, equations and callouts', 
   const diagram = '```mermaid\ngraph TD\n```',
     table = '| a |\n|---|\n| 1 |',
     code = '```js\nx\n```';
-  const captions = 'figcaption, caption, .extended-markdown-equation-number, .callout-title-inner';
+  const captions = 'figcaption, caption, .markdown-plus-equation-number, .callout-title-inner';
   for (const [source, ...expected] of [
     ['![[a.png|How *it* works]] ^fig-x', 'Figure 1: How it works'],
     ['![[a.png|Cap|50%]]\n^fig-x', 'Figure 1: Cap'],

@@ -61,7 +61,7 @@ class PropertyNameSuggest extends AbstractInputSuggest<PropertyName & { matches?
     { name, icon, matches }: PropertyName & { matches?: SearchMatches },
     element: HTMLElement,
   ) {
-    element.addClass('mod-complex', 'extended-markdown-property-suggestion');
+    element.addClass('mod-complex', 'markdown-plus-property-suggestion');
     if (icon) setIcon(element.createDiv('suggestion-icon').createSpan('suggestion-flair'), icon);
     const title = element.createDiv('suggestion-content').createDiv('suggestion-title');
     renderMatches(title, name, matches ?? null);
@@ -124,14 +124,14 @@ export class NestedPropertyEditor extends Component {
     readonly expanded = new Set<string>(['[]']),
   ) {
     super();
-    this.containerEl = parent.createDiv('extended-markdown-properties');
+    this.containerEl = parent.createDiv('markdown-plus-properties');
     const property = parent.closest<HTMLElement>('.metadata-property');
-    property?.classList.add('extended-markdown-property-owner');
+    property?.classList.add('markdown-plus-property-owner');
     this.register(() => {
       this.alive = false;
       this.panel?.removeEventListener('keydown', this.navigatePanel, true);
       this.suggestions?.close();
-      property?.classList.remove('extended-markdown-property-owner', 'is-nested-expanded');
+      property?.classList.remove('markdown-plus-property-owner', 'is-nested-expanded');
       this.tree?.remove();
       this.containerEl.remove();
     });
@@ -193,7 +193,7 @@ export class NestedPropertyEditor extends Component {
       this.containerEl.empty();
       this.tree?.remove();
       this.rendered.clear();
-      const property = this.containerEl.closest<HTMLElement>('.extended-markdown-property-owner');
+      const property = this.containerEl.closest<HTMLElement>('.markdown-plus-property-owner');
       const panel = property?.parentElement ?? undefined;
       if (panel !== this.panel) {
         this.panel?.removeEventListener('keydown', this.navigatePanel, true);
@@ -204,7 +204,7 @@ export class NestedPropertyEditor extends Component {
       const collection = isMap(node) || isSeq(node);
       const empty = isScalar(node) && (node.value === null || node.value === '');
       const body = ((collection || empty) && property ? property : this.containerEl).createDiv(
-        'extended-markdown-property-tree',
+        'markdown-plus-property-tree',
       );
       this.tree = body;
       body.addEventListener('keydown', (event) => this.navigate(event, body));
@@ -242,7 +242,7 @@ export class NestedPropertyEditor extends Component {
 
   private navigatePanel = (event: KeyboardEvent) => {
     const tree = this.tree;
-    const owner = tree?.closest('.extended-markdown-property-owner');
+    const owner = tree?.closest('.markdown-plus-property-owner');
     if (
       !tree ||
       !owner ||
@@ -277,7 +277,7 @@ export class NestedPropertyEditor extends Component {
 
   private navigationRows(body: HTMLElement) {
     return [
-      ...body.querySelectorAll<HTMLElement>('[data-nested-path], .extended-markdown-property-add'),
+      ...body.querySelectorAll<HTMLElement>('[data-nested-path], .markdown-plus-property-add'),
     ].filter((element) => !element.closest('[hidden]'));
   }
 
@@ -292,7 +292,7 @@ export class NestedPropertyEditor extends Component {
       return;
     const target = event.target as HTMLElement;
     const row = target.closest<HTMLElement>('[data-nested-path]');
-    const entry = row ?? target.closest<HTMLElement>('.extended-markdown-property-add');
+    const entry = row ?? target.closest<HTMLElement>('.markdown-plus-property-add');
     if (!entry || !body.contains(entry)) return;
     let next: HTMLElement | undefined | null;
     if (event.key === 'Escape' && row && target !== row) next = row;
@@ -305,7 +305,7 @@ export class NestedPropertyEditor extends Component {
       const backward = event.shiftKey || event.key === 'ArrowUp';
       if (index !== -1) next = entries[index + (backward ? -1 : 1)];
       if (!next) {
-        const owner = body.closest<HTMLElement>('.extended-markdown-property-owner');
+        const owner = body.closest<HTMLElement>('.markdown-plus-property-owner');
         if (backward) next = owner;
         else {
           const adjacent = owner?.nextElementSibling;
@@ -374,7 +374,7 @@ export class NestedPropertyEditor extends Component {
   ) {
     const id = JSON.stringify(path.slice(1));
     const button = parent.createEl('button', {
-      cls: 'clickable-icon extended-markdown-property-toggle',
+      cls: 'clickable-icon markdown-plus-property-toggle',
       attr: { type: 'button', 'aria-label': 'Expand or collapse ' + label },
     });
     const render = () => {
@@ -382,10 +382,10 @@ export class NestedPropertyEditor extends Component {
       body.hidden = !open;
       button.setAttribute('aria-expanded', String(open));
       setIcon(button, open ? 'chevron-down' : 'chevron-right');
-      button.querySelector('.extended-markdown-property-count')?.remove();
+      button.querySelector('.markdown-plus-property-count')?.remove();
       if (!open)
         button.createSpan({
-          cls: 'extended-markdown-property-count',
+          cls: 'markdown-plus-property-count',
           text: node.items.length + (isMap(node) ? ' properties' : ' items'),
         });
       update?.(open);
@@ -414,7 +414,7 @@ export class NestedPropertyEditor extends Component {
 
   private addControl(parent: HTMLElement, label: string, add: () => void) {
     const control = parent.createDiv({
-      cls: 'metadata-add-button text-icon-button extended-markdown-property-add',
+      cls: 'metadata-add-button text-icon-button markdown-plus-property-add',
       attr: { role: 'button', tabindex: '0' },
     });
     setIcon(control.createSpan('text-button-icon'), 'plus');
@@ -434,10 +434,10 @@ export class NestedPropertyEditor extends Component {
   private addProperty(parent: HTMLElement, path: PropertyPath, node?: YAMLMap) {
     const add = this.addControl(parent, 'Add property', () => {
       const opened = parent.querySelector<HTMLInputElement>(
-        ':scope > .extended-markdown-property-draft-row .extended-markdown-property-draft',
+        ':scope > .markdown-plus-property-draft-row .markdown-plus-property-draft',
       );
       if (opened) return opened.focus();
-      const row = parent.createDiv('metadata-property extended-markdown-property-draft-row');
+      const row = parent.createDiv('metadata-property markdown-plus-property-draft-row');
       const commit = (name: string) =>
         this.perform(
           path,
@@ -445,7 +445,7 @@ export class NestedPropertyEditor extends Component {
           [...path, name],
         );
       const draft = this.keyInput(row.createDiv('metadata-property-key'), '', commit);
-      draft.classList.add('extended-markdown-property-draft');
+      draft.classList.add('markdown-plus-property-draft');
       row.createDiv('metadata-property-value');
       add.before(row);
       const used = new Set(
@@ -510,7 +510,7 @@ export class NestedPropertyEditor extends Component {
   private row(parent: HTMLElement, path: PropertyPath, node: Node | undefined) {
     const key = path.at(-1)!;
     const label = typeof key === 'number' ? 'Item ' + (key + 1) : key;
-    const group = parent.createDiv('extended-markdown-property-node');
+    const group = parent.createDiv('markdown-plus-property-node');
     const row = group.createDiv({
       cls: 'metadata-property',
       attr: {
@@ -646,10 +646,10 @@ export class NestedPropertyEditor extends Component {
       this.keyInput(name, label, (name) =>
         this.perform(path, { type: 'rename', key: name }, [...path.slice(0, -1), name]),
       );
-    else name.createSpan({ cls: 'extended-markdown-property-index', text: label });
+    else name.createSpan({ cls: 'markdown-plus-property-index', text: label });
 
     if (structure) {
-      const body = group.createDiv('extended-markdown-property-children');
+      const body = group.createDiv('markdown-plus-property-children');
       this.disclosure(value, body, path, label, structure);
       this.children(body, structure, path);
     } else if (native && this.controls.types.has(native[0])) renderValue(...native);

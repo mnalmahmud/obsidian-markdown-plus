@@ -11,7 +11,7 @@ interface ParseRequest {
   parseSections: string;
   options: Record<string, unknown>;
   parseOptions?: { parseFrontmatter?: boolean };
-  extendedMarkdown?: SyntaxOptions;
+  markdownPlus?: SyntaxOptions;
   resources?: SyntaxResources;
 }
 
@@ -93,7 +93,7 @@ class NativeWorker {
       | ParseRequest
       | {
           analyzeSource: string;
-          extendedMarkdown: SyntaxOptions;
+          markdownPlus: SyntaxOptions;
           resources?: SyntaxResources;
         },
   ): Promise<T> {
@@ -225,7 +225,7 @@ export function installNativeParser(
         else {
           const sections = await request<NativeSections & { failure?: string }>({
             ...snapshot,
-            extendedMarkdown: options(),
+            markdownPlus: options(),
             resources: structuredClone(prepared),
           });
           if (sections.failure)
@@ -262,7 +262,7 @@ export function installNativeParser(
       try {
         const result = await request<{ syntax?: NativeDocument; error?: string }>({
           analyzeSource: source,
-          extendedMarkdown: options(),
+          markdownPlus: options(),
           resources: structuredClone(prepared),
         });
         if (!result.syntax) throw Error(result.error ?? 'Native analysis returned no syntax');

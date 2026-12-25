@@ -59,7 +59,7 @@ function prepareHeadings(
         content: 'blocks',
         data: {
           hName: 'span',
-          hProperties: { 'data-extended-markdown-heading-target': String(node.outline.index) },
+          hProperties: { 'data-markdown-plus-heading-target': String(node.outline.index) },
         },
         children: [],
       };

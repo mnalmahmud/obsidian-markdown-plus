@@ -7,7 +7,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   integrations: [
     starlight({
-      title: 'Extended Markdown',
+      title: 'Markdown Plus',
       sidebar: [{ label: 'Features', items: [{ autogenerate: { directory: 'features' } }] }],
     }),
   ],

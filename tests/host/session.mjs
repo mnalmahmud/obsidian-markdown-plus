@@ -36,7 +36,7 @@ export function createSession(args, outputDirectory = 'build/host') {
   const suppliedNote = noteOption
     ? readFileSync(resolve(noteOption.slice('--note='.length)))
     : undefined;
-  const root = mkdtempSync(join(tmpdir(), 'extended-markdown-host-'));
+  const root = mkdtempSync(join(tmpdir(), 'markdown-plus-host-'));
   const session = { root, vault: join(root, 'vault'), profile: join(root, 'config/obsidian') };
   const output = resolve(outputDirectory);
   let child,
@@ -68,10 +68,10 @@ export function createSession(args, outputDirectory = 'build/host') {
     writeFileSync(
       join(plugin, 'main.js'),
       readFileSync(join(plugin, 'main.js'), 'utf8') +
-        '\nwindow.__EXTENDED_MARKDOWN_TEST_ID__ = ' +
+        '\nwindow.__MARKDOWN_PLUS_TEST_ID__ = ' +
         JSON.stringify(manifest.id) +
         ';' +
-        '\nwindow.__EXTENDED_MARKDOWN_TEST_API__ = require("obsidian");\n',
+        '\nwindow.__MARKDOWN_PLUS_TEST_API__ = require("obsidian");\n',
     );
     checkSources = copyTestDocuments(session.vault, {
       fonts: args.includes('--fonts'),
@@ -161,7 +161,7 @@ export function createSession(args, outputDirectory = 'build/host') {
       ),
     );
     await until(() => client.run((id) => !!app.plugins.plugins[id], manifest.id));
-    appVersion = await client.evaluate('window.__EXTENDED_MARKDOWN_TEST_API__.apiVersion');
+    appVersion = await client.evaluate('window.__MARKDOWN_PLUS_TEST_API__.apiVersion');
     runtimeVersions = await client.evaluate('JSON.parse(JSON.stringify(process.versions))');
     if (archiveVersion)
       assert.equal(appVersion, archiveVersion, 'Requested app archive was not loaded');

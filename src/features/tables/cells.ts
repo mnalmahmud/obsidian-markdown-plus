@@ -91,7 +91,7 @@ export function nativeTableCells(host: Host) {
               ),
             );
             return [...view.contentDOM.querySelectorAll<HTMLElement>(widget)].flatMap((root) => {
-              if (root.parentElement?.closest('.extended-markdown-block-preview, .internal-embed'))
+              if (root.parentElement?.closest('.markdown-plus-block-preview, .internal-embed'))
                 return [];
               const markup = plans.get(view.state.doc.lineAt(view.posAtDOM(root)).from);
               return [{ root, model, markup }];

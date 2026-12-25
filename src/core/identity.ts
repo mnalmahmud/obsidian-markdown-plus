@@ -75,8 +75,8 @@ export function identifyTree(root: NativeNode): void {
         'extendedCitation',
         'extendedExampleReference',
       ].includes(node.type) ||
-      node.data?.hProperties?.['data-extended-markdown-citation'] !== undefined ||
-      !!node.data?.hProperties?.['data-extended-markdown-bibliography'] ||
+      node.data?.hProperties?.['data-markdown-plus-citation'] !== undefined ||
+      !!node.data?.hProperties?.['data-markdown-plus-bibliography'] ||
       !!node.citation ||
       !!node.exampleReference ||
       !!node.children?.some(references);
@@ -84,7 +84,7 @@ export function identifyTree(root: NativeNode): void {
       node.data ??= {};
       node.data.hProperties = {
         ...node.data.hProperties,
-        'data-extended-markdown-document': document,
+        'data-markdown-plus-document': document,
       };
     }
     if (node.type === 'list' && node.ordered) {
@@ -93,16 +93,16 @@ export function identifyTree(root: NativeNode): void {
         item.data ??= {};
         item.data.hProperties = {
           ...item.data.hProperties,
-          'data-extended-markdown-item': String(index),
-          'data-extended-markdown-key': nodeIdentity(item, known),
+          'data-markdown-plus-item': String(index),
+          'data-markdown-plus-key': nodeIdentity(item, known),
         };
       });
       node.data ??= {};
       node.data.hProperties = {
         ...node.data.hProperties,
-        'data-extended-markdown-document': document,
-        'data-extended-markdown-list': String(node.identity.index),
-        'data-extended-markdown-key': node.identity.node,
+        'data-markdown-plus-document': document,
+        'data-markdown-plus-list': String(node.identity.index),
+        'data-markdown-plus-key': node.identity.node,
       };
     }
     for (const child of node.children ?? []) visit(child);

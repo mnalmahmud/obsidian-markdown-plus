@@ -8,26 +8,23 @@ export async function installFonts(vault, plugin) {
   const fontDirectory = join(vault, 'acceptance-fonts');
   mkdirSync(fontDirectory);
   copyFileSync(
-    'node_modules/.cache/extended-markdown/fonts/NotoSansSC-test-subset.ttf',
+    'node_modules/.cache/markdown-plus/fonts/NotoSansSC-test-subset.ttf',
     join(fontDirectory, 'NotoSansSC-test-subset.ttf'),
   );
-  copyFileSync(
-    'node_modules/.cache/extended-markdown/fonts/LICENSE',
-    join(fontDirectory, 'LICENSE'),
-  );
+  copyFileSync('node_modules/.cache/markdown-plus/fonts/LICENSE', join(fontDirectory, 'LICENSE'));
   // Native export copies plugin styles. Embed the pinned font bytes so the print
   // document has self-contained font data without an app:// resource request.
   const fontData = readFileSync(
-    'node_modules/.cache/extended-markdown/fonts/NotoSansSC-test-subset.ttf',
+    'node_modules/.cache/markdown-plus/fonts/NotoSansSC-test-subset.ttf',
   ).toString('base64');
   writeFileSync(
     join(plugin, 'styles.css'),
     readFileSync(join(plugin, 'styles.css'), 'utf8') +
-      '\n@font-face {font-family:"ExtendedMarkdown CJK Acceptance";src:url(data:font/ttf;base64,' +
+      '\n@font-face {font-family:"MarkdownPlus CJK Acceptance";src:url(data:font/ttf;base64,' +
       fontData +
       ')}\n' +
-      '.extended-markdown-font-acceptance,.extended-markdown-font-acceptance *,.extended-markdown-font-acceptance ::marker {font-family:"ExtendedMarkdown CJK Acceptance",Arial,sans-serif!important}\n' +
-      '@media print {[data-extended-markdown-system="hans"]::marker,[data-extended-markdown-system="hanidec"]::marker {font-family:"ExtendedMarkdown CJK Acceptance",Arial,sans-serif!important}}',
+      '.markdown-plus-font-acceptance,.markdown-plus-font-acceptance *,.markdown-plus-font-acceptance ::marker {font-family:"MarkdownPlus CJK Acceptance",Arial,sans-serif!important}\n' +
+      '@media print {[data-markdown-plus-system="hans"]::marker,[data-markdown-plus-system="hanidec"]::marker {font-family:"MarkdownPlus CJK Acceptance",Arial,sans-serif!important}}',
   );
 }
 
@@ -44,9 +41,9 @@ async function prepareFontAcceptance() {
       '1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9',
     ],
   ];
-  mkdirSync('node_modules/.cache/extended-markdown/fonts', { recursive: true });
+  mkdirSync('node_modules/.cache/markdown-plus/fonts', { recursive: true });
   for (const [name, url, expected] of files) {
-    const path = 'node_modules/.cache/extended-markdown/fonts/' + name;
+    const path = 'node_modules/.cache/markdown-plus/fonts/' + name;
     if (!existsSync(path)) {
       const response = await fetch(url);
       if (!response.ok) throw Error('Test font download failed: ' + response.status);

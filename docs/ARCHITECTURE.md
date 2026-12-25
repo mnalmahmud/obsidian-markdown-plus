@@ -1,6 +1,6 @@
 # Architecture
 
-Obsidian owns ordinary Markdown, links, embeds, syntax highlighting and footnote identities. Extended Markdown registers tokenizers for selected grammar and transforms native nodes before compilation. Rendering preserves the original source. Only explicit commands and Properties edits write to a note.
+Obsidian owns ordinary Markdown, links, embeds, syntax highlighting and footnote identities. Markdown Plus registers tokenizers for selected grammar and transforms native nodes before compilation. Rendering preserves the original source. Only explicit commands and Properties edits write to a note.
 
 ## Document pipeline
 
@@ -56,6 +56,6 @@ Plugin preferences in `data.json` store citation defaults and optional typograph
 
 ## Standards and licensing
 
-`scripts/data.py` pins Unicode and CLDR. Numeric systems verify the resolved `Intl` system and fall back to Unicode digit data. Algorithmic systems use rules generated from CLDR through the custom-rule API of `@pointnet/cldr-spellout`. `scripts/citations.json` pins the bundled CSL styles and locales. Downloaded inputs are cached under `node_modules/.cache/extended-markdown/` and generated data lives under `src/generated/`.
+`scripts/data.py` pins Unicode and CLDR. Numeric systems verify the resolved `Intl` system and fall back to Unicode digit data. Algorithmic systems use rules generated from CLDR through the custom-rule API of `@pointnet/cldr-spellout`. `scripts/citations.json` pins the bundled CSL styles and locales. Downloaded inputs are cached under `node_modules/.cache/markdown-plus/` and generated data lives under `src/generated/`.
 
 The project is MIT. Bundled citeproc-js uses CPAL. Section 14 and Exhibit B specify in-app attribution for distributed builds. CSL assets retain their notices. The build embeds dependency notices in the distributed bundle. [Project license](../LICENSE) · [Third-party notices](../scripts/THIRD_PARTY_NOTICES)

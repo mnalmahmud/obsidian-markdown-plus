@@ -97,8 +97,7 @@ function token(parser: Parser, eat: Eat, source: string, block: boolean, silent?
       hName: block ? 'div' : mark.tag,
       hProperties: {
         className:
-          'extended-markdown-revision' +
-          (mark.kind === '>>' ? ' extended-markdown-review-comment' : ''),
+          'markdown-plus-revision' + (mark.kind === '>>' ? ' markdown-plus-review-comment' : ''),
         ...(mark.kind === '>>' ? { role: 'note' } : {}),
       },
     },
@@ -118,8 +117,7 @@ function token(parser: Parser, eat: Eat, source: string, block: boolean, silent?
       ...(block ? {} : { tag: mark.tag }),
       attributes: {
         ...(mark.kind === '>>' ? { role: 'note' } : {}),
-        className:
-          mark.kind === '>>' ? 'extended-markdown-review-comment' : 'extended-markdown-revision',
+        className: mark.kind === '>>' ? 'markdown-plus-review-comment' : 'markdown-plus-revision',
       },
       hidden,
     },
