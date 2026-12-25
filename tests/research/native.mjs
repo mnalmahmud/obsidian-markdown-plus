@@ -6,11 +6,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 // Research stays outside release acceptance until its architectural questions are resolved.
-const outputOption = process.argv.find((arg) => arg.startsWith('--output='));
-const session = createSession(
-  process.argv.slice(2),
-  outputOption?.slice('--output='.length) ?? 'build/research/native',
-);
+const session = createSession(process.argv.slice(2), 'build/research/native');
 const checks = [],
   outputs = [];
 let observations, failure;

@@ -11,7 +11,17 @@ export type ReadStructure = (
   sourceTree?: NativeNode,
 ) => DocumentStructure;
 type Pair = [NativeNode, NativeNode];
-const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+/** Data only. The parser's own functions cannot leave the worker. */
+function copy<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(copy) as T;
+  if (!value || typeof value !== 'object') return value;
+  const result = {} as T;
+  for (const key in value) {
+    const child = value[key];
+    if (child !== undefined && typeof child !== 'function') result[key] = copy(child);
+  }
+  return result;
+}
 
 /** One compilation: preserve source topology, then record actual native assignments. */
 export class NativeCompilation {

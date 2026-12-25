@@ -170,11 +170,12 @@ test('unloading a rendered section cancels a pending read before it can decorate
   const context = {
     docId: 'first',
     sourcePath: 'Example.md',
+    frontmatter: undefined,
     getSectionInfo: () => null,
-    addChild: (_child: unknown) => {},
+    addChild: () => {},
   };
   try {
-    const pending = controller.render(section, context as Parameters<typeof controller.render>[1]);
+    const pending = controller.render(section, context);
     controller.dispose();
     accept({ source: '---\nlang: fa\n---\n1. Item', dirty: false });
     await pending;

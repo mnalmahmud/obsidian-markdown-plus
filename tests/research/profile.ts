@@ -70,7 +70,7 @@ const render = (host: typeof native, source: string) =>
 const analyze = (source: string) => check(plugin.send({ analyzeSource: source }));
 const bibliography = Array.from({ length: 500 }, (_, i) => ({
   id: 'item' + i,
-  type: 'book',
+  type: 'book' as const,
   title: 'Study ' + i,
   author: [{ family: 'Researcher ' + i, given: 'A.' }],
   issued: { 'date-parts': [[2020 + (i % 5)]] },
@@ -79,8 +79,8 @@ const citationSource = Array.from(
   { length: 120 },
   (_, i) => `A claim [@item${i}, p. ${i + 1}].\n\n`,
 ).join('');
-const citationResults = [];
-const parsing = [];
+const citationResults: object[] = [];
+const parsing: object[] = [];
 const inspector = new Session();
 inspector.connect();
 mkdirSync(output, { recursive: true });

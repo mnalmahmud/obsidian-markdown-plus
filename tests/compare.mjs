@@ -14,14 +14,15 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual, promisify } from 'node:util';
+import { findAsar } from './obsidian.mjs';
 import { customRbnfRules } from '../scripts/rbnf.mjs';
 
 /**
  * Render the same notes with an earlier commit and with the working tree, and list what changed.
- * Usage: OBSIDIAN_ASAR=... node tests/compare.mjs [commit] [--ignore=<regular expression>]
+ * Usage: node tests/compare.mjs [commit] [--ignore=<regular expression>]
  * Notes that match --ignore are skipped, for syntax that was changed on purpose.
  */
-if (!process.env.OBSIDIAN_ASAR) throw Error('Set OBSIDIAN_ASAR to an obsidian.asar file.');
+process.env.OBSIDIAN_ASAR = findAsar();
 const args = process.argv.slice(2);
 const ref = args.find((arg) => !arg.startsWith('--')) ?? 'HEAD';
 const ignored = args.find((arg) => arg.startsWith('--ignore='))?.slice('--ignore='.length);

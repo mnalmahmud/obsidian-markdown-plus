@@ -211,11 +211,11 @@ class Bridge {
   tokenizeInline(source: string, point: SourcePoint): NativeNode[] {
     return this.configure(() => Reflect.apply(this.registry.inline, this.actual, [source, point]));
   }
-  private configuration?: {
+  private readonly configurations: {
     key: unknown[];
     blocks: Descriptor[];
     inlines: Descriptor[][];
-  };
+  }[] = [];
   private configure<T>(run: () => T): T {
     const actual = this.actual,
       previous = {
@@ -223,11 +223,24 @@ class Bridge {
         inlines: actual.inlineMethods,
         offset: actual.offset,
       },
-      key = [this.blockMethods, this.blockTokenizers, this.inlineMethods, this.inlineTokenizers];
-    if (!this.configuration || key.some((item, index) => item !== this.configuration!.key[index])) {
+      key = [
+        this.blockMethods,
+        this.blockTokenizers,
+        this.interruptParagraph,
+        this.inlineMethods,
+        this.inlineTokenizers,
+      ];
+    let configuration = this.configurations.find((known) =>
+      key.every((item, index) => item === known.key[index]),
+    );
+    if (!configuration) {
       const { blocks, buckets, inlines, blockNames, inlineNames } = this.registry,
         nativeInlines = new Map(inlines.map((item) => [inlineNames.get(item)!, item])),
         added = this.inlineMethods.filter((name) => !nativeInlines.has(name));
+      const native = new Set(blockNames.values()),
+        additional = this.interruptParagraph
+          .map(([name]) => name)
+          .filter((name) => !native.has(name));
       const blankLine = /[ \t\r]*(?:\n|$)/y;
       const wrap = (name: string, descriptor?: Descriptor, inline = false): Descriptor => {
         const token = (inline ? this.inlineTokenizers : this.blockTokenizers)[name];
@@ -235,9 +248,6 @@ class Bridge {
           this.registry.Frame ??= frame.constructor;
           const eat = oldEat(frame);
           if (!inline && name === 'paragraph') {
-            const additional = this.interruptParagraph
-              .map(([name]) => name)
-              .filter((name) => !blocks.some((item) => blockNames.get(item) === name));
             for (let at = source.indexOf('\n'); at >= 0; at = source.indexOf('\n', at + 1)) {
               // Only lines in this paragraph can interrupt it.
               blankLine.lastIndex = at + 1;
@@ -291,11 +301,13 @@ class Bridge {
           .filter((name) => !nativeInlines.has(name) || bucket.includes(nativeInlines.get(name)!))
           .map((name) => wrap(name, nativeInlines.get(name), true)),
       );
-      this.configuration = { key, blocks: configuredBlocks, inlines: configuredInlines };
+      configuration = { key, blocks: configuredBlocks, inlines: configuredInlines };
+      this.configurations.push(configuration);
+      if (this.configurations.length > 4) this.configurations.shift();
     }
     actual.offset = this.offset;
-    actual.blockMethods = this.configuration.blocks;
-    actual.inlineMethods = this.configuration.inlines;
+    actual.blockMethods = configuration.blocks;
+    actual.inlineMethods = configuration.inlines;
     try {
       return run();
     } finally {

@@ -1,4 +1,9 @@
-import { nativeLinePoint, type NativeBlockParser, nativeBlockLines } from '../../core/fragments';
+import {
+  LineReader,
+  nativeLinePoint,
+  type NativeBlockParser,
+  nativeBlockLines,
+} from '../../core/fragments';
 import type { NativeNode } from '../../core/syntax';
 
 import { advancePoint as advance, type SourcePoint as Point } from '../../core/positions';
@@ -68,20 +73,8 @@ const definitionMarker = (line: string) => /^ {0,2}[:~][ \t]+/.exec(line)?.[0];
 
 function definitionList(this: Parser, eat: Eat, source: string, silent?: boolean) {
   if (!/^[^\s\n]/.test(source)) return;
-  const lines: string[] = [],
-    offsets = [0];
-  // Most candidates are ordinary prose. Read only as far as attachment needs.
-  const lineAt = (index: number): string | undefined => {
-    while (lines.length <= index) {
-      const start = offsets[lines.length];
-      if (start > source.length) return;
-      const newline = source.indexOf('\n', start);
-      const end = newline < 0 ? source.length : newline;
-      lines.push(source.slice(start, end));
-      offsets.push(end + 1);
-    }
-    return lines[index];
-  };
+  const lines = new LineReader(source),
+    { offsets } = lines;
   const interrupts = (i: number) =>
     this.interruptParagraph.some(
       ([name]) =>
@@ -90,14 +83,14 @@ function definitionList(this: Parser, eat: Eat, source: string, silent?: boolean
     );
   const termEnd = (i: number) => {
     let next = i;
-    for (let line = lineAt(next); line?.trim(); line = lineAt(++next)) {
+    for (let line = lines.at(next); line?.trim(); line = lines.at(++next)) {
       if (/^\s/.test(line) || definitionMarker(line)) break;
       if (next > i && interrupts(next)) return;
     }
     if (next === i) return;
     const end = next;
-    if (lines[next] === '') next++;
-    return definitionMarker(lineAt(next) ?? '') ? end : undefined;
+    if (lines.at(next) === '') next++;
+    return definitionMarker(lines.at(next) ?? '') ? end : undefined;
   };
   const begins = (i: number) => termEnd(i) !== undefined;
   if (!begins(0)) return;
@@ -113,27 +106,27 @@ function definitionList(this: Parser, eat: Eat, source: string, silent?: boolean
       children.push({
         type: 'paragraph',
         data: { hName: 'dt' },
-        position: { start: termStart, end: advance(termStart, lines[i]) },
-        children: this.tokenizeInline(lines[i], termStart),
+        position: { start: termStart, end: advance(termStart, lines.at(i)!) },
+        children: this.tokenizeInline(lines.at(i)!, termStart),
       });
       i++;
     }
-    if (lines[i] === '') i++;
-    while (definitionMarker(lineAt(i) ?? '')) {
+    if (lines.at(i) === '') i++;
+    while (definitionMarker(lines.at(i) ?? '')) {
       const first = i,
-        prefix = definitionMarker(lines[i])!,
+        prefix = definitionMarker(lines.at(i)!)!,
         body: string[] = [],
         cuts: number[] = [];
-      body.push(lines[i]);
+      body.push(lines.at(i)!);
       cuts.push(prefix.length);
       i++;
-      for (let line = lineAt(i); line !== undefined; line = lineAt(++i)) {
+      for (let line = lines.at(i); line !== undefined; line = lines.at(++i)) {
         if (definitionMarker(line) || begins(i)) break;
         if (line.trim() && /^ */.exec(line)![0].length < prefix.length && interrupts(i)) break;
         if (!line.trim()) {
           let next = i + 1;
-          while (lineAt(next) === '') next++;
-          const continuation = lineAt(next);
+          while (lines.at(next) === '') next++;
+          const continuation = lines.at(next);
           if (!continuation || !/^\s/.test(continuation)) break;
         }
         body.push(line);
@@ -159,11 +152,11 @@ function definitionList(this: Parser, eat: Eat, source: string, silent?: boolean
           hidden: [{ start: bodyStart, end: contentStart }],
         },
       });
-      if (lineAt(i) === '' && definitionMarker(lineAt(i + 1) ?? '')) i++;
+      if (lines.at(i) === '' && definitionMarker(lines.at(i + 1) ?? '')) i++;
     }
-    if (lineAt(i) === '' && begins(i + 1)) i++;
+    if (lines.at(i) === '' && begins(i + 1)) i++;
   }
-  const consumed = offsets[i - 1] + lines[i - 1].length;
+  const consumed = offsets[i - 1] + lines.at(i - 1)!.length;
   return eat(source.slice(0, consumed))({
     type: 'paragraph',
     data: { hName: 'dl' },

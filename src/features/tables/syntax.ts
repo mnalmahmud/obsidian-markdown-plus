@@ -20,11 +20,25 @@ function tableGroups(rows: NativeNode[], kinds: TableGroup[]): NativeNode[] {
 /** A grid border, or a dashed line with the next one near. Either of the two has several columns. */
 const tableStart =
   /^ {0,3}(?:\+(?:[-=:]+\+)+|-{3,}(?:[ \t]*\n(?:[^\n]*\n){0,10} *-{3,}[ \t]+-{3,}|[ \t]+-{3,}[^\n]*\n(?:[^\n]*\n){0,10} *---))/;
+/** The table and at most a few lines after it, because the rest of the note can be long. */
+function tableText(source: string, indent: number): string {
+  if (source[indent] === '+') {
+    const end = source.search(/\n(?! *[+|])/);
+    return end < 0 ? source : source.slice(0, end);
+  }
+  // The header is at most 12 lines, and the first dashes after it close the table.
+  const closing = new RegExp(`\\n {0,${indent + 3}}-{3,}(?:[ \\t]+-{3,})*[^\\S\\n]*(?=\\n|$)`, 'g');
+  for (let line = 0; line < 12; line++) {
+    closing.lastIndex = source.indexOf('\n', closing.lastIndex) + 1;
+    if (!closing.lastIndex) return source;
+  }
+  return closing.exec(source) ? source.slice(0, closing.lastIndex) : source;
+}
 function extendedTable(this: NativeBlockParser, eat: Eat, source: string, silent?: boolean) {
   if (!tableStart.test(source)) return;
-  const raw = source.split('\n'),
-    indent = /^ */.exec(raw[0])![0].length;
+  const indent = /^ */.exec(source)![0].length;
   if (indent > 3) return;
+  const raw = tableText(source, indent).split('\n');
   const start = eat.now(),
     lines = raw.map(
       (line) => new VisualLine(line.slice(Math.min(indent, /^ */.exec(line)![0].length)).trimEnd()),

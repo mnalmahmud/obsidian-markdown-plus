@@ -44,7 +44,7 @@ test('cross-reference rename edits direct IDs and exact keys across native block
     assert.equal(crossReferenceAt(model, source.lastIndexOf(id) + 2), undefined);
     assert.ok('error' in renameCrossReference(model, id, kind + ':missing', read));
     const plan = renameCrossReference(model, id, next, read);
-    assert.ok('changes' in plan, target + ' ' + JSON.stringify(plan));
+    assert.ok(plan.changes, target + ' ' + JSON.stringify(plan));
     assert.equal(plan.changes.length, 3);
     assert.equal(
       plan.changes.reduceRight(
@@ -64,7 +64,7 @@ test('cross-reference rename keeps the capital letter of `@Fig:id`', () => {
     'fig:new',
     read,
   );
-  assert.ok('changes' in plan, JSON.stringify(plan));
+  assert.ok(plan.changes, JSON.stringify(plan));
   assert.deepEqual(
     plan.changes.map((edit) => edit.text),
     ['fig:new', 'Fig:new', 'fig:new'],
@@ -330,7 +330,7 @@ test('completion combines semantic sources, preserves surrounding text, and skip
         trigger,
         model,
         (text) => (text.toLowerCase().includes(trigger.query.toLowerCase()) ? 0 : undefined),
-        [{ id: 'book2024', type: 'book' }],
+        [{ id: 'book2024' }],
       ).some((item) => item.label === label),
       prefix,
     );

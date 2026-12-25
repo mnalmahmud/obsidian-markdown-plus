@@ -1,6 +1,25 @@
 import type { NativeNode } from './syntax';
 import type { SourcePoint } from './positions';
 
+/** The lines of a text, read as far as they are used. Most of a note is not in the block at hand. */
+export class LineReader {
+  private readonly lines: string[] = [];
+  /** Where each line that was read begins, and the one after it. */
+  readonly offsets = [0];
+  constructor(private readonly source: string) {}
+  at(index: number): string | undefined {
+    while (this.lines.length <= index) {
+      const start = this.offsets[this.lines.length];
+      if (start > this.source.length) return;
+      const newline = this.source.indexOf('\n', start),
+        end = newline < 0 ? this.source.length : newline;
+      this.lines.push(this.source.slice(start, end));
+      this.offsets.push(end + 1);
+    }
+    return this.lines[index];
+  }
+}
+
 export interface NativeBlockParser {
   offset: Record<number, number>;
   toOffset(point: { line: number; column: number }): number;

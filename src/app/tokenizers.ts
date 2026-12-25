@@ -53,6 +53,61 @@ export function restoreNativeLinks(
   if (root.children) root.children = root.children.map((child) => visit(child));
 }
 
+const keys = [
+  'blockMethods',
+  'blockTokenizers',
+  'interruptParagraph',
+  'inlineMethods',
+  'inlineTokenizers',
+] as const;
+
+function extend(native: BlockParser, features: readonly SyntaxFeature[]): BlockParser {
+  const added = features.flatMap(({ blocks = {} }) => Object.entries(blocks));
+  const blockTokenizers: BlockParser['blockTokenizers'] = {
+    ...native.blockTokenizers,
+    ...Object.fromEntries(added.map(([name, { tokenize }]) => [name, tokenize])),
+  };
+  // The last wrapper added to a native tokenizer runs first.
+  for (const [name, wrap] of features.flatMap(({ wraps = [] }) => wraps)) {
+    const original = blockTokenizers[name];
+    if (typeof original === 'function') blockTokenizers[name] = wrap(original);
+  }
+  const blockMethods = [...native.blockMethods];
+  for (const [name, { before = 'paragraph' }] of added)
+    blockMethods.splice(blockMethods.indexOf(before), 0, name);
+  const interruptParagraph = [
+    ...added.filter(([, block]) => block.interruptsParagraph).map(([name]) => [name]),
+    ...native.interruptParagraph,
+  ];
+  if (!Array.isArray(native.inlineMethods) || !native.inlineTokenizers)
+    return { blockMethods, blockTokenizers, interruptParagraph };
+  const inlines = Object.assign({}, ...features.map((feature) => feature.inlines));
+  const index = native.inlineMethods.indexOf('reference'),
+    inlineMethods = [...native.inlineMethods];
+  inlineMethods.splice(index < 0 ? inlineMethods.length - 1 : index, 0, ...Object.keys(inlines));
+  return {
+    blockMethods,
+    blockTokenizers,
+    interruptParagraph,
+    inlineMethods,
+    inlineTokenizers: { ...native.inlineTokenizers, ...inlines },
+  };
+}
+
+/** The parser prepares its own tables from these, so the same input must give the same objects. */
+const prepared = new WeakMap<object, { from: unknown[]; parts: BlockParser }[]>();
+function extended(parser: BlockParser, features: readonly SyntaxFeature[]): BlockParser {
+  let known = prepared.get(parser);
+  if (!known) prepared.set(parser, (known = []));
+  const from = [features, ...keys.map((key) => parser[key])];
+  let found = known.find((entry) => entry.from.every((part, index) => part === from[index]));
+  if (!found) {
+    known.push((found = { from, parts: extend(parser, features) }));
+    if (known.length > 4) known.shift();
+  }
+  return found.parts;
+}
+
 /** Extend only this synchronous parse, using the native block tokenizer protocol. */
 export function withMarkdownExtensions<T>(
   parser: object,
@@ -60,13 +115,6 @@ export function withMarkdownExtensions<T>(
   parse: () => T,
 ): T {
   const target = parser as BlockParser,
-    keys = [
-      'blockMethods',
-      'blockTokenizers',
-      'interruptParagraph',
-      'inlineMethods',
-      'inlineTokenizers',
-    ] as const,
     descriptors = keys.map((key) => Object.getOwnPropertyDescriptor(target, key));
   if (
     !Array.isArray(target.blockMethods) ||
@@ -75,34 +123,7 @@ export function withMarkdownExtensions<T>(
   )
     throw Error('Native block tokenizer registration is unavailable');
   try {
-    const added = features.flatMap(({ blocks = {} }) => Object.entries(blocks));
-    target.blockTokenizers = {
-      ...target.blockTokenizers,
-      ...Object.fromEntries(added.map(([name, { tokenize }]) => [name, tokenize])),
-    };
-    // The last wrapper added to a native tokenizer runs first.
-    for (const [name, wrap] of features.flatMap(({ wraps = [] }) => wraps)) {
-      const original = target.blockTokenizers[name];
-      if (typeof original === 'function') target.blockTokenizers[name] = wrap(original);
-    }
-    target.blockMethods = [...target.blockMethods];
-    for (const [name, { before = 'paragraph' }] of added)
-      target.blockMethods.splice(target.blockMethods.indexOf(before), 0, name);
-    target.interruptParagraph = [
-      ...added.filter(([, block]) => block.interruptsParagraph).map(([name]) => [name]),
-      ...target.interruptParagraph,
-    ];
-    if (Array.isArray(target.inlineMethods) && target.inlineTokenizers) {
-      const inlines = Object.assign({}, ...features.map((feature) => feature.inlines));
-      const index = target.inlineMethods.indexOf('reference');
-      target.inlineMethods = [...target.inlineMethods];
-      target.inlineMethods.splice(
-        index < 0 ? target.inlineMethods.length - 1 : index,
-        0,
-        ...Object.keys(inlines),
-      );
-      target.inlineTokenizers = { ...target.inlineTokenizers, ...inlines };
-    }
+    Object.assign(target, extended(target, features));
     return parse();
   } finally {
     keys.forEach((key, index) => {

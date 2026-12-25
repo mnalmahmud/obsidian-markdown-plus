@@ -13,27 +13,56 @@ const identityExcluded = new Set([
   'numberingEnd',
 ]);
 
-/** Content identity excludes compiler output and source-location bookkeeping. */
-function nodeIdentity(node: NativeNode): string {
-  const text = JSON.stringify(node, (key, value) =>
-    identityExcluded.has(key) ? undefined : value,
-  );
-  let first = 2166136261,
-    second = 5381;
+const hash = { first: 0, second: 0, size: 0 };
+function add(text: string): void {
+  let { first, second } = hash;
   for (let i = 0; i < text.length; i++) {
     const value = text.charCodeAt(i);
     first = Math.imul(first ^ value, 16777619);
     second = Math.imul(second, 33) ^ value;
   }
-  return `${(first >>> 0).toString(36)}-${(second >>> 0).toString(36)}-${text.length.toString(36)}`;
+  hash.first = Math.imul(first ^ 0xffff, 16777619);
+  hash.second = Math.imul(second, 33) ^ 0xffff;
+  hash.size += text.length + 1;
+}
+
+/**
+ * Content identity excludes compiler output and source-location bookkeeping. Each node adds only
+ * the identities of its children, so that a whole tree needs one pass.
+ */
+function nodeIdentity(node: NativeNode, known: Map<NativeNode, string>): string {
+  const found = known.get(node);
+  if (found) return found;
+  const children = node.children?.map((child) => nodeIdentity(child, known));
+  Object.assign(hash, { first: 2166136261, second: 5381, size: 0 });
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== 'object') add(typeof value + String(value));
+    else {
+      add(Array.isArray(value) ? '[' : '{');
+      for (const [key, child] of Object.entries(value))
+        if (child !== undefined && !identityExcluded.has(key)) {
+          add(key);
+          visit(value === node && key === 'children' ? children : child);
+        }
+      add('}');
+    }
+  };
+  visit(node);
+  const { first, second, size } = hash;
+  const identity =
+    [first >>> 0, second >>> 0].map((part) => part.toString(36).padStart(7, '0')).join('-') +
+    `-${size.toString(36)}`;
+  known.set(node, identity);
+  return identity;
 }
 
 export function identifyTree(root: NativeNode): void {
   // Properties affect presentation context, not rendered ordinal identities.
-  const document = nodeIdentity({
-    ...root,
-    children: root.children?.filter((node) => node.type !== 'yaml'),
-  });
+  const known = new Map<NativeNode, string>();
+  const document = nodeIdentity(
+    { ...root, children: root.children?.filter((node) => node.type !== 'yaml') },
+    known,
+  );
   let list = 0;
   function visit(node: NativeNode) {
     // Only semantic references need document provenance. Plain block HTML must
@@ -59,13 +88,13 @@ export function identifyTree(root: NativeNode): void {
       };
     }
     if (node.type === 'list' && node.ordered) {
-      node.identity = { document, node: nodeIdentity(node), index: list++ };
+      node.identity = { document, node: nodeIdentity(node, known), index: list++ };
       node.children?.forEach((item, index) => {
         item.data ??= {};
         item.data.hProperties = {
           ...item.data.hProperties,
           'data-extended-markdown-item': String(index),
-          'data-extended-markdown-key': nodeIdentity(item),
+          'data-extended-markdown-key': nodeIdentity(item, known),
         };
       });
       node.data ??= {};

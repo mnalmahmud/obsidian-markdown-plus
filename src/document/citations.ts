@@ -80,6 +80,7 @@ function parts(source: string, close: string) {
   }
 }
 export type LocatorTerms = ReadonlyMap<string, string>;
+const longestFirst = new WeakMap<LocatorTerms, [string, string][]>();
 export function locator(
   source: string,
   terms: LocatorTerms,
@@ -100,7 +101,11 @@ export function locator(
     };
   }
   let label = 'page';
-  const candidates = [...terms].sort((a, b) => b[0].length - a[0].length);
+  let candidates = longestFirst.get(terms);
+  if (!candidates) {
+    candidates = [...terms].sort((a, b) => b[0].length - a[0].length);
+    longestFirst.set(terms, candidates);
+  }
   for (const [term, name] of candidates) {
     if (
       value.toLocaleLowerCase().startsWith(term.toLocaleLowerCase()) &&

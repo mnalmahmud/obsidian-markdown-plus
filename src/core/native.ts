@@ -7,11 +7,10 @@ import { nativeSectionHtml, type NativeNode, type NativeSections } from './synta
 // callbacks while copying token data; structuredClone cannot clone this protocol.
 function copyTokens<T>(value: T): T {
   if (Array.isArray(value)) return value.map(copyTokens) as T;
-  if (value && typeof value === 'object')
-    return Object.fromEntries(
-      Object.entries(value).map(([key, child]) => [key, copyTokens(child)]),
-    ) as T;
-  return value;
+  if (!value || typeof value !== 'object') return value;
+  const copy = {} as T;
+  for (const key in value) copy[key] = copyTokens(value[key]);
+  return copy;
 }
 
 /** Native parsing/compilation mechanics; feature ordering belongs to the document pipeline. */
@@ -66,7 +65,8 @@ export function installNativeDriver(
       }
       const tree = parse(),
         copy = copyTokens(tree),
-        bytes = (JSON.stringify(copy).length + key.length) * 2;
+        // A token tree takes about 16 times the space of its source.
+        bytes = key.length * 32;
       // A single oversized note can still render without occupying the cache.
       if (bytes <= 8 * 1024 * 1024) {
         while (tokens.size && (tokens.size >= 8 || tokenBytes + bytes > 8 * 1024 * 1024)) {

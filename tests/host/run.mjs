@@ -36,7 +36,14 @@ try {
   // Set EXTENDED_MARKDOWN_TEST_ONLY to a pattern to run only the view tests whose name matches.
   const only = new RegExp(process.env.EXTENDED_MARKDOWN_TEST_ONLY ?? '');
   for (const { name, run } of viewCases)
-    if (only.test(name)) await check(name, () => run(session.client));
+    if (only.test(name))
+      await check(name, async () => {
+        try {
+          return await run(session.client);
+        } finally {
+          await session.client.run(() => nativeTest.closePopups());
+        }
+      });
 
   if (session.pdf) {
     for (const [note, verify, options] of pdfCases(session))

@@ -31,10 +31,14 @@ function rich(nodes: NativeNode[]): string | undefined {
   }
   return html;
 }
+/** The parser prepares its tables again for every new list of methods, so each one is made once. */
+const withoutCitations = new WeakMap<string[], string[]>();
 /** Keep the actual native tokenizer registration while preparing locale-aware affixes. */
 export function citationAffixes(parser: InlineParser, raw: string, start: SourcePoint) {
-  const methods = parser.inlineMethods.filter((method) => method !== 'extendedCitation'),
+  const all = parser.inlineMethods,
+    methods = withoutCitations.get(all) ?? all.filter((method) => method !== 'extendedCitation'),
     tokenizers = parser.inlineTokenizers;
+  withoutCitations.set(all, methods);
   return (syntax: CitationSyntax): NativeNode[] | undefined => {
     const methodDescriptor = Object.getOwnPropertyDescriptor(parser, 'inlineMethods'),
       tokenDescriptor = Object.getOwnPropertyDescriptor(parser, 'inlineTokenizers');

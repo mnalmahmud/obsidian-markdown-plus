@@ -43,6 +43,39 @@ export function installPageHelpers() {
   };
   const reading = (view) => view.previewMode.containerEl;
   const editor = (view) => view.editor.cm.contentDOM;
+  /** What the note shows, in either view. */
+  const page = (view) => (view.getMode() === 'preview' ? reading(view) : editor(view));
+  const hoverLink = (view, target, linktext, sourcePath) => {
+    const { x, y } = target.getBoundingClientRect();
+    app.workspace.trigger('hover-link', {
+      event: new MouseEvent('mouseover', {
+        bubbles: true,
+        ctrlKey: true,
+        metaKey: true,
+        clientX: x + 1,
+        clientY: y + 1,
+      }),
+      source: 'preview',
+      hoverParent: view,
+      targetEl: target,
+      linktext,
+      sourcePath,
+    });
+  };
+  /** What one check leaves open would cover the note in the next one. */
+  const closePopups = () =>
+    wait('the open menus, dialogs and previews to close', () => {
+      const popups = document.querySelectorAll(
+        '.modal-container, .menu, .hover-popover, .suggestion-container',
+      );
+      app.workspace.iterateAllLeaves(({ view }) => view.hoverPopover?.hide());
+      for (const popup of popups) {
+        popup.querySelector('.modal-close-button')?.click();
+        for (const node of [popup, document.body])
+          node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      }
+      return !popups.length;
+    });
   const targets = (root) =>
     new Map(
       all(root, '[data-footnote-id], [id^="fn-"], [id^="fnref-"]').map((node) => [
@@ -78,6 +111,9 @@ export function installPageHelpers() {
     open,
     reading,
     editor,
+    page,
+    hoverLink,
+    closePopups,
     targets,
     labels,
     refs,

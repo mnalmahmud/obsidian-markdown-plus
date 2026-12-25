@@ -26,12 +26,15 @@ function markInline(node: NativeNode, withinText = false): void {
   if (literal.has(node.type) || !node.children) return;
   const children = node.children;
   node.children = children.flatMap((child, index) => {
+    const styled = ['strong', 'emphasis', 'delete', 'highlight'].includes(child.type),
+      embed = child.type === 'iembed' && !isValue(child) && child.href?.includes('#^');
     const inline =
-      withinText ||
-      hasText(children.slice(0, index).reverse(), true) ||
-      hasText(children.slice(index + 1), false);
-    markInline(child, inline && ['strong', 'emphasis', 'delete', 'highlight'].includes(child.type));
-    return inline && child.type === 'iembed' && !isValue(child) && child.href?.includes('#^')
+      (styled || embed) &&
+      (withinText ||
+        hasText(children.slice(0, index).reverse(), true) ||
+        hasText(children.slice(index + 1), false));
+    markInline(child, !!inline && styled);
+    return inline && embed
       ? // The attributes feature gives the embed this class in every view.
         [child, { type: 'extendedAttributes', value: '{.extended-markdown-inline-embed}' }]
       : [child];

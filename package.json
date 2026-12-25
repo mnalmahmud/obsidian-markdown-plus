@@ -6,10 +6,10 @@
   "license": "MIT",
   "scripts": {
     "data": "python3 scripts/data.py && python3 scripts/citations.py",
-    "typecheck": "pnpm run data && tsc -p tsconfig.core.json && tsc --noEmit",
+    "typecheck": "pnpm run data && tsc -p tsconfig.core.json && tsc --noEmit && tsc --noEmit -p tests",
     "build": "pnpm run typecheck && node scripts/bundle.mjs",
     "test": "pnpm run data && node tests/run.mjs",
-    "test:host": "pnpm run build && node tests/host/run.mjs",
+    "test:host": "pnpm run build && node tests/host/all.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm run format:check && pnpm run build && node tests/run.mjs",

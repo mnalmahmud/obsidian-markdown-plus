@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 import { nativeSectionHtml, type NativeSource, type NativeSections } from '../src/core/syntax';
 import type { NativeNode } from '../src/core/syntax';
@@ -8,13 +8,8 @@ import type { NumberingState } from '../src/core/types';
 import type { CitationEnvironment } from '../src/document/citations';
 
 // Execute the installed worker in a VM. No copied parser or alternate grammar is maintained.
-const candidates = [
-  '/opt/Obsidian/resources/obsidian.asar',
-  '/Applications/Obsidian.app/Contents/Resources/obsidian.asar',
-];
-const path = process.env.OBSIDIAN_ASAR ?? candidates.find((path) => existsSync(path));
-if (!path || !existsSync(path))
-  throw Error('Native parser tests require Obsidian. Set OBSIDIAN_ASAR to its obsidian.asar file.');
+const path = process.env.OBSIDIAN_ASAR;
+if (!path) throw Error('Set OBSIDIAN_ASAR to an obsidian.asar file.');
 const archive = readFileSync(path),
   header = JSON.parse(archive.subarray(16, 16 + archive.readUInt32LE(12)).toString());
 const entry = header.files['worker.js'],

@@ -1,3 +1,4 @@
+import { LineReader } from '../../core/fragments';
 import type { NativeNode } from '../../core/syntax';
 import type { ListConvention } from '../../core/types';
 import { listCounterStyle } from '../../document/lists';
@@ -94,10 +95,14 @@ export function withFancyLists(original: Function) {
     if (!first || (this.inList && first.start !== 1) || !fancyStart(first, source))
       return Reflect.apply(original, this, [eat, source, silent]);
     if (silent) return first.start === 1;
-    const lines: string[] = [];
-    for (const line of source.split('\n')) {
+    const lines: string[] = [],
+      reader = new LineReader(source);
+    for (let line = reader.at(0); line !== undefined; line = reader.at(lines.length)) {
       if (!pattern.test(line)) {
+        const after = lines.at(-1)?.trim() === '';
         lines.push(line);
+        // This ends the list. Obsidian does not read further, so the rest needs no new markers.
+        if (after && /^[^\s*+-]/.test(line)) break;
         continue;
       }
       const value = marker(line, first.convention),

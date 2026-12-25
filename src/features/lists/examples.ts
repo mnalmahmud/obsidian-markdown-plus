@@ -1,5 +1,10 @@
 import { literal, type NativeNode } from '../../core/syntax';
-import { nativeLinePoint, nativeBlockLines, type NativeBlockParser } from '../../core/fragments';
+import {
+  LineReader,
+  nativeLinePoint,
+  nativeBlockLines,
+  type NativeBlockParser,
+} from '../../core/fragments';
 import { advancePoint, type SourcePoint } from '../../core/positions';
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
 const marker = /^ {0,3}\((\d*)@([\p{L}\p{N}_-]*)\)[ \t]+/u;
@@ -10,37 +15,35 @@ export function exampleList(this: NativeBlockParser, eat: Eat, source: string, s
   if (reset && (!Number.isSafeInteger(Number(reset)) || Number(reset) < 1)) return;
   if (silent) return true;
   const start = eat.now(),
-    lines = source.split('\n'),
-    offsets = [0],
+    lines = new LineReader(source),
     children: NativeNode[] = [];
-  lines.forEach((line) => offsets.push(offsets.at(-1)! + line.length + 1));
   const point = (row: number, column = 0) => nativeLinePoint(this, start, row, column);
   let row = 0;
-  while (marker.test(lines[row] ?? '')) {
-    const match = marker.exec(lines[row])!,
+  while (marker.test(lines.at(row) ?? '')) {
+    const match = marker.exec(lines.at(row)!)!,
       first = row,
-      body = [{ text: lines[row].slice(match[0].length), point: point(row, match[0].length) }];
+      body = [{ text: lines.at(row)!.slice(match[0].length), point: point(row, match[0].length) }];
     row++;
-    while (row < lines.length && !marker.test(lines[row])) {
-      if (!lines[row].trim()) {
+    for (let line = lines.at(row); line !== undefined; line = lines.at(++row)) {
+      if (marker.test(line)) break;
+      if (!line.trim()) {
         let next = row + 1;
-        while (lines[next] === '') next++;
-        if (!/^ {4}|^\t/.test(lines[next] ?? '')) break;
-      } else if (!/^ {4}|^\t/.test(lines[row])) break;
-      const cut = lines[row].startsWith('\t') ? 1 : Math.min(4, /^ */.exec(lines[row])![0].length);
-      body.push({ text: lines[row].slice(cut), point: point(row, cut) });
-      row++;
+        while (lines.at(next) === '') next++;
+        if (!/^ {4}|^\t/.test(lines.at(next) ?? '')) break;
+      } else if (!/^ {4}|^\t/.test(line)) break;
+      const cut = line.startsWith('\t') ? 1 : Math.min(4, /^ */.exec(line)![0].length);
+      body.push({ text: line.slice(cut), point: point(row, cut) });
     }
-    const end = advancePoint(point(row - 1), lines[row - 1]);
+    const end = advancePoint(point(row - 1), lines.at(row - 1)!);
     children.push({
       type: 'listItem',
       example: { label: match[2] || undefined, reset: match[1] ? Number(match[1]) : undefined },
       position: { start: point(first), end },
       children: nativeBlockLines(this, body),
     });
-    if (lines[row] === '' && marker.test(lines[row + 1] ?? '')) row++;
+    if (lines.at(row) === '' && marker.test(lines.at(row + 1) ?? '')) row++;
   }
-  const length = offsets[row - 1] + lines[row - 1].length;
+  const length = lines.offsets[row - 1] + lines.at(row - 1)!.length;
   return eat(source.slice(0, length))({
     type: 'list',
     ordered: true,

@@ -27,14 +27,18 @@ function citationToken(
     children: [{ type: 'text', value: source.slice(0, parsed.length) }],
   });
 }
+const opening = /[[@]/g;
 citationToken.locator = (source: string, from: number) => {
-  for (let i = from; i < source.length; i++) {
-    if (source[i] === '[' && !['[', '^'].includes(source[i + 1])) return i;
-    if (
-      (source[i] === '@' || (source[i] === '-' && source[i + 1] === '@')) &&
-      (i === 0 || !/[\p{L}\p{N}_/@]/u.test(source[i - 1]))
-    )
-      return i;
+  opening.lastIndex = from;
+  for (let match = opening.exec(source); match; match = opening.exec(source)) {
+    const { index } = match;
+    if (match[0] === '[') {
+      if (!['[', '^'].includes(source[index + 1])) return index;
+      continue;
+    }
+    // `-@key` leaves out the author.
+    for (const at of index > from && source[index - 1] === '-' ? [index - 1, index] : [index])
+      if (at === 0 || !/[\p{L}\p{N}_/@]/u.test(source[at - 1])) return at;
   }
   return -1;
 };
