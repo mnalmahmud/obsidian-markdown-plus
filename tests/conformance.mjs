@@ -28,6 +28,7 @@ const require = createRequire(import.meta.url),
     citationStyle,
     documentCitations,
   } = require('../build/tests/conformance/src/features/citations/engine.cjs');
+const terms = require('../src/generated/citation-terms.json')['en-US'];
 const document = (html) => new JSDOM(html).window.document;
 const text = (node) => {
   const copy = node.cloneNode(true);
@@ -144,6 +145,7 @@ for (const style of ['apa', 'ieee', 'chicago']) {
         analyzeCitations(source, {
           noteStyle: style === 'chicago',
           identifiers: items.map((item) => String(item.id)),
+          terms,
         }),
       ),
       narrative = requests[0]?.narrative,
