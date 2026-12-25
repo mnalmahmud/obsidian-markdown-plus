@@ -129,7 +129,7 @@ const verifyLayout = (path) => {
   const value = text(path);
   requireText(
     value,
-    ['The limit is 40 requests per day.', 'It costs 25 in all.'],
+    ['The limit is 40 requests per day.', 'It costs 25 in all, for 23 visits.'],
     ['^', '<', '![['],
   );
   // The note stands beside its text, and no note is repeated at the end.

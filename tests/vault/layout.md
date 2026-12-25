@@ -7,7 +7,7 @@ price: 25
 
 The limit is ![[layout#^limit]] per day.
 
-It costs ![[#:price]] in all.
+It costs ![[#:price]] in all, for ![[#^tbl-visits:Total.Count]] visits.
 
 The survey ran for six weeks[^dates], and most people replied^[About nine in ten.].
 
@@ -22,3 +22,5 @@ The survey ran for six weeks[^dates], and most people replied^[About nine in ten
 | North  | 2024 | 11    |
 | ^      | 2025 | 12    |
 | Total  | <    | 23    |
+
+^tbl-visits

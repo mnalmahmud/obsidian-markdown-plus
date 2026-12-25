@@ -21,6 +21,8 @@ export const viewCases = [
   ['Embeds inside a sentence continue the sentence', inlineEmbeds],
   ['Property values show in the text and follow the Properties', propertyValues],
   ['Table cells merge, and come apart while the table is edited', mergedCells],
+  // Leaves a table cell by script, so scripts cannot enter the next one with the cursor.
+  ['Table values show in the text and follow renamed rows and columns', tableValues],
   ['Margin notes stand beside their text, or stay at the end', marginNotes],
   ['Captions retain native table, image and code controls', nativeCaptions],
   ['Footnote clipboard and rename preserve definitions and resolve collisions', copyFootnotes],
@@ -755,7 +757,7 @@ async function propertyValues(client) {
       if (mode === 'live') view.editor.setCursor({ line: 3, ch: 0 });
       const root = mode === 'live' ? view.editor.cm.contentDOM : view.previewMode.containerEl;
       const texts = () =>
-        [...root.querySelectorAll('.extended-markdown-property')].map((e) => e.textContent.trim());
+        [...root.querySelectorAll('.extended-markdown-value')].map((e) => e.textContent.trim());
       const settled = (price) =>
         nativeTest.wait(`the price ${price}`, () => {
           const found = texts();
@@ -775,7 +777,7 @@ async function propertyValues(client) {
         await settled('40');
         view.editor.setCursor({ line: 3, ch: 0 });
       }
-      const line = root.querySelector('.extended-markdown-property').closest('p, .cm-line');
+      const line = root.querySelector('.extended-markdown-value').closest('p, .cm-line');
       shown[mode] = {
         values: before,
         text: line.textContent.trim(),
@@ -783,7 +785,7 @@ async function propertyValues(client) {
           line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight),
         ),
         embeds: root.querySelectorAll('.internal-embed').length,
-        links: root.querySelectorAll('.extended-markdown-property a.internal-link').length,
+        links: root.querySelectorAll('.extended-markdown-value a.internal-link').length,
       };
     }
     const { editor } = app.workspace.activeLeaf.view;
@@ -794,7 +796,7 @@ async function propertyValues(client) {
       s.onTrigger({ line, ch: 13 }, editor, file),
     );
     suggest.context = { ...suggest.onTrigger({ line, ch: 13 }, editor, file), editor, file };
-    const items = suggest.getSuggestions(suggest.context);
+    const items = await suggest.getSuggestions(suggest.context);
     suggest.selectSuggestion(items[0]);
     shown.suggested = [items, editor.getLine(line), editor.getCursor().ch];
     return shown;
@@ -812,6 +814,89 @@ async function propertyValues(client) {
     editing: 'Costs ![[prices#:price]]',
     suggested: [[{ name: 'limits.daily', text: '7' }], '![[prices#:limits.daily]]', 25],
   });
+}
+async function tableValues(client) {
+  const setup = await client.run(async () => {
+    const pipe = '| Region | Count |\n| --- | --- |\n| North | **11** |\n| Total | 23 |\n\n^pipe';
+    const grid =
+      '+-----+-----+\n| A   | B   |\n+=====+=====+\n| x   | 1   |\n+-----+-----+\n\n^grid';
+    const multiline =
+      '-------------\n A      B\n------ ------\n x      1\n\n y      2\n-------------\n\n^multi';
+    const caption = '| a | b |\n|---|---|\n| c | d |\n\nTable: Cap\n\n^cap';
+    await app.vault.create(
+      'cells.md',
+      ['Start', pipe, grid, multiline, caption, 'Own ![[#^pipe:Total.Count]].'].join('\n\n'),
+    );
+    const text =
+      'All ![[cells#^pipe:Total.Count]], ![[cells#^pipe:north.count]] ![[cells#^grid:x.B]] ![[cells#^multi:y.B]] ![[cells#^cap:c.b]] ![[cells#^pipe:Nope.Count]].';
+    const file = await app.vault.create('table-values.md', `Start\n\n${text}\n`);
+    window.shownValues = (view) => {
+      const root =
+        view.getMode() === 'source' ? view.editor.cm.contentDOM : view.previewMode.containerEl;
+      return [...root.querySelectorAll('.extended-markdown-value')].map((e) =>
+        e.textContent.trim(),
+      );
+    };
+    const shown = {};
+    for (const mode of ['reading', 'live']) {
+      const view = await nativeTest.open(file.path, mode);
+      shown[mode] = await nativeTest.wait('the values', () => {
+        const values = shownValues(view);
+        return values.length === 6 && values.every(Boolean) && values;
+      });
+      const root = mode === 'live' ? view.editor.cm.contentDOM : view.previewMode.containerEl;
+      shown[mode].push(root.querySelectorAll('.extended-markdown-value strong').length);
+    }
+    const { editor } = app.workspace.activeLeaf.view;
+    const line = editor.lastLine(),
+      typed = '![[cells#^pipe:tot';
+    editor.replaceRange(typed, { line, ch: 0 });
+    const suggest = app.workspace.editorSuggest.suggests.find((s) =>
+      s.onTrigger({ line, ch: typed.length }, editor, file),
+    );
+    shown.suggested = await suggest.getSuggestions({
+      ...suggest.onTrigger({ line, ch: typed.length }, editor, file),
+      editor,
+      file,
+    });
+    editor.replaceRange('', { line, ch: 0 }, { line, ch: typed.length });
+    const view = await nativeTest.open('cells.md', 'live');
+    view.editor.focus();
+    view.editor.setCursor(view.editor.offsetToPos(view.editor.getValue().indexOf('Total') + 5));
+    return shown;
+  });
+  const values = ['23', '11', '1', '2', 'd', 'No value for cells > pipe:Nope.Count', 1];
+  assert.deepEqual(setup, {
+    reading: values,
+    live: values,
+    suggested: [{ name: 'Total.Count', text: '23' }],
+  });
+  // Typed in the cell, like a person does. Obsidian aligns the table at each key.
+  for (const text of ['ed', ' sum']) await client.send('Input.insertText', { text });
+  const renamed = () =>
+    client.run(async () => {
+      const file = app.vault.getFileByPath('table-values.md');
+      await nativeTest.wait('the new row name', async () =>
+        (await app.vault.read(file)).includes('![[cells#^pipe:Totaled sum.Count]]'),
+      );
+      const { editor } = app.workspace.activeLeaf.view;
+      return [await app.vault.read(file), editor.getValue().split('\n').at(-1)];
+    });
+  assert.deepEqual(await renamed(), [
+    'Start\n\nAll ![[cells#^pipe:Totaled sum.Count]], ![[cells#^pipe:north.count]] ![[cells#^grid:x.B]] ![[cells#^multi:y.B]] ![[cells#^cap:c.b]] ![[cells#^pipe:Nope.Count]].\n',
+    'Own ![[#^pipe:Totaled sum.Count]].',
+  ]);
+  // A row that moves or a new row keeps its name.
+  const moved = await client.run(async () => {
+    app.commands.executeCommandById('editor:table-row-up');
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    const view = await nativeTest.open('table-values.md', 'reading');
+    return nativeTest.wait('the moved value', () => {
+      const found = shownValues(view);
+      return found.length === 6 && found[0] === '23' && found.slice(0, 2);
+    });
+  });
+  assert.deepEqual(moved, ['23', '11']);
 }
 async function marginNotes(client) {
   const state = await client.run(async () => {

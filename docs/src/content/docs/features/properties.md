@@ -46,6 +46,7 @@ The note is linked like in any other embed, so the value counts as a backlink an
 | ------------------------- | ------------------------------------------------ |
 | `@` or `[@`               | Bibliography keys and document references        |
 | `(@`                      | Named examples                                   |
+| `![[Note#^table:`         | Rows and columns of that table, with the values  |
 | `![[Note#:`               | Properties of that note, with their values       |
 | `{.`, `{dir=` or `{lang=` | CSS classes, direction or languages already used |
 

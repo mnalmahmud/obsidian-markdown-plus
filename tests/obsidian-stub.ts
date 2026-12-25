@@ -29,6 +29,7 @@ export class MarkdownView {}
 export class TFile {}
 export class Menu {}
 export class HoverPopover {}
+export class MarkdownRenderer {}
 export const editorInfoField = StateField.define({ create: () => undefined, update: (v) => v });
 export const editorEditorField = StateField.define({ create: () => undefined, update: (v) => v });
 const unavailable = () => {

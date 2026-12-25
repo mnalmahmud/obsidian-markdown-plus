@@ -16,6 +16,30 @@ In a pipe table, a cell that holds only `<` joins the cell on its left, and a ce
 
 In Live Preview, the table shows all of its cells while you edit it.
 
+## Table values in the text
+
+```markdown
+| Region | Year | Count |
+| ------ | ---- | ----- |
+| North  | 2024 | 11    |
+| ^      | 2025 | 12    |
+| Total  | <    | 23    |
+
+^tbl-visits
+
+We had ![[#^tbl-visits:Total.Count]] visits, ![[#^tbl-visits:North.2025.Count]] of them in the north last year.
+```
+
+Give the table a block ID. After it, write `:`, the name of the row, a dot and the name of the column. The value reads as part of the sentence, keeps its bold text, links and math, and follows the table when it changes. Put a note's name before `#` to use a table from another note. Suggestions list the cells after `:`.
+
+- The name of a row is the text in its first column. When several rows have the same name, add another cell of the row, like `North.2025.Count`. A merged cell counts in every row and column that it covers.
+- Names ignore case. Leave out `[`, `]`, `|`, `#`, `^` and `\`.
+- When no cell has the name, the text shows **No value for** and the name. When several do, it shows **Several values for**.
+
+When you edit the text of a cell, the embeds that use it as a name change with it, in every note. This happens shortly after you stop typing. It does not work for a table that changed outside the Obsidian editor, or when rows or columns were added, removed or moved in the same moment. Those embeds then show **No value for**.
+
+When the cell that you show contains a table value itself, that inner value appears as a link. `[[Results#^tbl-visits:Total.Count]]` without `!` is an ordinary link to the note.
+
 ## Multiline tables
 
 ```md

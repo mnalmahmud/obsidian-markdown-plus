@@ -1,12 +1,21 @@
-import type { ViewFeature } from '../../view/feature';
-import { editorProperties, readingProperties } from './properties';
-import { suggestProperties } from './suggest';
+import type { FeatureHost, ViewFeature } from '../../view/feature';
+import { followRenames } from './renames';
+import { suggestValues } from './suggest';
+import { Tables } from './tables';
+import { editorValues, readingValues } from './values';
+
+const shared = new WeakMap<FeatureHost, Tables>();
+function tables(host: FeatureHost): Tables {
+  let value = shared.get(host);
+  if (!value) shared.set(host, (value = host.addChild(new Tables(host))));
+  return value;
+}
 
 export const embedsView: ViewFeature = {
   name: 'embeds',
-  editor: editorProperties,
+  editor: (host) => [editorValues(host, tables(host)), followRenames(host, tables(host))],
   load: (host) => {
-    readingProperties(host);
-    suggestProperties(host);
+    readingValues(host, tables(host));
+    suggestValues(host, tables(host));
   },
 };

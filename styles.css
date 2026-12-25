@@ -416,29 +416,29 @@ pre.extended-markdown-numbered-code {
   background: none;
   font-style: inherit;
 }
-/* The value of a property, `![[Note#:property]]`. */
+/* The value of a property or a table cell, `![[Note#:property]]` and `![[Note#^table:Row.Column]]`. */
 /* Obsidian shows a section or an error beside the source while the cursor is in it. */
-.markdown-source-view .internal-embed[src*='#:'] {
+.markdown-source-view .internal-embed:is([src*='#:'], [src*='#^'][src*=':']) {
   display: none;
 }
-.cm-content > .extended-markdown-property {
+.cm-content > .extended-markdown-value {
   display: block;
 }
-.extended-markdown-missing-property {
+.extended-markdown-missing-value {
   color: var(--text-error);
 }
-.extended-markdown-property > .markdown-embed-link {
+.extended-markdown-value > .markdown-embed-link {
   display: inline-flex;
   inset: auto;
   padding: 0;
   background: var(--background-primary);
   opacity: 0;
 }
-.extended-markdown-property:hover > .markdown-embed-link {
+.extended-markdown-value:hover > .markdown-embed-link {
   opacity: 1;
 }
 @media print {
-  .extended-markdown-property > .markdown-embed-link {
+  .extended-markdown-value > .markdown-embed-link {
     display: none;
   }
 }

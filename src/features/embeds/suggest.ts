@@ -1,31 +1,47 @@
 import { EditorSuggest, prepareSimpleSearch } from 'obsidian';
 import type { Editor, EditorPosition, EditorSuggestContext, TFile } from 'obsidian';
 import type { FeatureHost } from '../../view/feature';
-import { propertyFile } from './properties';
 import { propertyNames } from './property';
+import { cellNames } from './table';
+import type { Tables } from './tables';
+import { valueFile } from './values';
 
-type Item = ReturnType<typeof propertyNames>[number];
-const unfinished = /!\[\[([^[\]|#]*)#:([^[\]|#]*)$/;
+interface Item {
+  readonly name: string;
+  readonly text: string;
+}
+const unfinished = /!\[\[([^[\]|#]*)#(?:\^([\w-]+))?:([^[\]|#]*)$/;
 
-/** The properties of the linked note, after `![[Note#:`. */
-class PropertySuggestions extends EditorSuggest<Item> {
+/** The properties of the linked note after `![[Note#:`, and the cells after `![[Note#^table:`. */
+class ValueSuggestions extends EditorSuggest<Item> {
+  constructor(
+    host: FeatureHost,
+    private readonly tables: Tables,
+  ) {
+    super(host.app);
+  }
   onTrigger(cursor: EditorPosition, editor: Editor, _file: TFile | null) {
     const match = unfinished.exec(editor.getLine(cursor.line).slice(0, cursor.ch));
     return (
       match && {
-        start: { line: cursor.line, ch: cursor.ch - match[2].length },
+        start: { line: cursor.line, ch: cursor.ch - match[3].length },
         end: cursor,
-        query: match[2],
+        query: match[3],
       }
     );
   }
-  getSuggestions({ editor, end, file, query }: EditorSuggestContext): Item[] {
+  async getSuggestions({ editor, end, file, query }: EditorSuggestContext): Promise<Item[]> {
     const match = unfinished.exec(editor.getLine(end.line).slice(0, end.ch)),
-      target = match && propertyFile(this.app, match[1], file?.path ?? ''),
+      target = match && valueFile(this.app, match[1], file?.path ?? '');
+    if (!target) return [];
+    const grid = match[2] ? await this.tables.current(target.path, match[2]) : undefined,
       search = prepareSimpleSearch(query);
-    return propertyNames(target && this.app.metadataCache.getFileCache(target)?.frontmatter).filter(
-      ({ name }) => !query || search(name),
-    );
+    const items = match[2]
+      ? grid
+        ? cellNames(grid)
+        : []
+      : propertyNames(this.app.metadataCache.getFileCache(target)?.frontmatter);
+    return items.filter(({ name }) => !query || search(name));
   }
   renderSuggestion(item: Item, element: HTMLElement) {
     element.createDiv({ text: item.name });
@@ -40,8 +56,8 @@ class PropertySuggestions extends EditorSuggest<Item> {
   }
 }
 
-export function suggestProperties(host: FeatureHost): void {
-  const suggestions = new PropertySuggestions(host.app);
+export function suggestValues(host: FeatureHost, tables: Tables): void {
+  const suggestions = new ValueSuggestions(host, tables);
   host.registerEditorSuggest(suggestions);
   // Obsidian's link suggestions claim everything after `[[`, so these must be asked first.
   const suggests = (

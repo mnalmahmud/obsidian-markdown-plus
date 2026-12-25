@@ -1,4 +1,7 @@
 import { test } from 'node:test';
+import { EditorState } from '@codemirror/state';
+import { cellNames, findCells, renamedCell, tableGrid } from '../src/features/embeds/table';
+import { isRearranged } from '../src/features/embeds/renames';
 import { propertyNames, propertyText, propertyValue } from '../src/features/embeds/property';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -346,14 +349,14 @@ test('an embedded block inside a sentence is marked, and an embed on its own lin
 
 test('a property embed leaves a place for the value and reads nested names', () => {
   const root = renderSpec(
-    'Costs ![[P#:price]], ![[#:a.b|x]] and `![[#:no]]` ![[P#Heading]].',
+    'Costs ![[P#:price]], ![[#:a.b|x]], ![[P#^t:A.B c]] and `![[#:no]]` ![[P#Heading]].',
     true,
   );
   assert.deepEqual(
-    [...root.querySelectorAll('[data-extended-markdown-property]')].map((place) =>
-      place.getAttribute('data-extended-markdown-property'),
+    [...root.querySelectorAll('[data-extended-markdown-value]')].map((place) =>
+      place.getAttribute('data-extended-markdown-value'),
     ),
-    ['P#:price', '#:a.b'],
+    ['P#:price', '#:a.b', 'P#^t:A.B c'],
   );
   assert.equal(root.querySelectorAll('.internal-embed').length, 1);
   root.ownerDocument.defaultView?.close();
@@ -382,6 +385,56 @@ test('a property embed leaves a place for the value and reads nested names', () 
     propertyNames(properties).map(({ name }) => name),
     ['Price', 'a.b', 'a.b', 'a.c', 'empty', 'done', 'rows.0.id'],
   );
+});
+
+test('a table value is found by the names of its row and column, and keeps its place', () => {
+  const read = (...rows: string[]) => {
+    const root = renderSpec(
+      ['| Region | Year | Count v1.2 |', '|---|---|---|', ...rows].join('\n'),
+      true,
+    );
+    return tableGrid(root.querySelector('table')!)!;
+  };
+  const rows = ['| North | 2024 | 11 |', '| ^ | 2025 | **12** |', '| To [x] | < | 23 |'];
+  const grid = read(...rows);
+  const text = (name: string) => findCells(grid, name).map((cell) => cell.textContent);
+  assert.deepEqual(text('to x.count V1.2'), ['23']);
+  assert.deepEqual(text('To x.Year'), ['To [x]']);
+  assert.deepEqual(text('North.Count v1.2'), ['11', '12']);
+  assert.deepEqual(text('North.2025.Count v1.2'), ['12']);
+  for (const missing of ['2025.Count v1.2', 'South.Year', 'Count v1.2', '.Year', 'North'])
+    assert.deepEqual(text(missing), [], missing);
+  assert.deepEqual(
+    cellNames(grid).map(({ name }) => name),
+    [
+      'North.11.Year',
+      'North.2024.Count v1.2',
+      'North.12.Year',
+      'North.2025.Count v1.2',
+      'To x.Count v1.2',
+    ],
+  );
+
+  const name = 'To x.Count v1.2';
+  const after = (last: string, ...more: string[]) =>
+    renamedCell(grid, read(...rows.slice(0, 2), last, ...more), name);
+  assert.equal(after('| Sum | < | 24 |'), 'Sum.Count v1.2');
+  assert.equal(after('| North | 2026 | 23 |'), 'North.2026.Count v1.2');
+  assert.equal(after('| To [x] | < | 99 |'), name);
+  assert.equal(after('| | < | 23 |'), undefined);
+  assert.equal(after('| Sum | < | 23 |', '| More | 1 | 2 |'), undefined);
+
+  const change = (from: string, to: string) => {
+    const state = EditorState.create({ doc: from });
+    const { changes, newDoc } = state.update({ changes: { from: 0, to: from.length, insert: to } });
+    return isRearranged(state.doc, newDoc, changes);
+  };
+  assert.equal(
+    change('| a | b |\n|---|---|\n| c | d |', '| a   | b |\n|-----|---|\n| cxx | d |'),
+    false,
+  );
+  assert.equal(change('| a |\n|---|\n| c |\n| d |', '| a |\n|---|\n| d |\n| c |'), true);
+  assert.equal(change('| a |\n|---|', '| a |\n|---|\n| b |'), true);
 });
 
 test('cells with only < or ^ join a neighbor in a pipe table', () => {

@@ -1,7 +1,14 @@
-/** The note and the property behind `Prices#:limits.daily`. */
-export function propertyLink(link: string): { path: string; name: string } | undefined {
-  const at = link.indexOf('#:');
-  return at < 0 ? undefined : { path: link.slice(0, at), name: link.slice(at + 2).trim() };
+/** What a value embed names: a property, or a cell of the table with this block ID. */
+export interface ValueLink {
+  readonly path: string;
+  readonly block?: string;
+  readonly name: string;
+}
+
+/** `Prices#:limits.daily` or `Results#^tbl-main:Total.Count`. */
+export function valueLink(link: string): ValueLink | undefined {
+  const match = /^([^#]*)#(?:\^([\w-]+))?:(.+)$/.exec(link);
+  return match ? { path: match[1], block: match[2], name: match[3].trim() } : undefined;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

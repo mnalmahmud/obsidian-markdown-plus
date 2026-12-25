@@ -1,18 +1,18 @@
 import type { NativeNode } from '../../core/syntax';
 import type { SyntaxFeature } from '../../document/feature';
-import { propertyLink } from './property';
+import { valueLink } from './property';
 
 const literal = new Set(['code', 'inlineCode', 'html', 'comment', 'math', 'inlineMath', 'yaml']);
 const invisible = new Set(['blockid', 'extendedAttributes', 'comment', 'iembed']);
 
-const isProperty = (node: NativeNode) => node.type === 'iembed' && !!propertyLink(node.href ?? '');
+const isValue = (node: NativeNode) => node.type === 'iembed' && !!valueLink(node.href ?? '');
 
 /** Walk away from an embed until its source line ends. */
 function hasText(siblings: NativeNode[], before: boolean): boolean {
   for (const node of siblings) {
     if (node.type === 'break') return false;
     if (node.type !== 'text') {
-      if (invisible.has(node.type) && !isProperty(node)) continue;
+      if (invisible.has(node.type) && !isValue(node)) continue;
       return true;
     }
     const lines = (node.value ?? '').split('\n');
@@ -32,7 +32,7 @@ function markInline(node: NativeNode, withinText = false): void {
       hasText(children.slice(0, index).reverse(), true) ||
       hasText(children.slice(index + 1), false);
     markInline(child, inline && ['strong', 'emphasis', 'delete', 'highlight'].includes(child.type));
-    return inline && child.type === 'iembed' && child.href?.includes('#^')
+    return inline && child.type === 'iembed' && !isValue(child) && child.href?.includes('#^')
       ? // The attributes feature gives the embed this class in every view.
         [child, { type: 'extendedAttributes', value: '{.extended-markdown-inline-embed}' }]
       : [child];
@@ -40,19 +40,19 @@ function markInline(node: NativeNode, withinText = false): void {
 }
 
 /** `![[Prices#:price]]` becomes a place for the value, so that Obsidian doesn't load the note. */
-function placeProperties(node: NativeNode): void {
+function placeValues(node: NativeNode): void {
   if (literal.has(node.type)) return;
   node.children = node.children?.map((child) => {
-    placeProperties(child);
-    return isProperty(child)
+    placeValues(child);
+    return isValue(child)
       ? {
           type: 'paragraph',
           position: child.position,
           data: {
             hName: 'span',
             hProperties: {
-              className: 'extended-markdown-property',
-              'data-extended-markdown-property': child.href!,
+              className: 'extended-markdown-value',
+              'data-extended-markdown-value': child.href!,
             },
           },
           children: [],
@@ -75,6 +75,6 @@ function trimBeforeIds(node: NativeNode): void {
 export const embeds: SyntaxFeature = {
   name: 'embeds',
   group: (root) => markInline(root),
-  arrange: placeProperties,
+  arrange: placeValues,
   resolve: trimBeforeIds,
 };
