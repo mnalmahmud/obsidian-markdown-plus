@@ -136,3 +136,122 @@ export const textForms = (client) =>
       if (math.querySelectorAll('mjx-c').length !== 1) throw Error(math.innerHTML);
     },
   );
+
+/** Right-clicks with a real mouse, because Obsidian decides from it which menu to show. */
+export const menuItems = async (client) => {
+  const pause = (time) => new Promise((resolve) => setTimeout(resolve, time));
+  const mouse = async (button, at) => {
+    for (const type of ['mousePressed', 'mouseReleased'])
+      await client.send('Input.dispatchMouseEvent', { type, button, clickCount: 1, ...at });
+  };
+  const table = '| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n';
+  const cases = [
+    {
+      source: table,
+      place: '4',
+      item: 'Merge with cell above',
+      result: /\| 2 4 +\|\n\| 3 +\| \^ +\|/,
+    },
+    {
+      source: table,
+      place: '4',
+      edit: true,
+      item: 'Merge with cell on the left',
+      result: /\| 3 4 +\| < +\|/,
+    },
+    {
+      source: table.replace('| 4', '| <'),
+      place: '3',
+      item: 'Split merged cell',
+      result: /\| 3 +\| +\|/,
+    },
+    {
+      source: table,
+      place: '4',
+      item: 'Add caption',
+      result: /\| 4 +\|\n\nTable: Caption\n\n\^tbl-1/,
+      selected: 'Caption',
+    },
+    {
+      source: '```js\ncode\n```\n',
+      place: 'code',
+      item: 'Add caption',
+      result: /```\n\nListing: Caption\n\n\^lst-1/,
+      selected: 'Caption',
+    },
+    {
+      source: '$$\nx\n$$\n',
+      place: '.math-block',
+      item: 'Add block name',
+      result: /\$\$\n\n\^eq-1/,
+      selected: '1',
+    },
+    {
+      source: '![[menu.svg]]\n',
+      place: '.internal-embed img',
+      item: 'Add caption',
+      result: /!\[\[menu\.svg\|Caption\]\] \^fig-1/,
+      selected: 'Caption',
+    },
+  ];
+  await client.run(async () => {
+    await app.vault.create(
+      'menu.svg',
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80"><rect width="200" height="80"/></svg>',
+    );
+  });
+  for (const { source, place, edit, item, result, selected } of cases) {
+    const at = await client.run(
+      async (source, place) => {
+        const { open, wait } = nativeTest;
+        await app.vault.create('menu.md', `Start\n\n${source}\nEnd\n`);
+        const { contentEl, editor } = await open('menu.md', 'live');
+        editor.setCursor(0, 0);
+        const node = await wait(place, () =>
+          /^\./.test(place)
+            ? contentEl.querySelector(place)
+            : [...contentEl.querySelectorAll('.cm-table-widget td, .cm-line')].find(
+                (node) => node.textContent.trim() === place,
+              ),
+        );
+        // The image has no size before it loads.
+        await wait('its place', () => node.getBoundingClientRect().height > 10);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return { x: x + Math.min(12, width / 2), y: y + height / 2 };
+      },
+      source,
+      place,
+    );
+    if (edit) {
+      await mouse('left', at);
+      await pause(300);
+    }
+    await mouse('right', at);
+    await client.run(
+      async (item, pattern, selected) => {
+        const { wait } = nativeTest,
+          { editor } = app.workspace.activeLeaf.view;
+        const titles = () => [...document.querySelectorAll('.menu .menu-item-title')];
+        const title = await wait(`“${item}” in the menu`, () =>
+          titles().find((node) => node.textContent === item),
+        ).catch((error) => {
+          throw Error(`${error.message}: ${titles().map((node) => node.textContent)}`);
+        });
+        title.closest('.menu-item').click();
+        await wait(`the result of “${item}”: ${JSON.stringify(editor.getValue())}`, () =>
+          new RegExp(pattern).test(editor.getValue()),
+        );
+        // Obsidian writes the cell that was being edited when it closes.
+        if (!selected) editor.setCursor(0, 0);
+        else if (editor.getSelection() !== selected) throw Error(editor.getSelection());
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        if (!new RegExp(pattern).test(editor.getValue())) throw Error(editor.getValue());
+        await app.vault.delete(app.vault.getAbstractFileByPath('menu.md'));
+      },
+      item,
+      result.source,
+      selected,
+    );
+  }
+};

@@ -6,6 +6,7 @@ import { advancePoint, type SourcePoint } from '../../core/positions';
 import { gridGeometry, multilineGeometry, VisualLine } from './geometry';
 import { parseAttributes, safeAttributes } from '../../document/attributes';
 import type { SyntaxFeature } from '../../document/feature';
+import { mergedCells } from '../../document/merged-cells';
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
 
 type TableGroup = 'thead' | 'tbody' | 'tfoot';
@@ -177,10 +178,7 @@ function withTableCaptions(original: NativeFunction) {
 }
 
 export const mergedCell = 'markdown-plus-merged-cell';
-/**
- * In a pipe table, a cell that holds only `<` joins the cell on its left, and `^` the cell above.
- * Joined cells stay in the row, hidden, because Obsidian's table editor counts them.
- */
+/** Joined cells stay in the row, hidden, because Obsidian's table editor counts them. */
 function mergeCells(table: NativeNode): void {
   const rows = (table.children ?? []).map((row) => row.children ?? []);
   const marks = rows.map((row) =>
@@ -193,30 +191,16 @@ function mergeCells(table: NativeNode): void {
         : undefined;
     }),
   );
-  const isMark = (row: number, column: number) => ['<', '^'].includes(marks[row]?.[column] ?? '');
-  rows.forEach((cells, row) =>
-    cells.forEach((cell, column) => {
-      if (isMark(row, column)) return;
-      let width = 1,
-        height = 1;
-      while (marks[row][column + width] === '<') width++;
-      const joins = (below: number) =>
-        marks[below]?.[column] === '^' &&
-        cells.slice(column, column + width).every((_, index) => isMark(below, column + index));
-      // A header cell cannot reach into the body.
-      while (row > 0 && joins(row + height)) height++;
-      if (width * height === 1) return;
-      const properties = { rowSpan: height, colSpan: width };
-      cell.data = { ...cell.data, hProperties: { ...cell.data?.hProperties, ...properties } };
-      for (let y = row; y < row + height; y++)
-        for (let x = column; x < column + width; x++)
-          if (y !== row || x !== column)
-            rows[y][x].data = {
-              ...rows[y][x].data,
-              hProperties: { className: mergedCell },
-            };
-    }),
-  );
+  for (const { row, column, width, height } of mergedCells(marks)) {
+    if (width * height === 1) continue;
+    const cell = rows[row][column];
+    const properties = { rowSpan: height, colSpan: width };
+    cell.data = { ...cell.data, hProperties: { ...cell.data?.hProperties, ...properties } };
+    for (let y = row; y < row + height; y++)
+      for (let x = column; x < column + width; x++)
+        if (y !== row || x !== column)
+          rows[y][x].data = { ...rows[y][x].data, hProperties: { className: mergedCell } };
+  }
 }
 /** `{.red}` at the end of a cell belongs to the cell, and `{width=30%}` in the header to the column. */
 function cellAttributes(cell: NativeNode, header: boolean): void {

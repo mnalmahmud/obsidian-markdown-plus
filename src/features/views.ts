@@ -14,6 +14,7 @@ import { codeView } from './code/view';
 import { completionView } from './completion/view';
 import { revisionsView } from './revisions/view';
 import { imagesView } from './images/view';
+import { menuView } from './menu/view';
 import { propertiesView } from './properties/view';
 
 /**
@@ -37,4 +38,5 @@ export const viewFeatures: readonly ViewFeature[] = [
   revisionsView,
   imagesView,
   propertiesView,
+  menuView,
 ];
