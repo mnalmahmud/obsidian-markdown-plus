@@ -19,7 +19,6 @@ import { copyWithFootnotes, pasteWithFootnotes } from '../src/features/footnotes
 import { footnoteAt, renameFootnote } from '../src/features/footnotes/rename-text';
 import { footnoteJump, renumberFootnotes } from '../src/features/footnotes/numbering-text';
 import { insertBlock } from '../src/view/insert';
-import { extractionFootnotes, mergeFootnoteIds } from '../src/features/footnotes/extraction';
 import { crossReferenceAt, renameCrossReference } from '../src/features/references/rename-text';
 
 const registry = new NumberingRegistry();
@@ -105,40 +104,6 @@ test('footnote paste renames collisions and preserves literal markers and depend
   assert.equal(plan.edits[1].text, '\n\n[^2]: References [^child].\n\n[^child]: Nested.');
   const blocked = '```js\nconst x = 1;\n```';
   assert.equal(pasteWithFootnotes(read, blocked, { from: 7, to: 7 }, clipboard), undefined);
-});
-
-test('extraction preserves transitive shared definitions and scopes collisions to incoming IDs', () => {
-  const read = (text: string) => analyze(text, registry);
-  const selected = 'Move [^1] and `[^1]`.\n\n[^1]: A [^3].\n\n[^3]: B [^child].';
-  const model = read(selected + '\n\nKeep [^outside].\n\n[^outside]: See [^1].\n\n[^child]: C.');
-  const plan = extractionFootnotes(model, { from: 0, to: selected.length });
-  assert.deepEqual(
-    plan.carried.map(({ id }) => id),
-    ['1', '3', 'child'],
-  );
-  assert.deepEqual(
-    plan.retained.map(({ id }) => id),
-    ['1', '3'],
-  );
-  assert.throws(
-    () => extractionFootnotes(model, { from: 0, to: selected.length - 1 }),
-    /complete footnote/,
-  );
-  const incoming = read(selected + '\n\n[^child]: C.');
-  const destination = read('Existing [^1] and [^2].\n\n[^1]: Unrelated.');
-  const merged = mergeFootnoteIds(incoming, destination);
-  assert.equal(
-    merged.text,
-    selected.replace('Move [^1]', 'Move [^4]').replace('[^1]:', '[^4]:') + '\n\n[^child]: C.',
-  );
-  assert.deepEqual(
-    [...merged.definitions],
-    [
-      ['4', 1],
-      ['3', 1],
-      ['child', 1],
-    ],
-  );
 });
 
 test('footnote clipboard carries a quoted definition for callout and table references', () => {

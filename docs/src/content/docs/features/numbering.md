@@ -32,9 +32,7 @@ The reference order determines the displayed ordinal. The first reference suppli
 
 Select Markdown containing named footnote references and choose **Copy with footnotes** from the editor menu or command palette. The clipboard gets the selected Markdown and the required definitions, including any notes those definitions reference. Repeated references share one copied definition. Definitions from blockquotes are copied as standalone footnotes.
 
-On Obsidian 1.15.1, Note Composer's **Extract current selection** carries required footnote definitions, including dependencies, into new or existing notes. A moved definition is copied back into the original note if it is still needed there. When the destination already uses a footnote ID, only the incoming definition and its references are renamed. On older versions without this integration, use **Copy with footnotes** and **Paste with footnotes**.
-
-Choose **Paste with footnotes** to insert that Markdown and append the definitions to the destination note. If a footnote ID is already in use, the pasted references and their definition receive a free ID. The whole paste is one undo step.
+Choose **Paste with footnotes** to insert that Markdown and append the definitions to the destination note. If a footnote ID is already in use, the pasted references and their definition receive a free ID. The whole paste is one undo step. Obsidian's own **Extract current selection** leaves footnote definitions behind, so use these two commands to move text that has footnotes.
 
 To rename a footnote, place the cursor on its ID in a reference or definition and choose **Rename footnote** from the editor menu or command palette. Rename updates the definition and its references in one undo step.
 

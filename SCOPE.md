@@ -46,21 +46,22 @@ These need a stated reason to stay:
 
 These show in a note exactly as written.
 
-| Feature                                                          | Why                                                                      |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Attributes after a block, `{:.class}`                            | Second way to write `{.class}`, which more apps and Obsidian plugins use |
-| `[Heading]` as a link                                            | Obsidian has `[[#Heading]]`, with suggestions and backlinks              |
-| `[text]{.mark}`                                                  | Obsidian has `==text==`                                                  |
-| Simple tables                                                    | Obsidian has pipe tables                                                 |
-| Raw HTML and LaTeX, `{=html}` and `{=latex}`                     | Obsidian already shows HTML, and the LaTeX was only for other apps       |
-| Title blocks, `% Title`                                          | Obsidian has Properties and the note's name                              |
-| `{:toc}`                                                         | Second way to write `{{TOC}}`                                            |
-| `{:footnotes}`                                                   | Replaced by `::: {#footnotes}`, which matches `::: {#refs}`              |
-| Reusable attribute definitions, such as `{:important: .callout}` | A class and CSS do nearly the same job                                   |
-| Multiple table bodies with `{: .tbody}`                          | Rarely needed                                                            |
-| Glossaries, `[?term]`                                            | A link to a note, with Obsidian's hover preview, does it better          |
-| Abbreviations, `*[HTML]: ...`                                    | Only hides the definition line, so readers gain nothing                  |
-| Property values in the text, `[%property]`                       | Other Markdown apps show it as written                                   |
+| Feature                                                             | Why                                                                                             |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Attributes after a block, `{:.class}`                               | Second way to write `{.class}`, which more apps and Obsidian plugins use                        |
+| `[Heading]` as a link                                               | Obsidian has `[[#Heading]]`, with suggestions and backlinks                                     |
+| `[text]{.mark}`                                                     | Obsidian has `==text==`                                                                         |
+| Simple tables                                                       | Obsidian has pipe tables                                                                        |
+| Raw HTML and LaTeX, `{=html}` and `{=latex}`                        | Obsidian already shows HTML, and the LaTeX was only for other apps                              |
+| Title blocks, `% Title`                                             | Obsidian has Properties and the note's name                                                     |
+| `{:toc}`                                                            | Second way to write `{{TOC}}`                                                                   |
+| `{:footnotes}`                                                      | Replaced by `::: {#footnotes}`, which matches `::: {#refs}`                                     |
+| Reusable attribute definitions, such as `{:important: .callout}`    | A class and CSS do nearly the same job                                                          |
+| Multiple table bodies with `{: .tbody}`                             | Rarely needed                                                                                   |
+| Glossaries, `[?term]`                                               | A link to a note, with Obsidian's hover preview, does it better                                 |
+| Abbreviations, `*[HTML]: ...`                                       | Only hides the definition line, so readers gain nothing                                         |
+| Carrying footnotes in Note Composer's **Extract current selection** | Relied on private parts of Obsidian. **Copy with footnotes** and **Paste with footnotes** do it |
+| Property values in the text, `[%property]`                          | Other Markdown apps show it as written                                                          |
 
 ## Known differences from the specs
 

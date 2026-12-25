@@ -11,7 +11,7 @@ export function copyWithFootnotes(model: DocumentModel, from: number, to: number
   );
 }
 
-export function appendDefinitions(text: string, definitions: readonly string[]) {
+function appendDefinitions(text: string, definitions: readonly string[]) {
   for (const definition of definitions) {
     if (!text.endsWith('\n')) text += '\n';
     if (!text.endsWith('\n\n')) text += '\n';
@@ -36,7 +36,7 @@ function standaloneDefinition(text: string) {
 type Edit = Span & { text: string };
 
 /** Allocate IDs against both documents so an incoming rename cannot capture another reference. */
-export function incomingFootnoteIds(
+function incomingFootnoteIds(
   incoming: DocumentModel,
   destination: DocumentModel,
   ids: Iterable<string>,

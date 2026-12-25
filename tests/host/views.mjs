@@ -27,7 +27,6 @@ export const viewCases = [
   ['Chicago citations share Obsidian’s footnote sequence', citations, checkCitations],
   ['Native suggestions insert citation IDs', completeCitation],
   ['Native Outline displays the note’s section numbers', outlineNumbers],
-  ['Note Composer carries required footnotes on supported hosts', extractFootnotes],
 ].map(([name, probe, verify]) => ({
   name,
   run: verify
@@ -38,122 +37,6 @@ export const viewCases = [
       }
     : probe,
 }));
-
-async function extractFootnotes(client) {
-  const carried = await extractFootnoteSelection(client, false);
-  if (carried) await extractFootnoteSelection(client, true);
-  return { carried };
-}
-
-async function extractFootnoteSelection(client, existing) {
-  const state = await client.run(async (existing) => {
-    const { open, wait } = nativeTest;
-    const parent = '[^named]: Parent [^child].';
-    const child = '[^child]: Child.';
-    const prose = 'Extract [^named] and [^named]. Literal `[^named]`.';
-    const retained = 'Keep [^named].';
-    const selected = existing ? [prose, parent].join('\n\n') : prose;
-    const rest = [retained, ...(existing ? [] : [parent]), child, '[^unused]: Unused.'].join(
-      '\n\n',
-    );
-    const source = selected + '\n\n' + rest;
-    const destination =
-      'Existing [^named] and [^child].\n\n[^named]: Its parent.\n\n[^child]: Its child.';
-    if (existing) await app.vault.create('composer-extracted.md', destination);
-    const file = await app.vault.create('composer-source.md', source);
-    const view = await open(file.path, 'live');
-    view.editor.setSelection({ line: 0, ch: 0 }, view.editor.offsetToPos(selected.length));
-    view.editor.focus();
-    if (!app.commands.executeCommandById('note-composer:split-file'))
-      throw Error('Native Note Composer command was unavailable');
-    const input = await wait('the native Note Composer picker', () =>
-      document.querySelector('.prompt input'),
-    );
-    input.focus();
-    const composer = app.internalPlugins.getEnabledPluginById('note-composer');
-    return {
-      selected,
-      definitions: [parent, child].join('\n\n'),
-      file: file.path,
-      expectedSource: '[[composer-extracted]]\n\n' + rest + (existing ? '\n\n' + parent : ''),
-      expectedDestination: [
-        destination,
-        prose.replaceAll('[^named]', '[^named-2]').replace('`[^named-2]`', '`[^named]`'),
-        '[^named-2]: Parent [^child-2].',
-        '[^child-2]: Child.',
-      ].join('\n\n'),
-      supported: typeof composer.extractSection === 'function',
-    };
-  }, existing);
-  const name = 'composer-extracted';
-  try {
-    await client.send('Input.insertText', { text: name });
-    if (existing)
-      await client.run(async (name) => {
-        await nativeTest.wait('the existing destination suggestion', () =>
-          [...document.querySelectorAll('.prompt .suggestion-item')].some((item) =>
-            item.textContent.includes(name),
-          ),
-        );
-      }, name);
-    await client.send('Input.dispatchKeyEvent', {
-      type: 'keyDown',
-      key: 'Enter',
-      code: 'Enter',
-      modifiers: existing ? 0 : 2,
-      windowsVirtualKeyCode: 13,
-    });
-    await client.send('Input.dispatchKeyEvent', {
-      type: 'keyUp',
-      key: 'Enter',
-      code: 'Enter',
-      modifiers: existing ? 0 : 2,
-      windowsVirtualKeyCode: 13,
-    });
-    const result = await client.run(
-      async (path, destination) => {
-        const { wait } = nativeTest;
-        const file = app.vault.getAbstractFileByPath(path);
-        const extracted = await wait('the extracted note', () =>
-          app.vault.getAbstractFileByPath(destination + '.md'),
-        );
-        const source = await wait('Note Composer to insert its native replacement', async () => {
-          const markdown = await app.vault.cachedRead(file);
-          const notice = [...document.querySelectorAll('.notice')].find((el) =>
-            /footnote|during extraction|try extracting/i.test(el.textContent),
-          );
-          if (notice) throw Error(notice.textContent);
-          return markdown.startsWith('[[' + destination) && markdown;
-        });
-        return [source, (await app.vault.cachedRead(extracted)).trim()];
-      },
-      state.file,
-      name,
-    );
-    assert.equal(result[0], state.expectedSource);
-    assert.equal(
-      result[1],
-      existing
-        ? state.expectedDestination
-        : state.supported
-          ? state.selected + '\n\n' + state.definitions
-          : state.selected,
-    );
-    return state.supported;
-  } finally {
-    await client.run(
-      async (path, destination) => {
-        await nativeTest.open('syntax.md', 'live');
-        for (const name of [path, destination + '.md']) {
-          const file = app.vault.getAbstractFileByPath(name);
-          if (file) await app.vault.delete(file);
-        }
-      },
-      state.file,
-      name,
-    );
-  }
-}
 
 async function outlineNumbers(client) {
   const result = await client.run(async () => {

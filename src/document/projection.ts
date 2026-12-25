@@ -10,7 +10,7 @@ export interface Projection {
   section: { lineStart: number; lineEnd: number };
 }
 
-export function requiredFootnotes(model: DocumentModel, ids: Iterable<string>) {
+function requiredFootnotes(model: DocumentModel, ids: Iterable<string>) {
   const needed = new Map<string, FootnoteDefinition>();
   const visited = new Set<string>();
   const require = (id: string) => {
