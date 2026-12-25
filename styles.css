@@ -196,7 +196,7 @@ code.markdown-plus-code-rows {
   display: block;
   min-height: 1lh;
 }
-.markdown-plus-code-rows > *::before {
+.markdown-plus-code-rows [data-line]::before {
   content: attr(data-line);
   visibility: hidden;
 }
@@ -578,4 +578,51 @@ li[data-markdown-plus-code-note].is-active {
 }
 :is(.markdown-rendered, .markdown-source-view) table.markdown-plus-relative-widths {
   width: 100%;
+}
+
+/* Obsidian's style for the colors of code removes the box of inline code. */
+:not(pre) > code[class*='language-'] {
+  background-color: var(--code-background);
+}
+.markdown-plus-code-rows .markdown-plus-emphasized-word {
+  position: relative;
+  z-index: -1;
+}
+.markdown-plus-emphasized-word {
+  background-color: var(--highlight-background, var(--text-highlight-bg));
+  print-color-adjust: exact;
+}
+.markdown-plus-code-fold {
+  display: flex;
+  gap: var(--size-4-1);
+  align-items: center;
+  width: 100%;
+  color: var(--text-muted);
+  font-family: var(--font-monospace);
+  font-size: var(--code-size);
+}
+button.markdown-plus-code-fold {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  height: auto;
+}
+.cm-line > .markdown-plus-code-fold {
+  display: inline-flex;
+  width: auto;
+  margin-inline-start: var(--size-4-1);
+  padding-block: 0.2em;
+  cursor: var(--cursor);
+}
+.markdown-plus-code-fold:not([aria-expanded='true']) .svg-icon {
+  transform: rotate(-90deg);
+}
+@media not print {
+  .markdown-plus-code-fold[aria-expanded='false'] + pre {
+    display: none;
+  }
+}
+@media print {
+  .markdown-plus-code-fold .collapse-icon {
+    display: none;
+  }
 }

@@ -85,10 +85,22 @@ function annotateCode(root: NativeNode): void {
   visit(root);
 }
 
+/** `` `code`{.js} `` gets the class that Obsidian colors code by. */
+function nameLanguages(node: NativeNode): void {
+  const language = node.presentation?.attributes.className?.split(/\s+/)[0];
+  if (node.type === 'inlineCode' && language)
+    node.data = {
+      ...node.data,
+      hProperties: { ...node.data?.hProperties, className: `language-${language}` },
+    };
+  if (!literal.has(node.type)) node.children?.forEach(nameLanguages);
+}
+
 export const code: SyntaxFeature = {
   name: 'code',
   resolve: (root) => {
     numberLines(root);
     annotateCode(root);
+    nameLanguages(root);
   },
 };

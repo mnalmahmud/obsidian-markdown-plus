@@ -58,10 +58,14 @@ const unavailable = () => {
 };
 export {
   unavailable as displayTooltip,
+  unavailable as finishRenderMath,
   unavailable as getFrontMatterInfo,
+  unavailable as loadMathJax,
+  unavailable as loadPrism,
   unavailable as prepareFuzzySearch,
   unavailable as prepareSimpleSearch,
   unavailable as renderMatches,
+  unavailable as renderMath,
   unavailable as sortSearchResults,
   unavailable as sanitizeHTMLToDom,
   unavailable as setIcon,

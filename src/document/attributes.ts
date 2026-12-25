@@ -92,6 +92,7 @@ export const textAttributes = [
   'title',
   'caption',
   'filename',
+  'emphasize-words',
   'label',
   'hidden',
   'role',

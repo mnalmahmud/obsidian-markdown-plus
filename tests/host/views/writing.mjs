@@ -81,3 +81,34 @@ export const tableCells = (client) =>
       }
     },
   );
+
+export const codeForms = (client) =>
+  inBothViews(
+    client,
+    'Start `const a = 1`{.js}\n\n```js {.fold filename="a.js"}\none\ntwo\n```\n\n```js {emphasize-words="item, get.it"}\nitem = get.it(items)\n```\n',
+    {},
+    async ({ view, root, wait, mode }) => {
+      await wait(`the colors of inline code in the ${mode} view`, () =>
+        [...root.querySelectorAll('.token.keyword')].some((node) => node.textContent === 'const'),
+      );
+      await wait(`the marked words in the ${mode} view`, () => {
+        const words = [...root.querySelectorAll('.markdown-plus-emphasized-word')];
+        return words.map((node) => node.dataset.line ?? node.textContent).join('') === 'itemget.it';
+      });
+      const button = await wait(`the closed code in the ${mode} view`, () =>
+        root.querySelector('.markdown-plus-code-fold'),
+      );
+      if (!button.textContent.includes('2 lines')) throw Error(button.textContent);
+      if (mode === 'reading') {
+        const code = button.nextElementSibling;
+        if (code.offsetHeight) throw Error('The code is not closed');
+        button.click();
+        if (!code.offsetHeight || code.textContent !== 'one\ntwo\n')
+          throw Error('The code did not open');
+      } else {
+        button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        await wait('the open code', () => !root.querySelector('.markdown-plus-code-fold'));
+        if (view.editor.getCursor().line !== 3) throw Error('The cursor is not in the code');
+      }
+    },
+  );

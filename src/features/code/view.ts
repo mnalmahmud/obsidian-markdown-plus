@@ -1,4 +1,4 @@
-import { editorLivePreviewField } from 'obsidian';
+import { editorLivePreviewField, setIcon } from 'obsidian';
 import type { EditorState, Range } from '@codemirror/state';
 import {
   Decoration,
@@ -8,6 +8,7 @@ import {
   ViewPlugin,
   WidgetType,
 } from '@codemirror/view';
+import { inlineLanguages } from './inline';
 import { editorAnalysis, selected } from '../../view/analysis';
 import type { NumberingRegistry } from '../../core/registry';
 import type { CodeNotes, DocumentModel } from '../../core/types';
@@ -77,22 +78,76 @@ function lineRanges(value: string): [first: number, last: number][] {
     .filter(([first, last]) => first > 0 && last >= first)
     .sort((a, b) => a[0] - b[0]);
 }
+/** `a, b` as the places of these words in a line of code. */
+function wordRanges(line: string, value: string): [from: number, to: number][] {
+  const words = value
+    .split(',')
+    .map((word) => word.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .filter(Boolean);
+  if (!words.length) return [];
+  const part = /[\p{L}\p{N}_]/u,
+    // Longer words first, so that `getItem` wins over `get`.
+    pattern = new RegExp(words.sort((a, b) => b.length - a.length).join('|'), 'g');
+  return [...line.matchAll(pattern)]
+    .map(({ 0: { length }, index }): [number, number] => [index, index + length])
+    .filter(
+      ([from, to]) =>
+        !(part.test(line[from]) && part.test(line[from - 1] ?? '')) &&
+        !(part.test(line[to - 1]) && part.test(line[to] ?? '')),
+    );
+}
+const lineCount = (count: number) => `${count} ${count === 1 ? 'line' : 'lines'}`;
+/** A button that shows and hides the code. Printed pages always have the code. */
+function foldCode(
+  pre: HTMLElement,
+  filename: string | null,
+  lines: number,
+  patch: PresentationPatch,
+) {
+  const button = createEl('button', {
+    cls: 'clickable-icon markdown-plus-code-fold',
+    attr: { 'aria-expanded': 'false' },
+  });
+  button.createSpan({ text: [filename, lineCount(lines)].filter(Boolean).join(' · ') });
+  setIcon(button.createSpan('collapse-icon'), 'right-triangle');
+  button.addEventListener('click', () =>
+    button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true')),
+  );
+  pre.before(button);
+  patch.inserted(button);
+}
 function presentCodeAttributes(root: HTMLElement, patch: PresentationPatch) {
   const embed = root.closest('.internal-embed');
   for (const pre of root.querySelectorAll<HTMLElement>('pre')) {
     if (pre.closest('.internal-embed') !== embed) continue;
     const filename = pre.getAttribute('filename'),
       code = pre.querySelector('code'),
-      ranges = lineRanges(pre.getAttribute('emphasize-lines') ?? '');
-    if (filename) {
+      ranges = lineRanges(pre.getAttribute('emphasize-lines') ?? ''),
+      words = pre.getAttribute('emphasize-words') ?? '';
+    if (code && pre.classList.contains('fold'))
+      foldCode(pre, filename, code.textContent.replace(/\n$/, '').split('\n').length, patch);
+    else if (filename) {
       const label = createDiv({ cls: 'markdown-plus-code-filename', text: filename });
       pre.before(label);
       patch.inserted(label);
     }
-    if (!code || !ranges.length) continue;
-    for (const [i, row] of codeRows(code, patch).entries())
+    if (!code || !(ranges.length || words)) continue;
+    for (const [i, row] of codeRows(code, patch).entries()) {
       if (ranges.some(([first, last]) => i + 1 >= first && i + 1 <= last))
         row.className = 'markdown-plus-emphasized-line';
+      const line = row.dataset.line ?? '',
+        found = wordRanges(line, words);
+      if (!found.length) continue;
+      const pieces = found.flatMap(([from, to], index) => [
+        createSpan({ attr: { 'data-line': line.slice(found[index - 1]?.[1] ?? 0, from) } }),
+        createSpan({
+          cls: 'markdown-plus-emphasized-word',
+          attr: { 'data-line': line.slice(from, to) },
+        }),
+      ]);
+      row.dataset.line = '';
+      row.prepend(...pieces, createSpan({ attr: { 'data-line': line.slice(found.at(-1)![1]) } }));
+    }
   }
 }
 /** Numbers in the numerals that the list of explanations uses. */
@@ -187,6 +242,27 @@ function codeNoteMarks(state: EditorState, registry: NumberingRegistry, document
     }
   return Decoration.set(marks, true);
 }
+class FoldedCode extends WidgetType {
+  constructor(readonly lines: number) {
+    super();
+  }
+  eq(other: FoldedCode) {
+    return this.lines === other.lines;
+  }
+  toDOM(view: EditorView) {
+    const root = createSpan({ cls: 'markdown-plus-code-fold', text: lineCount(this.lines) });
+    root.prepend(createSpan('collapse-icon'));
+    setIcon(root.firstElementChild as HTMLElement, 'right-triangle');
+    root.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+      // The cursor in the code opens it.
+      const at = view.state.doc.lineAt(view.posAtDOM(root));
+      view.dispatch({ selection: { anchor: view.state.doc.line(at.number + 1).from } });
+      view.focus();
+    });
+    return root;
+  }
+}
 class LineNumber extends GutterMarker {
   constructor(readonly number: number) {
     super();
@@ -201,8 +277,14 @@ class LineNumber extends GutterMarker {
 function codeAttributeLines(state: EditorState, document?: DocumentModel) {
   const lines: Range<Decoration>[] = [];
   for (const { attributes, from, to } of document?.markup ?? []) {
-    const { filename, 'emphasize-lines': emphasized } = attributes;
-    if (!filename && !emphasized) continue;
+    const {
+      filename,
+      className,
+      'emphasize-lines': emphasized,
+      'emphasize-words': words,
+    } = attributes;
+    const fold = className?.split(/\s+/).includes('fold');
+    if (!filename && !emphasized && !words && !fold) continue;
     const fence = state.doc.lineAt(from);
     if (!/`{3}|~{3}/.test(fence.text)) continue;
     // While the cursor is in the block, Obsidian shows the fence itself.
@@ -213,6 +295,20 @@ function codeAttributeLines(state: EditorState, document?: DocumentModel) {
         }).range(fence.from),
       );
     const count = state.doc.lineAt(to).number - fence.number - 1;
+    if (fold && count > 0 && !selected(state, { from: fence.from, to })) {
+      lines.push(Decoration.replace({ widget: new FoldedCode(count) }).range(fence.to, to));
+      continue;
+    }
+    for (let line = 1; words && line <= count; line++) {
+      const { from, text } = state.doc.line(fence.number + line);
+      for (const [first, last] of wordRanges(text, words))
+        lines.push(
+          Decoration.mark({ class: 'markdown-plus-emphasized-word' }).range(
+            from + first,
+            from + last,
+          ),
+        );
+    }
     for (const [first, last] of lineRanges(emphasized ?? ''))
       for (let line = first; line <= Math.min(last, count); line++)
         lines.push(
@@ -227,6 +323,7 @@ function codeLineExtension(host: FeatureHost) {
   const analysis = editorAnalysis(host);
   return [
     analysis.extension,
+    inlineLanguages(host),
     EditorView.decorations.compute([analysis.field, editorLivePreviewField, 'selection'], (state) =>
       codeAttributeLines(
         state,

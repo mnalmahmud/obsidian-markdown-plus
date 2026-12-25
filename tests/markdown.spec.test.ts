@@ -75,6 +75,12 @@ const cases: Rule[] = [
     attributes: { th: { width: '30%' } },
   },
   {
+    spec: 'https://help.obsidian.md/syntax#Inline+code',
+    name: 'inline code can name its language',
+    source: 'Run `a = 1`{.js} and `b`.',
+    text: { 'code.language-js': ['a = 1'], 'code:not([class])': ['b'] },
+  },
+  {
     spec: 'https://help.obsidian.md/callouts',
     name: 'one list item can be a callout',
     source: '- [!TIP] Use **this**\n  - Nested\n- [!tip]\n- [x] [!bug] Done\n- Plain [!tip] text',
