@@ -1,5 +1,10 @@
 import type { PresentationPatch } from '../../view/patch';
 let sequence = 0;
+/** The classes of a table whose header cells have a `{width=30%}`. */
+export const widthClasses = (table: HTMLElement): Record<string, boolean> => ({
+  'markdown-plus-fixed-widths': !!table.querySelector('th[width]'),
+  'markdown-plus-relative-widths': !!table.querySelector("th[width$='%']"),
+});
 /** Header IDs belong to this rendered table, including repeated embeds and multiple panes. */
 export function tableHeaders(root: HTMLElement, patch: PresentationPatch): void {
   for (const table of [

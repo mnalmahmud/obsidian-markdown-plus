@@ -55,7 +55,9 @@ export class NativeBlocks {
       if (node.position) {
         const from = point(node.position.start),
           to = point(node.position.end);
-        if (isNativeBlock(node)) this.blocks.set(`${from}:${to}`, { node, containers });
+        // A number under a block has the same range as the block itself.
+        if (isNativeBlock(node))
+          this.blocks.set(`${from}:${to}:${node.editorCaption === 'after'}`, { node, containers });
         if (isDefinition(node)) this.definitions.push({ from, to, node });
       }
       const nested = node.div ? [...containers, node] : containers;
@@ -64,7 +66,7 @@ export class NativeBlocks {
     visit(syntax.tree, []);
   }
   block(markup: BlockPlan): NativeNode {
-    const block = this.blocks.get(`${markup.from}:${markup.to}`);
+    const block = this.blocks.get(`${markup.from}:${markup.to}:${!!markup.previewAfter}`);
     if (!block) throw Error('The block no longer has a native source node');
     let selected = block.node;
     if (selected.editorCaption)

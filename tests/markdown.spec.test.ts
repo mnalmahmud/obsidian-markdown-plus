@@ -42,6 +42,39 @@ const quarto = 'https://quarto.org/docs';
 
 const cases: Rule[] = [
   {
+    spec: 'https://help.obsidian.md/advanced-syntax#tables',
+    name: 'table cells can calculate, and have a color and a width',
+    source:
+      '| A {width=30%} | =sum | C |\n|---|---|---|\n| $1,200.50 {.red} | 2 kg | =sum(left) |\n| -$200 | n/a | =sum(left) |\n| **=sum** | =count | =sum |\n| $0.50 | 3 kg | |\n| =sum {.blue .big} | =SUM(above) | =sum(up) |\n| x{y} {title=t} | =average | =max(left) |\n| 1. **=sum** | <br> | |\n\n| |\n|-|\n| 1.234,50 € |\n| 0,1 € |\n| 0,2 € |\n| =sum |\n\n| |\n|-|\n| Item 2 |\n| 2024-01-05 |\n| =min |\n| =sum |',
+    text: {
+      'table:nth-of-type(1) th': ['A', '=sum', 'C'],
+      'tr:nth-child(1) > td.red': ['$1,200.50'],
+      'table:nth-of-type(1) td:nth-child(1)': [
+        '$1,200.50',
+        '-$200',
+        '$1,000.50',
+        '$0.50',
+        '$1,001.00',
+        'x{y} {title=t}',
+        '1. =sum',
+      ],
+      'table:nth-of-type(1) td:nth-child(2)': ['2 kg', 'n/a', '2', '3 kg', '5 kg', '2.50 kg', ''],
+      'table:nth-of-type(1) td:nth-child(3)': [
+        '1,202.50',
+        '-$200',
+        '1,002.50',
+        '',
+        '=sum(up)',
+        '2.50 kg',
+        '',
+      ],
+      'td.blue.big': ['$1,001.00'],
+      'table:nth-of-type(2) td': ['1.234,50 €', '0,1 €', '0,2 €', '1.234,80 €'],
+      'table:nth-of-type(3) td': ['Item 2', '2024-01-05', '–', '0'],
+    },
+    attributes: { th: { width: '30%' } },
+  },
+  {
     spec: 'https://help.obsidian.md/callouts',
     name: 'one list item can be a callout',
     source: '- [!TIP] Use **this**\n  - Nested\n- [!tip]\n- [x] [!bug] Done\n- Plain [!tip] text',

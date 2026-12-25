@@ -1,3 +1,4 @@
+import { calculateCells } from './formulas';
 import type { NativeFunction } from '../../core/hooks';
 import { blockElement, literal, type NativeNode } from '../../core/syntax';
 import { nativeLinePoint, nativeBlockLines, type NativeBlockParser } from '../../core/fragments';
@@ -217,6 +218,28 @@ function mergeCells(table: NativeNode): void {
     }),
   );
 }
+/** `{.red}` at the end of a cell belongs to the cell, and `{width=30%}` in the header to the column. */
+function cellAttributes(cell: NativeNode, header: boolean): void {
+  const attributes = cell.children?.at(-1),
+    before = cell.children?.at(-2),
+    parsed = attributes?.type === 'extendedAttributes' && parseAttributes(attributes.value!),
+    { className, width: given } = (parsed && safeAttributes(parsed)) || {},
+    // HTML has only these units for a column.
+    width = header && /(?:%|px)$/.test(given ?? '') ? given : undefined;
+  if (!(className || width) || (before && before.type !== 'text')) return;
+  cell.children!.pop();
+  if (before) before.value = before.value!.trimEnd();
+  cell.computed = true;
+  cell.data = {
+    ...cell.data,
+    hProperties: {
+      ...cell.data?.hProperties,
+      ...(className && { className, 'data-markdown-plus-class': className }),
+      ...(width && { width }),
+    },
+  };
+}
+
 function nativePipe(node: NativeNode): void {
   const align = (node as NativeNode & { align?: string[] }).align;
   const rows = (node.children ?? []).map((row, index) => ({
@@ -274,6 +297,7 @@ function markNativeCells(table: NativeNode) {
 /** Live Preview's native table compiler receives the table source by itself. */
 function needsDocument(node: NativeNode): boolean {
   return !!(
+    node.computed ||
     node.type === 'footnoteReference' ||
     node.type === 'footnote' ||
     node.type === 'extendedAttributes' ||
@@ -286,7 +310,13 @@ function needsDocument(node: NativeNode): boolean {
 function enhanceTables(root: NativeNode): void {
   if (!root.children || literal.has(root.type)) return;
   root.children.forEach(enhanceTables);
-  for (const node of root.children) if (node.type === 'table') mergeCells(node);
+  for (const node of root.children) {
+    if (node.type !== 'table') continue;
+    const rows = (node.children ?? []).map((row) => row.children ?? []);
+    rows.forEach((row, y) => row.forEach((cell) => cellAttributes(cell, !y)));
+    calculateCells(rows);
+    mergeCells(node);
+  }
   for (let i = 0; i < root.children.length; i++) {
     const caption = root.children[i];
     if (!caption.caption) continue;

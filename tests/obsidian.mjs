@@ -56,7 +56,12 @@ export async function obsidian(version) {
       (version === 'latest' ? 'latest' : `tags/v${version}`),
     { headers: token ? { Authorization: `Bearer ${token}` } : {} },
   );
-  if (!response.ok) throw Error(`Obsidian ${version}: GitHub answered ${response.status}`);
+  if (!response.ok) {
+    // GitHub limits how often it answers without a token.
+    const [newest] = version === 'latest' ? downloaded() : [];
+    if (newest) return newest;
+    throw Error(`Obsidian ${version}: GitHub answered ${response.status}`);
+  }
   const release = await response.json();
   version = release.tag_name.replace(/^v/, '');
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error(`Unexpected release: ${release.tag_name}`);

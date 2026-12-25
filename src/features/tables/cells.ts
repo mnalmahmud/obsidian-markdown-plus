@@ -2,6 +2,7 @@ import { Component, editorLivePreviewField } from 'obsidian';
 import { ViewPlugin, type EditorView } from '@codemirror/view';
 import type { BlockPlan, DocumentModel } from '../../core/types';
 import { editorAnalysis } from '../../view/analysis';
+import { widthClasses } from './reading';
 import { mergedCell } from './syntax';
 
 interface Host {
@@ -32,20 +33,36 @@ interface Table {
 }
 const widget = '.cm-table-widget';
 
-/** Join cells as in `rendered`. A table that is being edited shows every cell, `<` and `^` included. */
-function mergeCells(root: HTMLElement, rendered?: HTMLTableElement) {
+const changed = '[rowspan], [colspan], [width], [data-markdown-plus-class], .' + mergedCell;
+
+/** Obsidian draws only the edited cell again, without the `{.red}` or `{width=30%}` typed there. */
+function styleCell(cell: HTMLElement, source?: HTMLElement) {
+  const width = source?.getAttribute('width') ?? null,
+    before = cell.dataset.markdownPlusClass ?? '',
+    after = source?.dataset.markdownPlusClass ?? '';
+  if (cell.getAttribute('width') !== width) cell.setAttrs({ width });
+  if (before === after) return;
+  cell.classList.remove(...before.split(/\s+/).filter(Boolean));
+  cell.classList.add(...after.split(/\s+/).filter(Boolean));
+  cell.dataset.markdownPlusClass = after;
+}
+
+/** Join and color cells as in `rendered`. A table that is being edited shows every cell, `<` and `^` included. */
+function shapeCells(root: HTMLElement, rendered?: HTMLTableElement) {
   const table = root.querySelector<HTMLTableElement>('table.table-editor');
-  if (!table || (!rendered && !table.querySelector('[rowspan], [colspan], .' + mergedCell))) return;
+  if (!table || (!rendered && !table.querySelector(`:is(${changed})`))) return;
   const editor = table.querySelector<HTMLElement>('.cm-content'),
     hidden = editor && !editor.getClientRects().length;
   [...table.rows].forEach((row, y) =>
     [...row.cells].forEach((cell, x) => {
+      styleCell(cell, rendered?.rows[y]?.cells[x]);
       const source = editor ? undefined : rendered?.rows[y]?.cells[x];
       for (const name of ['rowSpan', 'colSpan'] as const)
         if (cell[name] !== (source?.[name] ?? 1)) cell[name] = source?.[name] ?? 1;
       cell.classList.toggle(mergedCell, !!source?.classList.contains(mergedCell));
     }),
   );
+  for (const [name, on] of Object.entries(widthClasses(table))) table.classList.toggle(name, on);
   // Obsidian could not focus the editor of a cell that was hidden.
   if (hidden) editor.focus();
 }
@@ -103,7 +120,7 @@ export function nativeTableCells(host: Host) {
             for (const [root, entry] of this.tables) if (!seen.has(root)) this.release(root, entry);
             for (const { root, model, markup } of entries) {
               if (!markup) {
-                mergeCells(root);
+                shapeCells(root);
                 continue;
               }
               const entry = this.tables.get(root);
@@ -146,7 +163,7 @@ export function nativeTableCells(host: Host) {
           });
       }
       private present(root: HTMLElement, entry: Table) {
-        if (entry.rendered) mergeCells(root, entry.rendered);
+        if (entry.rendered) shapeCells(root, entry.rendered);
         if (!entry.cells.length) return;
         const table = root.querySelector('table.table-editor');
         if (
@@ -180,7 +197,7 @@ export function nativeTableCells(host: Host) {
         this.observer.disconnect();
         for (const [root, entry] of this.tables) {
           this.release(root, entry);
-          mergeCells(root);
+          shapeCells(root);
         }
       }
     },

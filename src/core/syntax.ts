@@ -125,6 +125,8 @@ export interface NativeNode {
     columns: number;
     nativeCells?: boolean[][];
   };
+  /** A table cell whose text the plugin wrote. */
+  computed?: boolean;
   caption?: { prefix: string; suffix: string; attributes?: Record<string, string> };
   position?: { start: Position; end: Position; indent?: number[] };
 }

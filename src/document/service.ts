@@ -165,7 +165,7 @@ export class DocumentService {
   renderBlock(document: DocumentModel, markup: BlockPlan): RenderedBlock {
     const revision = this.owners.get(document);
     if (!revision || !this.native.render) throw Error('Native block compilation is unavailable');
-    const key = `${markup.from}:${markup.to}`;
+    const key = `${markup.from}:${markup.to}:${!!markup.previewAfter}`;
     const known = revision.rendered.get(key);
     if (known) return known;
     revision.projections ??= new NativeBlocks(revision.syntax, document);

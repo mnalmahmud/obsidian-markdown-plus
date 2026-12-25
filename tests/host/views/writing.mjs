@@ -45,3 +45,39 @@ export const callouts = (client) =>
       );
     },
   );
+
+export const tableCells = (client) =>
+  inBothViews(
+    client,
+    'Start\n\n| Item {width=70%} | Price {.blue} |\n| - | - |\n| A | $1.50 |\n| B {.red} | $2 |\n| Total | =sum |\n\n^tbl-x\n\nPay ![[#^tbl-x:Total.Price]].\n',
+    {},
+    async ({ view, root, wait, mode }) => {
+      const cells = () => [...root.querySelectorAll('table :is(th, td)')],
+        text = () => cells().map((cell) => cell.textContent.trim());
+      const shows = (total) =>
+        wait(
+          `the total ${total} in the ${mode} view`,
+          () =>
+            text().at(-1) === total &&
+            root.querySelector('.markdown-plus-value')?.textContent.includes(total),
+        );
+      await shows('$3.50');
+      const [, price, a, , b] = cells(),
+        color = (cell) => getComputedStyle(cell).backgroundColor;
+      if (text()[0] !== 'Item' || text()[4] !== 'B') throw Error('Attributes show: ' + text());
+      if (new Set([price, a, b].map(color)).size !== 3)
+        throw Error(`No cell colors in the ${mode} view`);
+      await wait(`the column width in the ${mode} view`, () => {
+        const [cell] = cells();
+        return Math.abs(cell.offsetWidth / cell.parentElement.offsetWidth - 0.7) < 0.02;
+      });
+      if (mode === 'live') {
+        // Obsidian itself draws only the edited cell again.
+        const { editor } = view,
+          at = editor.getValue().indexOf('$1.50');
+        editor.replaceRange('$1.51 {.green}', editor.offsetToPos(at), editor.offsetToPos(at + 5));
+        await shows('$3.51');
+        await wait('the new color', () => cells()[3].classList.contains('green'));
+      }
+    },
+  );

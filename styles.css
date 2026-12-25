@@ -531,3 +531,51 @@ li[data-markdown-plus-code-note].is-active {
   margin-inline-end: 0.3em;
   vertical-align: middle;
 }
+
+/* `[text]{.red}`, and `{.red}` in a table cell. The colors are those of the theme. */
+:is(.markdown-rendered, .markdown-source-view) .red {
+  --markdown-plus-color: var(--color-red);
+}
+:is(.markdown-rendered, .markdown-source-view) .orange {
+  --markdown-plus-color: var(--color-orange);
+}
+:is(.markdown-rendered, .markdown-source-view) .yellow {
+  --markdown-plus-color: var(--color-yellow);
+}
+:is(.markdown-rendered, .markdown-source-view) .green {
+  --markdown-plus-color: var(--color-green);
+}
+:is(.markdown-rendered, .markdown-source-view) .cyan {
+  --markdown-plus-color: var(--color-cyan);
+}
+:is(.markdown-rendered, .markdown-source-view) .blue {
+  --markdown-plus-color: var(--color-blue);
+}
+:is(.markdown-rendered, .markdown-source-view) .purple {
+  --markdown-plus-color: var(--color-purple);
+}
+:is(.markdown-rendered, .markdown-source-view) .pink {
+  --markdown-plus-color: var(--color-pink);
+}
+:is(.markdown-rendered, .markdown-source-view)
+  :is(.red, .orange, .yellow, .green, .cyan, .blue, .purple, .pink) {
+  color: var(--markdown-plus-color);
+}
+:is(.markdown-rendered, .markdown-source-view)
+  table
+  tr
+  > :is(td, th):is(.red, .orange, .yellow, .green, .cyan, .blue, .purple, .pink) {
+  --table-header-background: color-mix(in srgb, var(--markdown-plus-color) 20%, transparent);
+
+  background-color: var(--table-header-background);
+  color: inherit;
+  print-color-adjust: exact;
+}
+
+/* `{width=30%}` in a header cell. */
+:is(.markdown-rendered, .markdown-source-view) table.markdown-plus-fixed-widths {
+  table-layout: fixed;
+}
+:is(.markdown-rendered, .markdown-source-view) table.markdown-plus-relative-widths {
+  width: 100%;
+}
