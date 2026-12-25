@@ -1,6 +1,6 @@
 {
   "name": "obsidian-markdown-plus",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "Number figures and tables, cite sources, merge table cells, add margin notes, columns and tabs, and reuse values anywhere in your notes.",
   "license": "MIT",

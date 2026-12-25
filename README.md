@@ -51,7 +51,7 @@ There is more: [lists](https://mnalmahmud.github.io/obsidian-markdown-plus/guide
 
 - **It works in every view.** Reading view, Live Preview and exported PDFs show the same numbers.
 - **Your text stays as you wrote it.** The plugin changes how a note looks. It changes a file only when you run a command, edit Properties, or rename something that other notes show.
-- **It is private.** The plugin makes no network requests, collects nothing and needs no account. It looks through your notes to update values after a rename, and uses the clipboard only when you copy or paste with footnotes, or copy code that has notes.
+- **It is private.** The plugin makes no network requests, collects nothing and needs no account. It looks through your notes to update values after a rename, and uses the clipboard only when you copy, cut or paste with footnotes or in nested Properties, or copy code that has notes.
 - **It has limits.** Other apps and Obsidian Publish show some of this syntax as text. See [Limits and problems](https://mnalmahmud.github.io/obsidian-markdown-plus/reference/limits/).
 
 ## Install
@@ -61,8 +61,6 @@ You need Obsidian 1.9.10 or later. The plugin is tested on desktop, but not yet 
 1. In Obsidian, open **Settings → Community plugins** and choose **Browse**.
 2. Search for **Markdown Plus**.
 3. Choose **Install**, then **Enable**.
-
-The plugin is new. If Obsidian doesn't list it yet, [add its files yourself](https://mnalmahmud.github.io/obsidian-markdown-plus/getting-started/#if-you-cant-find-it-in-obsidian).
 
 ## Help and contribute
 
