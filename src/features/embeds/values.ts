@@ -52,6 +52,7 @@ async function read(host: FeatureHost, tables: Tables, link: string, sourcePath:
   }
 }
 
+const inner = '[data-extended-markdown-value]';
 function display(app: App, element: HTMLElement, shown: Shown): void {
   const { link, path, block, texts, cell, several } = shown;
   element.empty();
@@ -75,6 +76,9 @@ function display(app: App, element: HTMLElement, shown: Shown): void {
     const [only, ...others] = cell.children,
       source = only?.tagName === 'P' && !others.length ? only : cell;
     element.append(...[...source.childNodes].map((node) => node.cloneNode(true)));
+    // The copied button of a value inside this one does nothing.
+    for (const button of element.querySelectorAll(`:scope ${inner} .markdown-embed-link`))
+      button.remove();
     for (const anchor of element.querySelectorAll<HTMLAnchorElement>('a.internal-link'))
       activate(
         anchor,
@@ -142,7 +146,7 @@ class Values extends MarkdownRenderChild {
       for (const element of this.elements) {
         const link = element.dataset.extendedMarkdownValue!,
           file = valueFile(this.host.app, valueLink(link)!.path, this.sourcePath);
-        if (changed === undefined || file?.path === changed)
+        if (changed === undefined || file?.path === changed || element.querySelector(inner))
           display(
             this.host.app,
             element,

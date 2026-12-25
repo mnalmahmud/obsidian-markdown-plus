@@ -15,7 +15,7 @@ iv. Third
 #. Next
 ```
 
-Alphabetic, Roman, parenthesized and automatic markers extend native ordered lists. The first marker sets the start. Obsidian's normal continuation rules determine later ordinals. Use two spaces after an uppercase letter and period. A nested ordered list starts at its style's first value. CSS Roman styles use decimal outside 1–3999. [Pandoc fancy lists](https://pandoc.org/MANUAL.html#extension-fancy_lists)
+Alphabetic, Roman, parenthesized and automatic markers extend native ordered lists. The first marker sets the start. A list cannot start at a Roman numeral from 40 on, so that words such as “DC.” and “MD.” stay text. Obsidian's normal continuation rules determine later ordinals. Use two spaces after an uppercase letter and period. A nested ordered list starts at its style's first value. CSS Roman styles use decimal outside 1–3999. [Pandoc fancy lists](https://pandoc.org/MANUAL.html#extension-fancy_lists)
 
 Enter continues the list and updates subsequent explicit markers. Obsidian's indent and outdent actions also update fancy markers, and undo restores the indentation and numbering together.
 

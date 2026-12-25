@@ -38,7 +38,7 @@ Give the table a block ID. After it, write `:`, the name of the row, a dot and t
 
 When you edit the text of a cell, the embeds that use it as a name change with it, in every note. This happens shortly after you stop typing. It does not work for a table that changed outside the Obsidian editor, or when rows or columns were added, removed or moved in the same moment. Those embeds then show **No value for**.
 
-When the cell that you show contains a table value itself, that inner value appears as a link. `[[Results#^tbl-visits:Total.Count]]` without `!` is an ordinary link to the note.
+The cell can show a value of another table itself. When two tables show each other, the inner value appears as a link. `[[Results#^tbl-visits:Total.Count]]` without `!` is a link that opens the note at the table.
 
 ## Multiline tables
 

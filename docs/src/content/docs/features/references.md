@@ -47,7 +47,7 @@ A paragraph that you embed by its block ID inside other text reads as part of th
 
 Write two block IDs with `..` between them to embed both blocks and everything between them. The embed follows changes in the source note, and numbered figures, tables and footnotes keep the numbers they have there. For a range from the same note, leave out the note's name. A normal link such as `[[Rules#^start..^end]]` opens the note at the first block, and its hover preview shows the range.
 
-Both blocks need an ID. Type `![[Rules#^` and pick a block to let Obsidian add one. After `..`, the suggestions list the IDs that the note already has. The blocks can also be inside a callout or quote. A range within one callout shows only its content, without the frame. Links and embeds of one block inside a callout work too. Obsidian's own suggestions after `#^` leave out most IDs inside callouts, so type the first one yourself.
+Both blocks need an ID. Type `![[Rules#^` and pick a block to let Obsidian add one. After `..`, the suggestions list the IDs that the note already has. The blocks can also be inside a callout or quote. A range within one callout shows only its content, without the frame. Links and embeds of one block inside a callout work too, and the suggestions after `#^` list the IDs there.
 
 If one of the IDs does not exist, the embed says so.
 
@@ -160,7 +160,7 @@ sectionsDepth: -1
 ---
 ```
 
-`sectionsDepth: -1` numbers all levels. A positive value sets the maximum level, and zero uses `chaptersDepth`. Attach `.unnumbered` or `{-}` to skip a section number. Use `.unnumbered .unlisted` or `.no_toc` to omit a heading from contents. Obsidian's Outline displays the section numbers for the saved note and keeps its native heading links. [pandoc-crossref section numbering](https://lierdakil.github.io/pandoc-crossref/#section-numbering)
+`sectionsDepth: -1` numbers all levels. A positive value sets the maximum level, and zero uses `chaptersDepth`. Attach `.unnumbered` or `{-}` to skip a section number. Use `.unnumbered .unlisted` or `.no_toc` to omit a heading from contents. Reading View, Live Preview and PDF show the numbers beside the headings, and Obsidian's Outline shows them for the saved note and keeps its native heading links. [pandoc-crossref section numbering](https://lierdakil.github.io/pandoc-crossref/#section-numbering)
 
 ## Numbering that continues across notes
 
@@ -170,7 +170,7 @@ continues: "[[Chapter 1]]"
 ---
 ```
 
-Put this in the Properties of the later note. Figures, tables, equations, code listings, theorems and sections are then numbered as if both notes were one document. If Chapter 1 ends with Figure 4, this note starts with Figure 5. Each note can continue the one before it, for as many notes as you like. When you add a figure to an earlier note, the later ones follow.
+Put this in the Properties of the later note. Figures, tables, equations, code listings, theorems and sections are then numbered as if both notes were one document. If Chapter 1 ends with Figure 4, this note starts with Figure 5. Each note can continue the one before it, for as many notes as you like. A link that starts with `../` or `./` works when only one note in the vault fits the rest of it. When you add a figure to an earlier note, the later ones follow.
 
 Footnotes, citations and example lists start again in every note. Other settings, such as `numberSections` and `chapters`, belong to each note, so set them in all of them.
 

@@ -1,5 +1,7 @@
 import { EditorSuggest, prepareSimpleSearch } from 'obsidian';
 import type { Editor, EditorPosition, EditorSuggestContext, TFile } from 'obsidian';
+import { replaceMethod } from '../../core/hooks';
+import type { Span } from '../../core/types';
 import type { FeatureHost } from '../../view/feature';
 import { propertyNames } from './property';
 import { cellNames } from './table';
@@ -11,6 +13,14 @@ interface Item {
   readonly text: string;
 }
 const unfinished = /!\[\[([^[\]|#]*)#(?:\^([\w-]+))?:([^[\]|#]*)$/;
+/** The start of a block in one line, without the marks of its callout. */
+const excerpt = (source: string, { from, to }: Span) =>
+  source
+    .slice(from, to)
+    .replace(/^(?:[ \t]*>)+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
 const unfinishedRange = /\[\[([^[\]|#]*)#\^([\w-]+)\.\.(\^?[\w-]*)$/;
 
 /**
@@ -48,15 +58,7 @@ class ValueSuggestions extends EditorSuggest<Item> {
       return Object.entries({ ...quoted, ...blocks })
         .filter(([id]) => id !== first.toLowerCase() && `^${id}`.includes(typed.toLowerCase()))
         .sort(([, a], [, b]) => a.from - b.from)
-        .map(([id, { from, to }]) => ({
-          name: `^${id}`,
-          text: source
-            .slice(from, to)
-            .replace(/^(?:[ \t]*>)+/gm, '')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .slice(0, 80),
-        }));
+        .map(([id, span]) => ({ name: `^${id}`, text: excerpt(source, span) }));
     }
     const grid = match[2] ? await this.tables.current(target.path, match[2]) : undefined,
       search = prepareSimpleSearch(query);
@@ -80,6 +82,51 @@ class ValueSuggestions extends EditorSuggest<Item> {
   }
 }
 
+interface LinkSuggestions {
+  getSourcePath(): string;
+  getBlockSuggestions(run: unknown, path: string, query: string): Promise<unknown[]>;
+}
+/** Obsidian's own list after `[[Note#^` leaves out most blocks inside callouts. */
+function suggestQuoted(host: FeatureHost, suggests: readonly object[]): void {
+  const links = suggests
+    .map((suggest) => (suggest as { suggestManager?: Partial<LinkSuggestions> }).suggestManager)
+    .find((manager) => manager?.getBlockSuggestions && manager.getSourcePath) as
+    LinkSuggestions | undefined;
+  if (!links) return;
+  const original = links.getBlockSuggestions;
+  host.register(
+    replaceMethod(links, 'getBlockSuggestions', async function (run, path, query) {
+      const found = await original.call(links, run, path, query);
+      try {
+        const file = valueFile(host.app, path, links.getSourcePath()),
+          source = file && (await host.vault.current(file.path));
+        if (!source || !Array.isArray(found)) return found;
+        const { blocks, quoted } = (await host.documents.prepare(source)).anchors,
+          words = query.toLowerCase().split(' ');
+        for (const [id, span] of Object.entries(quoted)) {
+          const display = excerpt(source, span),
+            text = `${display} ${id}`.toLowerCase();
+          if (!blocks[id] && words.every((word) => text.includes(word)))
+            found.push({
+              type: 'block',
+              file,
+              path,
+              content: source,
+              display,
+              node: { id },
+              score: 0,
+              matches: null,
+              idMatch: null,
+            });
+        }
+      } catch (error) {
+        host.reportAnalysisError(error);
+      }
+      return found;
+    }),
+  );
+}
+
 export function suggestValues(host: FeatureHost, tables: Tables): void {
   const suggestions = new ValueSuggestions(host, tables);
   host.registerEditorSuggest(suggestions);
@@ -87,6 +134,8 @@ export function suggestValues(host: FeatureHost, tables: Tables): void {
   const suggests = (
     host.app.workspace as { editorSuggest?: { suggests?: EditorSuggest<unknown>[] } }
   ).editorSuggest?.suggests;
-  const at = Array.isArray(suggests) ? suggests.indexOf(suggestions as EditorSuggest<unknown>) : -1;
-  if (at > 0) suggests!.unshift(...suggests!.splice(at, 1));
+  if (!Array.isArray(suggests)) return;
+  const at = suggests.indexOf(suggestions as EditorSuggest<unknown>);
+  if (at > 0) suggests.unshift(...suggests.splice(at, 1));
+  suggestQuoted(host, suggests);
 }

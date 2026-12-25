@@ -387,7 +387,13 @@ test('separators and lists in a long note do not make it slow', () => {
 });
 
 test('a word at the start of a paragraph is not a Roman numeral', () => {
-  for (const source of ['Mix. Add the flour.', 'Di. 5 May', 'Vi. is an editor'])
+  for (const source of [
+    'Mix. Add the flour.',
+    'Di. 5 May',
+    'Vi. is an editor',
+    'DC. comics',
+    'mm. is short',
+  ])
     assert.match(nativeHtml(source), /^<p>/, source);
   for (const source of ['ii. Two', 'II. Two', '(iv) Four'])
     assert.match(nativeHtml(source), /^<ol/, source);

@@ -26,6 +26,7 @@ export const viewCases = [
   ['A source in two bibliographies is cited from the first', repeatedSource],
   ['Notes on code lines show beside the code and stay out of copies', codeNotes],
   ['Property embeds follow a renamed property', propertyRenames],
+  ['Table values show values of other tables', nestedValues],
   ['Numbering continues from the previous note', continuedNumbering],
   ['Table cells merge, and come apart while the table is edited', mergedCells],
   // Leaves a table cell by script, so scripts cannot enter the next one with the cursor.
@@ -1021,6 +1022,15 @@ async function stoppedWorker(client) {
       await new Promise((resolve) => setTimeout(resolve, 20));
       workers[0].onerror({ message: 'stopped' });
       const result = { notes: await Promise.all(notes), workers: workers.length };
+      // A worker that never answers is stopped after 30 seconds, here after 0.3.
+      const later = window.setTimeout;
+      window.setTimeout = (run, ms, ...args) => later(run, ms === 30000 ? 300 : ms, ...args);
+      try {
+        workers.at(-1).terminate();
+        result.silent = [await analyze('Silent'), await analyze('After')];
+      } finally {
+        window.setTimeout = later;
+      }
       // Obsidian sends long notes to its worker, and the plugin sends them to its own.
       const { open, reading, wait } = nativeTest,
         file = await app.vault.create(
@@ -1035,7 +1045,12 @@ async function stoppedWorker(client) {
       window.Worker = Native;
     }
   });
-  assert.deepEqual(result, { notes: ['Error: stopped', 'Next'], workers: 2, problems: [] });
+  assert.deepEqual(result, {
+    notes: ['Error: stopped', 'Next'],
+    workers: 2,
+    silent: ['Error: Native worker timed out', 'After'],
+    problems: [],
+  });
 }
 
 async function repeatedSource(client) {
@@ -1142,7 +1157,28 @@ async function calloutRanges(client) {
       editor,
       file,
     });
-    return { embeds, lines, previews, items: items.map(({ name, text }) => `${name} ${text}`) };
+    // Obsidian's own list has them too.
+    const native = async (typed) => {
+      editor.setValue(typed);
+      const at = { line: 0, ch: typed.length },
+        links = app.workspace.editorSuggest.suggests.find((s) => s.onTrigger(at, editor, file));
+      links.context = { ...links.onTrigger(at, editor, file), editor, file };
+      const found = await links.getSuggestions(links.context);
+      const root = createDiv();
+      for (const item of found) links.renderSuggestion(item, root.createDiv());
+      return { links, found, text: root.innerText || root.textContent };
+    };
+    const all4 = await native('[[callout-source#^');
+    const { links, found } = await native('[[callout-source#^n1');
+    links.selectSuggestion(found[0], new KeyboardEvent('keydown'));
+    const chosen = [all4.found.map(({ node }) => node.id ?? ''), found.length, editor.getValue()];
+    return {
+      embeds,
+      lines,
+      previews,
+      chosen,
+      items: items.map(({ name, text }) => `${name} ${text}`),
+    };
   });
   const inner = '[Inner]|In';
   assert.deepEqual(shown.embeds, [
@@ -1158,6 +1194,12 @@ async function calloutRanges(client) {
     'b',
     'Out',
   ]);
+  assert.deepEqual(shown.chosen, [
+    // The one that Obsidian lists for the callout comes first.
+    ['b0', 'c2', 'A0', 'c1', 'i1', 'n1', 'n2'],
+    1,
+    '[[callout-source#^n1]]',
+  ]);
   assert.deepEqual(shown.previews, ['One', 'b', 'Out']);
   assert.deepEqual(shown.lines, [11, 6, 3]);
   assert.deepEqual(shown.items, [
@@ -1169,6 +1211,55 @@ async function calloutRanges(client) {
     '^a0 After ^A0',
   ]);
 }
+async function nestedValues(client) {
+  const result = await client.run(async () => {
+    const { open, wait } = nativeTest;
+    const table = (value, id) => `| Name | Count |\n| --- | --- |\n| Sum | ${value} |\n\n^${id}`;
+    await app.vault.create('nested-a.md', table('**5**', 'a'));
+    const cycle = ['x', 'y'].map((id, at) => table(`![[#^${'yx'[at]}:Sum.Count]]`, id));
+    const file = await app.vault.create(
+      'nested-values.md',
+      [
+        'All ![[#^b:Sum.Count]] and ![[#^x:Sum.Count]].',
+        table('![[nested-a#^a:Sum.Count]]', 'b'),
+        ...cycle,
+        'Line\n\n'.repeat(60),
+      ].join('\n\n'),
+    );
+    await wait('the index', () => app.metadataCache.getFileCache(file)?.embeds);
+    const shown = {};
+    for (const mode of ['live', 'reading']) {
+      const view = await open(file.path, mode);
+      if (mode === 'live') view.editor.setCursor(1, 0);
+      const root = mode === 'live' ? view.editor.cm.contentDOM : nativeTest.reading(view);
+      const values = () =>
+        [...(mode === 'live' ? root.querySelectorAll('.cm-line') : nativeTest.all(root, 'p'))]
+          .find((e) => e.textContent.startsWith('All '))
+          ?.textContent.replace(/\s+/g, ' ');
+      const has = (text) =>
+        wait(`${text} in ${mode}`, () => values()?.includes(text)).catch((e) => {
+          throw Error(e.message + ': ' + values());
+        });
+      await has('All 5');
+      const a = app.vault.getFileByPath('nested-a.md');
+      await app.vault.process(a, (text) => text.replace('**5**', '**6**'));
+      await has('All 6');
+      shown[mode] = values();
+      await app.vault.process(a, (text) => text.replace('**6**', '**5**'));
+    }
+    // A link to a cell opens the note at its table.
+    const view = await open(file.path, 'source');
+    view.editor.setCursor(view.editor.lastLine(), 0);
+    await app.workspace.openLinkText('#^x:Sum.Count', file.path, false);
+    shown.line = view.editor.getLine(view.editor.getCursor().line);
+    shown.at = view.editor.getCursor().line;
+    return shown;
+  });
+  // Tables that show each other end in a link.
+  const values = 'All 6 and ^y:Sum.Count.';
+  assert.deepEqual(result, { live: values, reading: values, line: '| Name | Count |', at: 8 });
+}
+
 async function propertyRenames(client) {
   const state = await client.run(async () => {
     const source = await app.vault.create('fees.md', '---\nprice: 40\n---\nOwn ![[#:price]].');
@@ -1215,6 +1306,8 @@ async function continuedNumbering(client) {
       'part-3',
       note('part-2', `# Three\n\n> [!note] T\n> Text\n\n^fig-d\n\nSee [[#^fig-d]].`),
     );
+    await app.vault.createFolder('parts');
+    const inner = await add('parts/part-4', note('../part-3', '# Four'));
     const links = await add('part-links', 'Start\n\nSee [[part-3#^fig-d]].\n\n![[part-3]]');
     await wait('the index', () => app.metadataCache.getFileCache(links)?.embeds);
     const text = (view) =>
@@ -1225,13 +1318,18 @@ async function continuedNumbering(client) {
     const shows = (name, view, ...parts) =>
       wait(`${name}: ${parts.join(', ')}`, () => parts.every((part) => text(view).includes(part)));
     const leaf = app.workspace.activeLeaf;
+    // Live Preview shows the source of the heading at the cursor, without its number.
+    const openAway = async (path, mode) => {
+      const view = await open(path, mode);
+      if (mode === 'live') view.editor.setCursor(view.editor.lastLine(), 0);
+      return view;
+    };
     for (const mode of ['reading', 'live']) {
-      // Live Preview shows no section numbers in the note itself.
-      const [second, third] = mode === 'reading' ? ['2 Two', '3 Three'] : ['Two', 'Three'];
-      await shows(`part 2 in ${mode}`, await open(two.path, mode), 'Figure 3', second);
-      await shows(`part 3 in ${mode}`, await open(three.path, mode), 'Figure 4', third);
+      await shows(`part 2 in ${mode}`, await openAway(two.path, mode), 'Figure 3', '2 Two');
+      await shows(`part 3 in ${mode}`, await openAway(three.path, mode), 'Figure 4', '3 Three');
       await shows(`links in ${mode}`, await open(links.path, mode), 'part-3 > Figure 4', '3 Three');
     }
+    await shows('a link from a folder', await openAway(inner.path, 'live'), '4 Four');
     // All of them follow an unsaved edit in the first note.
     const first = await open(one.path, 'live');
     const panes = [];

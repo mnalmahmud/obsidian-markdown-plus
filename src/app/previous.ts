@@ -91,9 +91,15 @@ export class PreviousNotes {
     const value = this.property(yaml);
     if (value === undefined) return;
     const link = /^\s*\[\[([^\]|#]+)/.exec(String(value))?.[1].trim();
-    // shortcut: links relative to the note's folder are not found, pass its path to the parser when needed.
-    const file = link && this.app.metadataCache.getFirstLinkpathDest(link, '');
-    if (file && file.extension === 'md') return file.path;
+    const name = link?.replace(/^(?:\.\.?\/)+/, '');
+    // The parser does not know the note's folder, so `../Name` must fit only one note.
+    const matches =
+      name === link
+        ? [this.app.metadataCache.getFirstLinkpathDest(link ?? '', '')]
+        : this.app.vault
+            .getMarkdownFiles()
+            .filter(({ path }) => `/${path}`.endsWith(`/${name!.replace(/\.md$/, '')}.md`));
+    if (matches.length === 1 && matches[0]?.extension === 'md') return matches[0].path;
     this.unresolved = true;
   }
   /** One at a time, so that older numbers never replace newer ones. */

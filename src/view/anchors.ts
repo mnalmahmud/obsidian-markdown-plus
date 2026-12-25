@@ -12,6 +12,9 @@ import type { DocumentModel, Span } from '../core/types';
 /** `#^first..^last` names two blocks and everything between them. */
 const blockRange = /^#(\^[^#^]+)\.\.(\^[^#^]+)$/;
 
+/** `#^table:Row.Column` names a cell. Its link leads to the table. */
+const cell = /^#(\^[\w-]+):.+$/;
+
 /**
  * Obsidian finds no range, so a link to one opens its first block. It also finds no block inside a
  * callout, so that link gets the position of the block.
@@ -26,7 +29,7 @@ export function openBlocks(
     'openLinkText',
     function (this: Workspace, link, sourcePath, newLeaf, state) {
       const { path, subpath } = parseLinktext(link),
-        first = blockRange.exec(subpath)?.[1],
+        first = (blockRange.exec(subpath) ?? cell.exec(subpath))?.[1],
         block = first ? '#' + first : subpath,
         open = (view = state) =>
           original.call(this, first ? path + block : link, sourcePath, newLeaf, view);
@@ -37,7 +40,8 @@ export function openBlocks(
         .cachedRead(file)
         .then(prepare)
         .then((model) => {
-          const span = model.anchors.quoted[block.slice(2).toLowerCase()];
+          const id = block.slice(2).toLowerCase(),
+            span = model.anchors.quoted[id] ?? model.anchors.blocks[id];
           if (!span) return;
           const { start, end } = position(model, span);
           return {
@@ -75,7 +79,7 @@ export function resolveAnchor(
   model: DocumentModel,
   link: string,
 ): { from: number; to?: number; quote?: number } | undefined {
-  const subpath = parseLinktext(link).subpath;
+  const subpath = parseLinktext(link).subpath.replace(cell, '#$1');
   const range = blockRange.exec(subpath);
   if (range) {
     const ids = range.slice(1),

@@ -42,6 +42,8 @@ function marker(line: string, expected?: ListConvention) {
   } else if (expected?.style.endsWith('roman') || token.length > 1 || /^[iI]$/.test(token)) {
     // "Mix." and "Di." are words.
     if (token !== token.toUpperCase() && token !== token.toLowerCase()) return;
+    // So are "DC." and "MD.": no list starts at 40 or later.
+    if (!expected && token.length > 1 && /[^ivx]/i.test(token)) return;
     style = token === token.toUpperCase() ? 'upper-roman' : 'lower-roman';
     start = romanValue(token);
   } else {
