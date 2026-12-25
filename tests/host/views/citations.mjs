@@ -33,6 +33,34 @@ export function checkCitations(result) {
   });
 }
 
+/** Other plugins render short texts in the name of a note, and table values do so too. */
+export async function citedSnippet() {
+  const { MarkdownRenderer, Component } = window.__MARKDOWN_PLUS_TEST_API__;
+  const source =
+    '---\nbibliography: references.bib\n---\n\nWhole note [@smith2024], ![[#^tbl-n:A.B]] rows.\n\n' +
+    '| N | B |\n| - | - |\n| A | 7 |\n\n^tbl-n\n';
+  const { path } = await app.vault.create('cited-snippet.md', source);
+  const root = nativeTest.reading(await nativeTest.open(path));
+  await nativeTest.wait('the table value', () => root.textContent.includes('7 rows'));
+  const owner = new Component();
+  owner.load();
+  const render = async (text, done) => {
+    const element = document.body.createDiv();
+    await MarkdownRenderer.render(app, text, element, path, owner);
+    await nativeTest.wait('the rendered text', () => done(element.textContent));
+    const shown = element.textContent.trim();
+    element.remove();
+    return shown;
+  };
+  const snippet = await render('Only **this**.', (text) => text.includes('Only this.')),
+    whole = await render(source, (text) => text.includes('First Book'));
+  owner.unload();
+  return { snippet, whole: whole.includes('(Smith, 2024), 7 rows') };
+}
+
+export const checkCitedSnippet = (result) =>
+  assert.deepEqual(result, { snippet: 'Only this.', whole: true });
+
 export async function completeCitation(client) {
   await client.run(async () => {
     const citations = app.vault.getAbstractFileByPath('citations.md');

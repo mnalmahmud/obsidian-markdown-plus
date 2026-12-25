@@ -1,4 +1,4 @@
-import { inline, literal, type NativeNode } from '../../core/syntax';
+import { inline, literal, loneEquation, makeEquation, type NativeNode } from '../../core/syntax';
 import {
   attributeEnd,
   type Attributes,
@@ -112,24 +112,18 @@ function hideClosingHashes(heading: NativeNode, text?: NativeNode): void {
 
 /** `$$x$$ {#eq:id}` on its own line is a display equation with a label, as in pandoc-crossref. */
 function labelledEquation(node: NativeNode): boolean {
-  if (node.type !== 'paragraph' || node.data?.hName) return false;
-  const [math, label, ...rest] = (node.children ?? []).filter(
-    (child) => child.type !== 'text' || child.value?.trim(),
-  );
+  const { math, rest } = loneEquation(node) ?? {},
+    label = rest?.[0];
   if (
-    math?.type !== 'inlineMath' ||
-    !String(math.data?.hProperties?.className).split(/\s+/).includes('math-block') ||
+    !math ||
     label?.type !== 'extendedAttributes' ||
-    rest.length ||
+    rest!.length > 1 ||
     !parseAttributeList(label.value!)?.attributes.id?.startsWith('eq:')
   )
     return false;
-  node.type = 'math';
-  node.value = math.value;
-  node.data = { ...math.data, hName: 'div' };
+  makeEquation(node, math);
   node.attributeSources = [label.value!];
   node.presentation = { attributes: {}, hidden: label.position ? [label.position] : [] };
-  delete node.children;
   return true;
 }
 

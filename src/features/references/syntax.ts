@@ -1,5 +1,11 @@
 import { plainLabel } from '../../core/labels';
-import { holdsSections, literal, type NativeNode } from '../../core/syntax';
+import {
+  holdsSections,
+  literal,
+  loneEquation,
+  makeEquation,
+  type NativeNode,
+} from '../../core/syntax';
 import type { NumberingState } from '../../core/types';
 import { advancePoint, type SourcePoint } from '../../core/positions';
 import { parseAttributes } from '../../document/attributes';
@@ -128,6 +134,7 @@ function acceptsLabel(node: NativeNode, kind: ReferenceKind): boolean {
 function prepareFigures(
   root: NativeNode,
   inline: (source: string, point: SourcePoint) => NativeNode[],
+  numberEquations: boolean,
 ) {
   const caption = (children: NativeNode[], label?: string): NativeNode => ({
     type: 'paragraph',
@@ -156,10 +163,11 @@ function prepareFigures(
     for (let at = 0; at < children.length; at++) {
       const node = children[at],
         media = loneEmbed(node),
+        equation = loneEquation(node),
         next = children[at + 1];
       if (node.type === 'blockid' || !node.position) continue;
       const line = written(next, node) ?? written(children[at - 1], node);
-      const own = node.table ? idIn(node.children?.[0]) : media && idIn(node);
+      const own = node.table ? idIn(node.children?.[0]) : (media ?? equation) && idIn(node);
       const label =
         own ??
         (next?.type === 'blockid' ? next.id : undefined) ??
@@ -168,6 +176,11 @@ function prepareFigures(
           ? children[at + 2].id
           : undefined);
       const kind = label ? blockLabelKind(label) : undefined;
+      if (
+        equation?.rest.every((child) => child.type === 'blockid') &&
+        (kind === 'eq' || numberEquations)
+      )
+        makeEquation(node, equation.math);
       if (label && kind && acceptsLabel(node, kind)) {
         const tableCaption = node.table && node.children?.find((child) => child.caption);
         if (tableCaption || node.div || !['fig', 'tbl', 'lst'].includes(kind)) {
@@ -595,7 +608,8 @@ function prepareTheorems(root: NativeNode): void {
 
 export const references: SyntaxFeature = {
   name: 'references',
-  group: (root, { inline }) => prepareFigures(root, inline),
+  group: (root, { inline, properties }) =>
+    prepareFigures(root, inline, properties.autoEqnLabels === true),
   arrange: (root) => {
     prepareTheorems(root);
     prepareSubfigures(root);

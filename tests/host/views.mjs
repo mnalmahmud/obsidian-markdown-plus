@@ -32,7 +32,14 @@ import {
   commands,
   checkCommands,
 } from './views/syntax.mjs';
-import { citations, checkCitations, completeCitation, repeatedSource } from './views/citations.mjs';
+import {
+  citations,
+  checkCitations,
+  citedSnippet,
+  checkCitedSnippet,
+  completeCitation,
+  repeatedSource,
+} from './views/citations.mjs';
 import { properties, checkProperties } from './views/properties.mjs';
 import { stoppedWorker } from './views/worker.mjs';
 
@@ -76,6 +83,7 @@ export const viewCases = [
   ['Code names, grids, theorems and image widths work in both views', layouts, checkLayouts],
   ['Nested Properties editing preserves YAML', properties, checkProperties],
   ['Chicago citations share Obsidian’s footnote sequence', citations, checkCitations],
+  ['A short text in a cited note does not become the whole note', citedSnippet, checkCitedSnippet],
   ['Native suggestions insert citation IDs', completeCitation],
   ['Native Outline displays the note’s section numbers', outlineNumbers],
 ].map(([name, probe, verify]) => ({

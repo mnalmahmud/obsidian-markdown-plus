@@ -63,7 +63,10 @@ function prepareCitations(root: NativeNode, environment?: CitationEnvironment) {
         type: 'paragraph',
         data: {
           hName: 'span',
-          hProperties: { 'data-markdown-plus-citation': String(node.citation.index) },
+          hProperties: {
+            'data-markdown-plus-citation': String(node.citation.index),
+            'data-markdown-plus-length': String(root.position?.end.offset ?? 0),
+          },
         },
         children: [{ type: 'text', value: node.citation.raw }],
       };

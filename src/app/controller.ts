@@ -92,6 +92,17 @@ class RenderRoot extends MarkdownRenderChild {
   }
 }
 
+/**
+ * Whether an element shows all of a note. Obsidian and other plugins also render short texts, such
+ * as a query result, in the name of a note. The note must not replace those.
+ */
+function wholeNote(element: HTMLElement, { source, frontmatter }: DocumentModel): boolean {
+  if (element.closest('.internal-embed, .print')) return true;
+  const citation = element.querySelector<HTMLElement>('[data-markdown-plus-length]'),
+    body = source.slice(frontmatter?.to ?? 0).trim();
+  return Number(citation?.dataset.markdownPlusLength ?? -1) >= body.length;
+}
+
 /** Native lifetimes own render state; all semantic work comes from DocumentService. */
 export class RenderedDocuments {
   private roots = new Map<HTMLElement, RenderRoot>();
@@ -244,6 +255,7 @@ export class RenderedDocuments {
         !!resources &&
         (document.citations.length > 0 || resources.includeUncited) &&
         !context.getSectionInfo(element) &&
+        wholeNote(element, document) &&
         (!!root.presentation?.projection ||
           (!element.hasAttribute('data-markdown-plus-bibliography') &&
             !element.querySelector('[data-markdown-plus-bibliography]')));

@@ -160,3 +160,23 @@ export const holdsSections = (node: NativeNode) =>
   !node.table &&
   !node.review &&
   !['blockquote', 'list', 'listItem', 'footnoteDefinition', 'table'].includes(node.type);
+
+/** `$$x$$` alone in its paragraph, apart from its label. Obsidian reads it as inline math. */
+export function loneEquation(node: NativeNode) {
+  if (node.type !== 'paragraph' || node.data?.hName) return;
+  const [math, ...rest] = (node.children ?? []).filter(
+    (child) => child.type !== 'break' && (child.type !== 'text' || child.value?.trim()),
+  );
+  if (
+    math?.type === 'inlineMath' &&
+    String(math.data?.hProperties?.className).split(/\s+/).includes('math-block')
+  )
+    return { math, rest };
+}
+/** Turn its paragraph into the same block as an equation on several lines. */
+export function makeEquation(node: NativeNode, math: NativeNode): void {
+  node.type = 'math';
+  node.value = math.value;
+  node.data = { ...math.data, hName: 'div' };
+  delete node.children;
+}

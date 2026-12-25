@@ -225,6 +225,17 @@ body {
     transparent
   );
 }
+/* Obsidian's cells keep the line breaks of the HTML, which adds empty lines around blocks. */
+.markdown-plus-table :is(td, th):has(> :is(p, ul, ol, pre, blockquote)) {
+  --table-white-space: normal;
+  > :first-child {
+    margin-block-start: 0;
+  }
+  > :last-child {
+    margin-block-end: 0;
+  }
+}
+
 /* The code and a layer with one row for each of its lines, on top of each other. */
 pre.markdown-plus-code-lines {
   display: grid;

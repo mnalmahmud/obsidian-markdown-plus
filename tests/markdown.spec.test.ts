@@ -600,6 +600,8 @@ test('Obsidian block IDs number figures, tables, code, equations and callouts', 
     [`${table}\n\n^tbl-x`, 'Table 1'],
     [`${code}\n\nListing: Cap ^lst-x`, 'Listing 1: Cap'],
     ['$$\nx\n$$\n^eq-x', '(1)'],
+    ['$$x$$\n^eq-x\n\n$$y$$ ^eq-y\n\n$$z$$\n\n^eq-z', '(1)', '(2)', '(3)'],
+    ['---\nautoEqnLabels: true\n---\n\n$$x$$\n\nText $$y$$ goes on.\n\n$$z$$', '(1)', '(2)'],
     ['> [!theorem] Pythagoras\n> x\n\n^thm-x', 'Theorem 1: Pythagoras'],
     ['> [!lemma]\n> x\n\n^lem-x', 'Lemma 1'],
     [
@@ -613,6 +615,7 @@ test('Obsidian block IDs number figures, tables, code, equations and callouts', 
     ['Text ^fig-x'],
     [`Figure: hello\n\n${diagram}`],
     [`${diagram}\n^abc`],
+    ['$$x$$\n^abc'],
     ['![[a.png|Cap]] ^abc'],
   ]) {
     const root = renderSpec(source, true);
