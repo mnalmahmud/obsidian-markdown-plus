@@ -1,10 +1,13 @@
 ---
 footnotes: margin
+price: 25
 ---
 
 # Layout
 
 The limit is ![[layout#^limit]] per day.
+
+It costs ![[#:price]] in all.
 
 The survey ran for six weeks[^dates], and most people replied^[About nine in ten.].
 

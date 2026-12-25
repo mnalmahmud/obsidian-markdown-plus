@@ -30,6 +30,7 @@ export class TFile {}
 export class Menu {}
 export class HoverPopover {}
 export const editorInfoField = StateField.define({ create: () => undefined, update: (v) => v });
+export const editorEditorField = StateField.define({ create: () => undefined, update: (v) => v });
 const unavailable = () => {
   throw Error('This part of Obsidian is not available in these tests.');
 };

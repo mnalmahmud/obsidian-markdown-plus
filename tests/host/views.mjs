@@ -19,6 +19,7 @@ export const viewCases = [
   ['Smart list commands keep fancy-list items intact', fancyListEditing],
   ['Obsidian block IDs number figures and their links', blockFigures],
   ['Embeds inside a sentence continue the sentence', inlineEmbeds],
+  ['Property values show in the text and follow the Properties', propertyValues],
   ['Table cells merge, and come apart while the table is edited', mergedCells],
   ['Margin notes stand beside their text, or stay at the end', marginNotes],
   ['Captions retain native table, image and code controls', nativeCaptions],
@@ -727,6 +728,90 @@ async function inlineEmbeds(client) {
     lines: 1,
   };
   assert.deepEqual(state, { reading: expected, live: expected });
+}
+async function propertyValues(client) {
+  const state = await client.run(async () => {
+    const properties = (price) =>
+      `---\nprice: ${price}\nlimits:\n  daily: 7\ntags: [a, b]\nowner: "[[rules|Ada]]"\n---\n# Price\n\nBody`;
+    const prices = await app.vault.create('prices.md', properties(40));
+    const file = await app.vault.create(
+      'property-values.md',
+      [
+        '---\nown: here\n---\nStart',
+        'Costs ![[prices#:price]] now, ![[prices#:limits.daily]] ![[prices#:tags]] ![[#:own]] ![[prices#:owner]].',
+        '![[prices#:price]]',
+        '# Head ![[prices#:price]]',
+        '| a |\n| - |\n| ![[prices#:price]] |',
+        'None ![[prices#:nope]].',
+      ].join('\n\n'),
+    );
+    await nativeTest.wait(
+      'the Properties',
+      () => app.metadataCache.getFileCache(prices)?.frontmatter,
+    );
+    const shown = {};
+    for (const mode of ['reading', 'live']) {
+      const view = await nativeTest.open(file.path, mode);
+      if (mode === 'live') view.editor.setCursor({ line: 3, ch: 0 });
+      const root = mode === 'live' ? view.editor.cm.contentDOM : view.previewMode.containerEl;
+      const texts = () =>
+        [...root.querySelectorAll('.extended-markdown-property')].map((e) => e.textContent.trim());
+      const settled = (price) =>
+        nativeTest.wait(`the price ${price}`, () => {
+          const found = texts();
+          return found.length === 9 && found.filter((t) => t === price).length === 4 && found;
+        });
+      const before = await settled('40');
+      await app.vault.modify(prices, properties(55));
+      await settled('55');
+      await app.vault.modify(prices, properties(40));
+      await settled('40');
+      if (mode === 'live') {
+        view.editor.focus();
+        view.editor.setCursor({ line: 5, ch: 10 });
+        await nativeTest.wait('the source', () => texts().length === 8);
+        shown.editing = root.querySelector('.cm-active').innerText.split(' now')[0].trim();
+        view.editor.blur();
+        await settled('40');
+        view.editor.setCursor({ line: 3, ch: 0 });
+      }
+      const line = root.querySelector('.extended-markdown-property').closest('p, .cm-line');
+      shown[mode] = {
+        values: before,
+        text: line.textContent.trim(),
+        height: Math.round(
+          line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight),
+        ),
+        embeds: root.querySelectorAll('.internal-embed').length,
+        links: root.querySelectorAll('.extended-markdown-property a.internal-link').length,
+      };
+    }
+    const { editor } = app.workspace.activeLeaf.view;
+    const line = editor.lastLine() + 1;
+    editor.replaceRange('\n![[prices#:da]]', { line, ch: 0 });
+    editor.setCursor({ line, ch: 13 });
+    const suggest = app.workspace.editorSuggest.suggests.find((s) =>
+      s.onTrigger({ line, ch: 13 }, editor, file),
+    );
+    suggest.context = { ...suggest.onTrigger({ line, ch: 13 }, editor, file), editor, file };
+    const items = suggest.getSuggestions(suggest.context);
+    suggest.selectSuggestion(items[0]);
+    shown.suggested = [items, editor.getLine(line), editor.getCursor().ch];
+    return shown;
+  });
+  const expected = {
+    values: ['40', '7', 'a, b', 'here', 'Ada', '40', '40', '40', 'No value for prices > nope'],
+    text: 'Costs 40 now, 7 a, b here Ada.',
+    height: 1,
+    embeds: 0,
+    links: 1,
+  };
+  assert.deepEqual(state, {
+    reading: expected,
+    live: expected,
+    editing: 'Costs ![[prices#:price]]',
+    suggested: [[{ name: 'limits.daily', text: '7' }], '![[prices#:limits.daily]]', 25],
+  });
 }
 async function marginNotes(client) {
   const state = await client.run(async () => {

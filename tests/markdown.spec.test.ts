@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { propertyNames, propertyText, propertyValue } from '../src/features/embeds/property';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { nativeHtml, analyze } from './native-source';
@@ -341,6 +342,46 @@ test('an embedded block inside a sentence is marked, and an embed on its own lin
     root.ownerDocument.defaultView?.close();
   }
   assert.equal(renderSpec('Forty ^max', true).querySelector('p')!.textContent, 'Forty');
+});
+
+test('a property embed leaves a place for the value and reads nested names', () => {
+  const root = renderSpec(
+    'Costs ![[P#:price]], ![[#:a.b|x]] and `![[#:no]]` ![[P#Heading]].',
+    true,
+  );
+  assert.deepEqual(
+    [...root.querySelectorAll('[data-extended-markdown-property]')].map((place) =>
+      place.getAttribute('data-extended-markdown-property'),
+    ),
+    ['P#:price', '#:a.b'],
+  );
+  assert.equal(root.querySelectorAll('.internal-embed').length, 1);
+  root.ownerDocument.defaultView?.close();
+
+  const properties = {
+    Price: 0,
+    'a.b': 'dotted',
+    a: { b: 'nested', c: [1, null, 'x'] },
+    empty: null,
+    done: false,
+    rows: [{ id: 7 }],
+  };
+  for (const [name, expected] of [
+    ['price', ['0']],
+    ['a.b', ['dotted']],
+    ['a.c', ['1', 'x']],
+    ['done', ['false']],
+    ['rows.0.id', ['7']],
+    ['a', undefined],
+    ['empty', undefined],
+    ['constructor', undefined],
+    ['price.x', undefined],
+  ] as const)
+    assert.deepEqual(propertyText(propertyValue(properties, name)), expected, name);
+  assert.deepEqual(
+    propertyNames(properties).map(({ name }) => name),
+    ['Price', 'a.b', 'a.b', 'a.c', 'empty', 'done', 'rows.0.id'],
+  );
 });
 
 test('cells with only < or ^ join a neighbor in a pipe table', () => {

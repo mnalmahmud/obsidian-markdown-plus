@@ -20,4 +20,4 @@ Copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins
 - [Citations](./features/citations/) for local bibliographies and CSL styles.
 - [Numbering and footnotes](./features/numbering/) for language scopes, Unicode numerals, inline notes, margin notes and footer placement.
 - [Images and code](./features/images-and-code/) for responsive dimensions, figures and code lines.
-- [Properties and completion](./features/properties/) for nested YAML and editor suggestions.
+- [Properties and completion](./features/properties/) for nested YAML, property values in the text and editor suggestions.

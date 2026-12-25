@@ -40,7 +40,7 @@ A relative image's context menu enables the existing **Reset size** item. The im
 
 Obsidian loads its math library on first use, reads each equation from its HTML and then replaces everything inside it. Reading View therefore adds equation numbers only after Obsidian marks the equation as loaded.
 
-A few private operations use narrower lifetimes. Named footnotes in saved notes use Obsidian’s Page Preview when its metadata matches the editor. Unsaved and inline footnotes use the plugin’s preview, which checks for native popover cleanup. Explicit footnote placement observes the compiler appending the generated footer to the current AST and moves that same element before section compilation. If placement cannot be established, Obsidian keeps the footer at the end.
+A few private operations use narrower lifetimes. Property suggestions move to the front of `workspace.editorSuggest.suggests`, because Obsidian's link suggestions claim everything after `[[`. Without that list, only these suggestions are missing. Named footnotes in saved notes use Obsidian’s Page Preview when its metadata matches the editor. Unsaved and inline footnotes use the plugin’s preview, which checks for native popover cleanup. Explicit footnote placement observes the compiler appending the generated footer to the current AST and moves that same element before section compilation. If placement cannot be established, Obsidian keeps the footer at the end.
 
 ## Properties, resources and storage
 

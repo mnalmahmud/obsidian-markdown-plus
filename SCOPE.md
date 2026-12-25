@@ -25,7 +25,7 @@ Compatibility with other Markdown apps is not a goal. Other specs are a source o
 | Lists               | Fancy lists, example lists                                                                           |
 | Tables              | Merged cells, multiline and grid tables, captions                                                    |
 | Inline              | Superscript, subscript, escaped spaces, smart punctuation, inline notes                              |
-| Embeds              | Embedded paragraphs inside a sentence                                                                |
+| Embeds              | Embedded paragraphs and property values inside a sentence                                            |
 | Citations           | Bibliographies, CSL styles                                                                           |
 | Document references | Figures, tables, equations, listings, sections, subfigures, theorems, section numbers, caption lists |
 | Placement           | Contents list, footnotes at a chosen place or in the margin, bibliography                            |
@@ -62,7 +62,7 @@ These show in a note exactly as written.
 | Glossaries, `[?term]`                                               | A link to a note, with Obsidian's hover preview, does it better                                 |
 | Abbreviations, `*[HTML]: ...`                                       | Only hides the definition line, so readers gain nothing                                         |
 | Carrying footnotes in Note Composer's **Extract current selection** | Relied on private parts of Obsidian. **Copy with footnotes** and **Paste with footnotes** do it |
-| Property values in the text, `[%property]`                          | Other Markdown apps show it as written                                                          |
+| Property values in the text, `[%property]`                          | Replaced by `![[#:property]]`, which is a normal Obsidian link and also reads other notes       |
 
 ## Known differences from the specs
 

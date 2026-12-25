@@ -1,15 +1,18 @@
 import type { NativeNode } from '../../core/syntax';
 import type { SyntaxFeature } from '../../document/feature';
+import { propertyLink } from './property';
 
 const literal = new Set(['code', 'inlineCode', 'html', 'comment', 'math', 'inlineMath', 'yaml']);
 const invisible = new Set(['blockid', 'extendedAttributes', 'comment', 'iembed']);
+
+const isProperty = (node: NativeNode) => node.type === 'iembed' && !!propertyLink(node.href ?? '');
 
 /** Walk away from an embed until its source line ends. */
 function hasText(siblings: NativeNode[], before: boolean): boolean {
   for (const node of siblings) {
     if (node.type === 'break') return false;
     if (node.type !== 'text') {
-      if (invisible.has(node.type)) continue;
+      if (invisible.has(node.type) && !isProperty(node)) continue;
       return true;
     }
     const lines = (node.value ?? '').split('\n');
@@ -36,6 +39,28 @@ function markInline(node: NativeNode, withinText = false): void {
   });
 }
 
+/** `![[Prices#:price]]` becomes a place for the value, so that Obsidian doesn't load the note. */
+function placeProperties(node: NativeNode): void {
+  if (literal.has(node.type)) return;
+  node.children = node.children?.map((child) => {
+    placeProperties(child);
+    return isProperty(child)
+      ? {
+          type: 'paragraph',
+          position: child.position,
+          data: {
+            hName: 'span',
+            hProperties: {
+              className: 'extended-markdown-property',
+              'data-extended-markdown-property': child.href!,
+            },
+          },
+          children: [],
+        }
+      : child;
+  });
+}
+
 /** `40 ^max` would leave a space before the text that follows the embed. */
 function trimBeforeIds(node: NativeNode): void {
   if (literal.has(node.type)) return;
@@ -50,5 +75,6 @@ function trimBeforeIds(node: NativeNode): void {
 export const embeds: SyntaxFeature = {
   name: 'embeds',
   group: (root) => markInline(root),
+  arrange: placeProperties,
   resolve: trimBeforeIds,
 };

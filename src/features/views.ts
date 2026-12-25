@@ -1,6 +1,7 @@
 import type { ViewFeature } from '../view/feature';
 import { attributesView } from './attributes/view';
 import { containersView } from './containers/view';
+import { embedsView } from './embeds/view';
 import { footnotesView } from './footnotes/view';
 import { referencesView } from './references/view';
 import { tablesView } from './tables/view';
@@ -21,6 +22,7 @@ import { propertiesView } from './properties/view';
 export const viewFeatures: readonly ViewFeature[] = [
   attributesView,
   containersView,
+  embedsView,
   footnotesView,
   referencesView,
   tablesView,

@@ -127,7 +127,11 @@ const verifyEmbeds = (path) => {
 };
 const verifyLayout = (path) => {
   const value = text(path);
-  requireText(value, ['The limit is 40 requests per day.'], ['^', '<', '![[']);
+  requireText(
+    value,
+    ['The limit is 40 requests per day.', 'It costs 25 in all.'],
+    ['^', '<', '![['],
+  );
   // The note stands beside its text, and no note is repeated at the end.
   assert.match(value, /six weeks.*From May to June\./);
   for (const note of ['From May to June', 'About nine in ten', 'Beside a list'])
