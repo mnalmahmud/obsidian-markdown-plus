@@ -1,3 +1,4 @@
+import { nativeCount, nativeText } from '../../view/native-ui';
 import type { ChangeSet, Text } from '@codemirror/state';
 import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view';
 import { Notice, editorInfoField, type EmbedCache, type TFile } from 'obsidian';
@@ -88,10 +89,13 @@ async function rename(
       notes++;
     }
   }
-  if (count)
+  if (count) {
+    const links = nativeCount('link', count),
+      files = nativeCount('file', notes);
     new Notice(
-      `Updated ${count} ${count === 1 ? 'embed' : 'embeds'} in ${notes} ${notes === 1 ? 'note' : 'notes'}.`,
+      nativeText('dialogue.msgUpdatedLinks', `Updated ${links} in ${files}.`, { links, files }),
     );
+  }
   return complete;
 }
 

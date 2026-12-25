@@ -162,13 +162,17 @@ ol[data-markdown-plus-system] > li::marker {
 }
 .markdown-plus-property-index {
   align-self: center;
-  padding-inline-start: var(--size-4-1);
+  padding-inline-start: var(--size-4-2);
 }
 .markdown-plus-property-tree .markdown-plus-property-add {
   margin-inline-start: 0;
 }
-.markdown-plus-properties [role='alert'] {
-  color: var(--text-error);
+/* These labels are for screen readers. Obsidian shows no tooltips on a row or its icon either. */
+.markdown-plus-property-tree {
+  --no-tooltip: true;
+}
+.markdown-plus-property-toggle {
+  --no-tooltip: false;
 }
 
 @media print {

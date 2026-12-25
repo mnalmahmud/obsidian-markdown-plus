@@ -53,7 +53,9 @@ export async function properties() {
       throw Error('Expected Obsidian checkbox and list controls inside the nested property');
     if (
       !tree.querySelector('[contenteditable][aria-label="date-as-text"]') ||
-      !tree.querySelector('[aria-label="Expand or collapse repeated"]') ||
+      !tree.querySelector(
+        `[data-nested-path='${JSON.stringify(['author', 'repeated'])}'] .markdown-plus-property-toggle`,
+      ) ||
       tree.querySelector('[aria-label="exact-id"]') ||
       !tree.textContent.includes('9007199254740993')
     )
@@ -137,8 +139,8 @@ export async function properties() {
     const nativeAdd = view.containerEl.querySelector(
       '.metadata-add-button:not(.markdown-plus-property-add)',
     );
-    if (add.tagName !== nativeAdd?.tagName)
-      throw Error('Expected the native Add property element style');
+    if (add.tagName !== nativeAdd?.tagName || add.innerHTML !== nativeAdd.innerHTML)
+      throw Error('Expected the native Add property button');
     add.click();
     const name = await wait('an inline property name', () =>
       view.containerEl.querySelector('.markdown-plus-property-draft'),

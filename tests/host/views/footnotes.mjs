@@ -72,7 +72,7 @@ export async function copyFootnotes(client) {
       if (!app.commands.executeCommandById(id + ':rename-footnote'))
         throw Error('Rename footnote was unavailable in the callout');
       const input = await wait('the native footnote rename dialog', () =>
-        document.querySelector('.modal input[aria-label="Footnote ID"]'),
+        document.querySelector('.modal textarea[aria-label="Footnote ID"]'),
       );
       if (input.value !== 'named') throw Error('The rename dialog did not select the current ID');
       const submit = () =>
@@ -87,7 +87,7 @@ export async function copyFootnotes(client) {
       submit();
       if (
         original.getValue() !== source ||
-        !document.querySelector('.modal [role="alert"]')?.textContent.includes('already in use')
+        !document.querySelector('.tooltip.mod-error')?.textContent.includes('already in use')
       )
         throw Error('A rename collision modified the source or did not show an error');
       input.value = 'new-name';

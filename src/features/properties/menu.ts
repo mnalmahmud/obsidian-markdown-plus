@@ -1,4 +1,5 @@
 import { Menu, Platform } from 'obsidian';
+import { nativeText } from '../../view/native-ui';
 
 const typeSection = 'action.changeType';
 type ClipboardAction = 'cut' | 'copy' | 'paste';
@@ -15,7 +16,10 @@ type NativeWindow = Window & {
 export function propertyMenu(row: HTMLElement) {
   const menu: NativeMenu = new Menu().setParentElement(row);
   menu.addSections?.([typeSection, 'clipboard', 'danger']);
-  menu.setSectionSubmenu?.(typeSection, { title: 'Property type', icon: 'info' });
+  menu.setSectionSubmenu?.(typeSection, {
+    title: nativeText('properties.optionPropertyType', 'Property type'),
+    icon: 'lucide-info',
+  });
   return menu;
 }
 
@@ -29,14 +33,14 @@ export function addPropertyClipboard(menu: Menu, row: HTMLElement, field: HTMLEl
   const clipboard = win?.electron?.remote?.getCurrentWebContents?.();
   if (!clipboard) return;
   for (const [action, title, icon] of [
-    ['cut', 'Cut', 'scissors'],
-    ['copy', 'Copy', 'copy'],
-    ['paste', 'Paste', 'clipboard-check'],
+    ['cut', 'Cut', 'lucide-scissors'],
+    ['copy', 'Copy', 'lucide-copy'],
+    ['paste', 'Paste', 'lucide-clipboard-check'],
   ] as const) {
     if (typeof clipboard[action] !== 'function') continue;
     menu.addItem((item) =>
       item
-        .setTitle(title)
+        .setTitle(nativeText(`interface.menu.${action}`, title))
         .setSection('clipboard')
         .setIcon(icon)
         .setDisabled(!field)

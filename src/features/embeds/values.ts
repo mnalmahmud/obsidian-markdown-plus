@@ -1,3 +1,4 @@
+import { nativeText } from '../../view/native-ui';
 import { syntaxTree } from '@codemirror/language';
 import { Prec, StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
@@ -109,7 +110,7 @@ function display(app: App, element: HTMLElement, shown: Shown): void {
   if (!path) return;
   const source = element.createSpan({
     cls: 'markdown-embed-link',
-    attr: { 'aria-label': block ? 'Open table' : 'Open Properties' },
+    attr: { 'aria-label': nativeText('editor.linkPopover.tooltipOpenLink', 'Open link') },
   });
   setIcon(source, 'lucide-maximize-2');
   activate(

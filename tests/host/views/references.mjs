@@ -121,7 +121,7 @@ export async function liveReferences(client) {
       )
         throw Error('Rename cross-reference was unavailable');
       const input = await wait('the cross-reference rename dialog', () =>
-        document.querySelector('.modal input[aria-label="Cross-reference ID"]'),
+        document.querySelector('.modal textarea[aria-label="Cross-reference ID"]'),
       );
       if (input.value !== 'sec:unique') throw Error('The rename dialog selected the wrong ID');
       input.value = 'sec:renamed';

@@ -11,6 +11,7 @@ import {
   visit,
   type Node,
 } from 'yaml';
+import { nativeText } from '../../view/native-ui';
 
 export type PropertyPath = (string | number)[];
 export type PropertyChange =
@@ -90,13 +91,19 @@ export function editProperty(source: string, path: PropertyPath, change: Propert
   if (change.type === 'add') {
     if (isSeq(copy)) copy.add(document.createNode(change.value));
     else {
-      if (!change.key || hasKey(copy, change.key))
-        throw Error('Choose a new, nonempty property name');
+      if (!change.key)
+        throw Error(
+          nativeText('properties.msgEmptyPropertyName', 'Property name cannot be empty.'),
+        );
+      if (hasKey(copy, change.key))
+        throw Error(nativeText('properties.msgDuplicatePropertyName', 'Property already exists'));
       copy.add(document.createPair(change.key, change.value));
     }
   } else if (change.type === 'rename') {
-    if (!isMap(copy) || !change.key || hasKey(copy, change.key, key))
-      throw Error('Choose a new, nonempty property name');
+    if (!change.key)
+      throw Error(nativeText('properties.msgEmptyPropertyName', 'Property name cannot be empty.'));
+    if (!isMap(copy) || hasKey(copy, change.key, key))
+      throw Error(nativeText('properties.msgDuplicatePropertyName', 'Property already exists'));
     const pair = (node as typeof copy).items.find(
       (pair) => isScalar(pair.key) && pair.key.value === key,
     );

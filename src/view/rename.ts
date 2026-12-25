@@ -1,6 +1,14 @@
-import { Modal, Setting, type Editor, type MarkdownFileInfo, type Plugin } from 'obsidian';
+import {
+  ButtonComponent,
+  Modal,
+  displayTooltip,
+  type Editor,
+  type MarkdownFileInfo,
+  type Plugin,
+} from 'obsidian';
 import type { DocumentModel, Span } from '../core/types';
 import { applyEdits } from './insert';
+import { nativeText } from './native-ui';
 
 export type AnalyzeDocument = (source: string) => DocumentModel | undefined;
 
@@ -39,14 +47,27 @@ export function registerRename(
       dialog?.close();
       const modal = (dialog = new Modal(plugin.app));
       modal.setTitle(options.title);
-      const field = new Setting(modal.contentEl).setName(options.label);
-      let input!: HTMLInputElement;
-      field.addText((text) => {
-        text.setValue(source.slice(from, to));
-        input = text.inputEl;
-        input.setAttribute('aria-label', options.label);
+      // The same parts as in Obsidian's own dialog, which plugins can only use since 1.13.
+      modal.containerEl.addClass('mod-confirmation');
+      modal.modalEl.addClass('mod-file-rename');
+      const input = modal.contentEl.createEl('textarea', {
+        cls: 'rename-textarea',
+        attr: { rows: '1', 'aria-label': options.label },
       });
-      const error = modal.contentEl.createDiv({ attr: { role: 'alert' } });
+      input.value = source.slice(from, to);
+      const fail = (message: string) => {
+        displayTooltip(input, message, { classes: ['mod-wide', 'mod-error'] });
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-description', message);
+        input.focus();
+      };
+      // Obsidian leaves its error bubble open until the pointer moves.
+      const clear = () => {
+        input.ownerDocument.querySelector('.tooltip.mod-error')?.remove();
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-description');
+      };
+      input.addEventListener('input', clear);
       const submit = () => {
         if (
           !enabled() ||
@@ -54,19 +75,26 @@ export function registerRename(
           info.editor !== editor ||
           editor.getValue() !== source
         ) {
-          error.setText('The note changed. Reopen the rename command.');
+          fail('The note changed. Reopen the rename command.');
           return;
         }
         const plan = options.rename(document, definition.id, input.value.trim(), analyze);
         if ('error' in plan) {
-          error.setText(plan.error);
-          input.focus();
+          fail(plan.error);
           return;
         }
         if (plan.changes.length) applyEdits(editor, plan.changes);
         modal.close();
       };
-      field.addButton((button) => button.setButtonText('Rename').setCta().onClick(submit));
+      const buttons = modal.modalEl.createDiv('modal-button-container');
+      new ButtonComponent(buttons)
+        .setButtonText(nativeText('dialogue.buttonSave', 'Save'))
+        .setCta()
+        .onClick(submit);
+      new ButtonComponent(buttons)
+        .setButtonText(nativeText('dialogue.buttonCancel', 'Cancel'))
+        .setClass('mod-cancel')
+        .onClick(() => modal.close());
       input.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' || event.isComposing) return;
         event.preventDefault();
@@ -75,6 +103,7 @@ export function registerRename(
       });
       modal.onClose = () => {
         if (dialog === modal) dialog = undefined;
+        clear();
         modal.contentEl.empty();
       };
       modal.open();
@@ -96,7 +125,13 @@ export function registerRename(
     plugin.app.workspace.on('editor-menu', (menu, editor, info) => {
       const rename = renameAt(editor, info);
       if (rename)
-        menu.addItem((item) => item.setTitle(options.title).setIcon('pencil').onClick(rename));
+        menu.addItem((item) =>
+          item
+            .setTitle(options.title.replace('Rename', 'Rename this') + '...')
+            .setSection('selection')
+            .setIcon('lucide-edit-3')
+            .onClick(rename),
+        );
     }),
   );
 }

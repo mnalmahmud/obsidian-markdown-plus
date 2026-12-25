@@ -4,6 +4,7 @@ import { copyWithFootnotes, pasteWithFootnotes } from './clipboard-text';
 import { footnoteJump, renumberFootnotes } from './numbering-text';
 import { footnoteAt, renameFootnote } from './rename-text';
 import { applyEdits } from '../../view/insert';
+import { nativeText } from '../../view/native-ui';
 
 export function registerFootnoteActions(
   plugin: Plugin,
@@ -65,7 +66,7 @@ export function registerFootnoteActions(
     try {
       await activeWindow.navigator.clipboard.writeText(text);
     } catch {
-      new Notice('Could not copy Markdown with footnotes.');
+      new Notice(nativeText('interface.copy_failed', 'Unable to copy to your clipboard'));
     }
   };
   plugin.addCommand({
@@ -143,7 +144,7 @@ export function registerFootnoteActions(
         menu.addItem((item) =>
           item
             .setTitle('Copy with footnotes')
-            .setIcon('copy')
+            .setIcon('lucide-copy')
             .setSection('clipboard')
             .onClick(() => void copy(text)),
         );
@@ -151,7 +152,7 @@ export function registerFootnoteActions(
         menu.addItem((item) =>
           item
             .setTitle('Paste with footnotes')
-            .setIcon('clipboard-paste')
+            .setIcon('lucide-clipboard-check')
             .setSection('clipboard')
             .onClick(() => void paste(editor, info)),
         );

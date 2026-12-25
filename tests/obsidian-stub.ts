@@ -21,6 +21,7 @@ export class MarkdownRenderChild extends Component {
 export class Modal {}
 export class Notice {}
 export class Setting {}
+export class ButtonComponent {}
 export class EditorSuggest {}
 export class AbstractInputSuggest {}
 export const Platform = {};
@@ -36,6 +37,7 @@ const unavailable = () => {
   throw Error('This part of Obsidian is not available in these tests.');
 };
 export {
+  unavailable as displayTooltip,
   unavailable as getFrontMatterInfo,
   unavailable as prepareFuzzySearch,
   unavailable as prepareSimpleSearch,

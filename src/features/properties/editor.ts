@@ -3,13 +3,13 @@ import {
   Component,
   TFile,
   prepareFuzzySearch,
-  renderMatches,
   setIcon,
   sortSearchResults,
   type App,
   type SearchMatches,
 } from 'obsidian';
 import { isAlias, isMap, isScalar, isSeq, type Node, type YAMLMap, type YAMLSeq } from 'yaml';
+import { nativeCount, nativeText, renderSuggestionRow } from '../../view/native-ui';
 import type { VaultDocuments } from '../../view/source';
 import { addPropertyClipboard, propertyMenu, propertyTypeItem } from './menu';
 import { editProperty, propertyDocument, type PropertyChange, type PropertyPath } from './source';
@@ -61,10 +61,8 @@ class PropertyNameSuggest extends AbstractInputSuggest<PropertyName & { matches?
     { name, icon, matches }: PropertyName & { matches?: SearchMatches },
     element: HTMLElement,
   ) {
-    element.addClass('mod-complex', 'markdown-plus-property-suggestion');
-    if (icon) setIcon(element.createDiv('suggestion-icon').createSpan('suggestion-flair'), icon);
-    const title = element.createDiv('suggestion-content').createDiv('suggestion-title');
-    renderMatches(title, name, matches ?? null);
+    element.addClass('markdown-plus-property-suggestion');
+    renderSuggestionRow(element, name, { icon, matches });
   }
 }
 
@@ -168,8 +166,10 @@ export class NestedPropertyEditor extends Component {
 
   private error(error: unknown) {
     const message =
-      this.containerEl.querySelector('[role="alert"]') ??
-      this.containerEl.createDiv({ attr: { role: 'alert' } });
+      this.containerEl.querySelector('.metadata-error-title') ??
+      this.containerEl
+        .createDiv({ cls: 'metadata-error-container', attr: { role: 'alert' } })
+        .createDiv('metadata-error-title');
     message.textContent = error instanceof Error ? error.message : String(error);
   }
 
@@ -209,7 +209,7 @@ export class NestedPropertyEditor extends Component {
       this.tree = body;
       body.addEventListener('keydown', (event) => this.navigate(event, body));
       if (collection) {
-        this.disclosure(this.containerEl, body, [this.key], this.key, node, (open) =>
+        this.disclosure(this.containerEl, body, [this.key], node, (open) =>
           property?.classList.toggle('is-nested-expanded', open),
         );
         this.children(body, node, [this.key]);
@@ -368,26 +368,30 @@ export class NestedPropertyEditor extends Component {
     parent: HTMLElement,
     body: HTMLElement,
     path: PropertyPath,
-    label: string,
     node: Collection,
     update?: (open: boolean) => void,
   ) {
     const id = JSON.stringify(path.slice(1));
     const button = parent.createEl('button', {
-      cls: 'clickable-icon markdown-plus-property-toggle',
-      attr: { type: 'button', 'aria-label': 'Expand or collapse ' + label },
+      cls: 'clickable-icon collapse-icon markdown-plus-property-toggle',
+      attr: { type: 'button' },
     });
+    setIcon(button, 'right-triangle');
+    const count = button.createSpan('markdown-plus-property-count');
     const render = () => {
       const open = this.expanded.has(id);
       body.hidden = !open;
       button.setAttribute('aria-expanded', String(open));
-      setIcon(button, open ? 'chevron-down' : 'chevron-right');
-      button.querySelector('.markdown-plus-property-count')?.remove();
-      if (!open)
-        button.createSpan({
-          cls: 'markdown-plus-property-count',
-          text: node.items.length + (isMap(node) ? ' properties' : ' items'),
-        });
+      button.setAttribute(
+        'aria-label',
+        open
+          ? nativeText('interface.sidebarCollapse', 'Collapse')
+          : nativeText('interface.sidebarExpand', 'Expand'),
+      );
+      button.classList.toggle('is-collapsed', !open);
+      count.setText(
+        open ? '' : nativeCount(isMap(node) ? 'properties' : 'item', node.items.length),
+      );
       update?.(open);
     };
     button.onclick = (event) => {
@@ -432,61 +436,68 @@ export class NestedPropertyEditor extends Component {
   }
 
   private addProperty(parent: HTMLElement, path: PropertyPath, node?: YAMLMap) {
-    const add = this.addControl(parent, 'Add property', () => {
-      const opened = parent.querySelector<HTMLInputElement>(
-        ':scope > .markdown-plus-property-draft-row .markdown-plus-property-draft',
-      );
-      if (opened) return opened.focus();
-      const row = parent.createDiv('metadata-property markdown-plus-property-draft-row');
-      const commit = (name: string) =>
-        this.perform(
-          path,
-          node ? { type: 'add', key: name, value: null } : { type: 'set', value: { [name]: null } },
-          [...path, name],
+    const add = this.addControl(
+      parent,
+      nativeText('properties.labelAddPropertyButton', 'Add property'),
+      () => {
+        const opened = parent.querySelector<HTMLInputElement>(
+          ':scope > .markdown-plus-property-draft-row .markdown-plus-property-draft',
         );
-      const draft = this.keyInput(row.createDiv('metadata-property-key'), '', commit);
-      draft.classList.add('markdown-plus-property-draft');
-      row.createDiv('metadata-property-value');
-      add.before(row);
-      const used = new Set(
-        node?.items.flatMap(({ key }) =>
-          isScalar(key) && typeof key.value === 'string' ? [key.value.toLowerCase()] : [],
-        ),
-      );
-      const names = this.controls
-        .propertyNames?.()
-        .filter(({ name }) => !used.has(name.toLowerCase()));
-      const suggestions = names?.length
-        ? new PropertyNameSuggest(this.app, draft, names)
-        : undefined;
-      this.suggestions = suggestions;
-      if (suggestions) {
-        const select = (name: string) => {
-          draft.value = '';
-          if (name) commit(name);
-          suggestions.close();
-          draft.blur();
+        if (opened) return opened.focus();
+        const row = parent.createDiv('metadata-property markdown-plus-property-draft-row');
+        const commit = (name: string) =>
+          this.perform(
+            path,
+            node
+              ? { type: 'add', key: name, value: null }
+              : { type: 'set', value: { [name]: null } },
+            [...path, name],
+          );
+        const draft = this.keyInput(row.createDiv('metadata-property-key'), '', commit);
+        draft.classList.add('markdown-plus-property-draft');
+        row.createDiv('metadata-property-value');
+        add.before(row);
+        const used = new Set(
+          node?.items.flatMap(({ key }) =>
+            isScalar(key) && typeof key.value === 'string' ? [key.value.toLowerCase()] : [],
+          ),
+        );
+        const names = this.controls
+          .propertyNames?.()
+          .filter(({ name }) => !used.has(name.toLowerCase()));
+        const suggestions = names?.length
+          ? new PropertyNameSuggest(this.app, draft, names)
+          : undefined;
+        this.suggestions = suggestions;
+        if (suggestions) {
+          const select = (name: string) => {
+            draft.value = '';
+            if (name) commit(name);
+            suggestions.close();
+            draft.blur();
+            row.remove();
+          };
+          suggestions.onSelect(({ name }) => select(name));
+          suggestions.scope.register(['Shift'], 'Enter', () => {
+            select(draft.value.trim());
+            return false;
+          });
+        }
+        draft.addEventListener('blur', () => {
+          if (this.suggestions === suggestions) this.suggestions = undefined;
           row.remove();
-        };
-        suggestions.onSelect(({ name }) => select(name));
-        suggestions.scope.register(['Shift'], 'Enter', () => {
-          select(draft.value.trim());
-          return false;
         });
-      }
-      draft.addEventListener('blur', () => {
-        if (this.suggestions === suggestions) this.suggestions = undefined;
-        row.remove();
-      });
-      draft.focus();
-    });
+        draft.focus();
+      },
+    );
   }
 
   private keyInput(parent: HTMLElement, label: string, commit: (key: string) => void) {
     const input = parent.createEl('input', {
+      type: 'text',
       cls: 'metadata-property-key-input',
       value: label,
-      attr: { 'aria-label': 'Property name', placeholder: 'Property name', autocapitalize: 'none' },
+      attr: { 'aria-label': 'Property name', autocapitalize: 'none' },
     });
     const finish = () => {
       const name = input.value.trim();
@@ -528,9 +539,9 @@ export class NestedPropertyEditor extends Component {
     let savedType = currentType;
     let manualType = false;
     let currentValue = native?.[1];
-    const icon = name.createEl('button', {
-      cls: 'clickable-icon metadata-property-icon',
-      attr: { type: 'button', 'aria-label': 'Property type for ' + label },
+    const icon = name.createSpan({
+      cls: 'metadata-property-icon',
+      attr: { role: 'button', 'aria-label': 'Property type for ' + label },
     });
     setIcon(icon, isSeq(structure) ? 'list' : structure ? 'braces' : 'file-question');
     const renderValue = (type: NativePropertyType, initial: unknown) => {
@@ -574,8 +585,8 @@ export class NestedPropertyEditor extends Component {
       const menu = propertyMenu(row);
       propertyTypeItem(menu, (item) =>
         item
-          .setTitle('Automatic')
-          .setIcon('loader')
+          .setTitle(nativeText('plugins.properties.optAutomatic', 'Automatic'))
+          .setIcon('lucide-loader')
           .setChecked(!manualType)
           .onClick(() => {
             if (!manualType || !savedType) return;
@@ -592,7 +603,7 @@ export class NestedPropertyEditor extends Component {
           propertyTypeItem(menu, (item) =>
             item
               .setTitle('Nested')
-              .setIcon('braces')
+              .setIcon('lucide-braces')
               .onClick(() => {
                 if (!structure) this.perform(path, { type: 'set', value: {} }, path);
               }),
@@ -626,9 +637,9 @@ export class NestedPropertyEditor extends Component {
       );
       menu.addItem((item) =>
         item
-          .setTitle('Remove')
+          .setTitle(nativeText('interface.menu.remove', 'Remove'))
           .setSection('danger')
-          .setIcon('trash-2')
+          .setIcon('lucide-trash-2')
           .setWarning(true)
           .onClick(() => this.perform(path, { type: 'remove' })),
       );
@@ -650,7 +661,7 @@ export class NestedPropertyEditor extends Component {
 
     if (structure) {
       const body = group.createDiv('markdown-plus-property-children');
-      this.disclosure(value, body, path, label, structure);
+      this.disclosure(value, body, path, structure);
       this.children(body, structure, path);
     } else if (native && this.controls.types.has(native[0])) renderValue(...native);
     else if (isScalar(node)) value.setText(node.source ?? String(node.value));

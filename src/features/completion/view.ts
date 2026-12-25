@@ -19,6 +19,7 @@ import {
   type CompletionTrigger,
 } from './completion';
 import type { FeatureHost, ViewFeature } from '../../view/feature';
+import { renderSuggestionRow } from '../../view/native-ui';
 
 function insideNativeLiteral(editor: Editor, cursor: EditorPosition, trigger: CompletionTrigger) {
   const state = (editor as Editor & { cm?: { state?: EditorState } }).cm?.state;
@@ -82,8 +83,7 @@ class MarkdownSuggestions extends EditorSuggest<Completion> {
     return completionCandidates(trigger, model, (text) => search(text)?.score, resources?.items);
   }
   renderSuggestion(item: Completion, element: HTMLElement) {
-    element.createDiv({ text: item.label });
-    if (item.description) element.createDiv({ text: item.description, cls: 'suggestion-note' });
+    renderSuggestionRow(element, item.label, { note: item.description });
   }
   selectSuggestion(item: Completion) {
     const context = this.context;

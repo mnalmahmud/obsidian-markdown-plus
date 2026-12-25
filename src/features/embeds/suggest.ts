@@ -2,6 +2,7 @@ import { EditorSuggest, prepareSimpleSearch } from 'obsidian';
 import type { Editor, EditorPosition, EditorSuggestContext, TFile } from 'obsidian';
 import { replaceMethod } from '../../core/hooks';
 import type { Span } from '../../core/types';
+import { renderSuggestionRow } from '../../view/native-ui';
 import type { FeatureHost } from '../../view/feature';
 import { propertyNames } from './property';
 import { cellNames } from './table';
@@ -70,8 +71,7 @@ class ValueSuggestions extends EditorSuggest<Item> {
     return items.filter(({ name }) => !query || search(name));
   }
   renderSuggestion(item: Item, element: HTMLElement) {
-    element.createDiv({ text: item.name });
-    if (item.text) element.createDiv({ text: item.text, cls: 'suggestion-note' });
+    renderSuggestionRow(element, item.name, { note: item.text });
   }
   selectSuggestion({ name }: Item) {
     if (!this.context) return;
