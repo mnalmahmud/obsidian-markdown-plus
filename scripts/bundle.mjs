@@ -6,6 +6,8 @@ const destination = resolve(process.env.MARKDOWN_PLUS_BUILD_DIR || '.');
 mkdirSync(destination, { recursive: true });
 const license = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
 const notices = readFileSync(new URL('./THIRD_PARTY_NOTICES', import.meta.url), 'utf8');
+// Obsidian runs on iOS 15.6, and one unknown piece of syntax stops the whole plugin there.
+const target = ['es2025', 'ios15.6'];
 const worker = await build({
   entryPoints: ['src/app/worker.ts'],
   bundle: true,
@@ -13,7 +15,7 @@ const worker = await build({
   metafile: true,
   format: 'iife',
   platform: 'browser',
-  target: 'es2025',
+  target,
   minify: true,
 });
 const main = await build({
@@ -25,7 +27,7 @@ const main = await build({
   bundle: true,
   format: 'cjs',
   platform: 'browser',
-  target: 'es2025',
+  target,
   minify: true,
   external: ['obsidian', '@codemirror/state', '@codemirror/view', '@codemirror/language'],
   define: { NATIVE_WORKER_SOURCE: JSON.stringify(worker.outputFiles[0].text) },

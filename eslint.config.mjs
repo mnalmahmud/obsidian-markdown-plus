@@ -23,6 +23,10 @@ export default defineConfig([
             "MemberExpression[object.name='activeWindow'][property.name=/Timeout$|Interval$|AnimationFrame$/]",
           message: 'Use the timers of window.',
         },
+        {
+          selector: 'Literal[regex.flags=/v/]',
+          message: 'Obsidian runs on iOS 15.6, which reads this flag as an error.',
+        },
       ],
     },
   },

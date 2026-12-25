@@ -131,6 +131,52 @@ export async function properties() {
     );
     editor.undo();
     await wait('undo of the date edit', () => editor.getValue() === source);
+    const { clipboard } = navigator,
+      { readText, writeText } = clipboard;
+    let copied = '';
+    clipboard.writeText = async (text) => void (copied = text);
+    clipboard.readText = async () => copied;
+    try {
+      const use = async (label, title) => {
+        document.activeElement.blur();
+        // Undo makes the panel again, a moment after it changed the text.
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        view.containerEl.querySelector(`[aria-label="Property type for ${label}"]`).click();
+        await wait(title + ' in the menu', () => menuItem(title));
+        // Obsidian ignores a click in the moment when the menu opens.
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        menuItem(title).click();
+        await wait('the menu to close', () => !document.querySelector('.menu'));
+        // Leaving the field before the text arrives would move the cursor.
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      };
+      const changed = (from, to) =>
+        wait(`${to} instead of ${from}`, () => {
+          document.activeElement.blur();
+          return editor.getValue() === source.replace(from, to);
+        });
+      await use('name', 'Copy');
+      await wait('the copied name', () => copied === 'Alice');
+      copied = 'Pasted';
+      await use('name', 'Paste');
+      await changed("'Alice'", "'PastedAlice'");
+      editor.undo();
+      await wait('undo of the pasted text', () => editor.getValue() === source);
+      await use('name', 'Cut');
+      await changed("'Alice'", "''");
+      if (copied !== 'Alice') throw Error('Cut lost the name');
+      editor.undo();
+      await wait('undo of the cut', () => editor.getValue() === source);
+      await use('since', 'Copy');
+      await wait('the copied date', () => copied === '2026-01-08');
+      copied = '2026-05-03';
+      await use('since', 'Paste');
+      await changed('2026-01-08', '2026-05-03');
+      editor.undo();
+      await wait('undo of the pasted date', () => editor.getValue() === source);
+    } finally {
+      Object.assign(clipboard, { readText, writeText });
+    }
     const add = await wait('the nested author Add button', () =>
       view.containerEl.querySelector(
         '[data-property-key="author"] .markdown-plus-property-tree > .markdown-plus-property-add',

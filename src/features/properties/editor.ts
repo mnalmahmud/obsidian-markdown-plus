@@ -630,7 +630,6 @@ export class NestedPropertyEditor extends Component {
       const focused = row.ownerDocument.activeElement;
       addPropertyClipboard(
         menu,
-        row,
         row.contains(focused) && focused?.matches(editable)
           ? (focused as HTMLElement)
           : (value.querySelector<HTMLElement>(editable) ?? name.querySelector(editable)),

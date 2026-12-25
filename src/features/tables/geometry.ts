@@ -21,10 +21,10 @@ interface TableGeometry {
 
 const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const visible =
-    /[^\p{Default_Ignorable_Code_Point}\p{Control}\p{Format}\p{Nonspacing_Mark}\p{Enclosing_Mark}\p{Surrogate}]/v,
+    /[^\p{Default_Ignorable_Code_Point}\p{Control}\p{Format}\p{Nonspacing_Mark}\p{Enclosing_Mark}\p{Surrogate}]/u,
   emoji =
-    /^\p{RGI_Emoji}$|^[\d#*]\u20E3$|\p{Extended_Pictographic}.*\u200D.*\p{Extended_Pictographic}/v,
-  separate = /[\p{Spacing_Mark}\uFF00-\uFFEF]/v;
+    /^\p{Regional_Indicator}{2}$|^(?![\d#*])\p{Emoji}\uFE0F|^\p{Emoji_Modifier_Base}\p{Emoji_Modifier}|^[\d#*]\uFE0F?\u20E3$|\p{Extended_Pictographic}.*\u200D.*\p{Extended_Pictographic}/u,
+  separate = /[\p{Spacing_Mark}\uFF00-\uFFEF]/u;
 /** How many columns a character fills in a monospaced font, as in a terminal. */
 export function columns(character: string): number {
   if (/^[ -~]$/.test(character)) return 1;
