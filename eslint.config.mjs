@@ -11,12 +11,17 @@ export default defineConfig([
     rules: {
       // Obsidian's review skips this one too.
       '@typescript-eslint/no-base-to-string': 'off',
-      // The review also reports this where the published rule does not.
+      // The review also reports these where the published rules do not.
       'no-restricted-syntax': [
         'error',
         {
           selector: "CallExpression[callee.property.name='createElement']",
           message: 'Use createEl, createDiv or createSpan.',
+        },
+        {
+          selector:
+            "MemberExpression[object.name='activeWindow'][property.name=/Timeout$|Interval$|AnimationFrame$/]",
+          message: 'Use the timers of window.',
         },
       ],
     },

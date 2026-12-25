@@ -51,7 +51,7 @@ There is more: [lists](https://mnalmahmud.github.io/obsidian-markdown-plus/guide
 
 - **It works in every view.** Reading view, Live Preview and exported PDFs show the same numbers.
 - **Your text stays as you wrote it.** The plugin changes how a note looks. It changes a file only when you run a command, edit Properties, or rename something that other notes show.
-- **It is private.** The plugin makes no network requests, collects nothing and needs no account.
+- **It is private.** The plugin makes no network requests, collects nothing and needs no account. It looks through your notes to update values after a rename, and uses the clipboard only when you copy or paste with footnotes, or copy code that has notes.
 - **It has limits.** Other apps and Obsidian Publish show some of this syntax as text. See [Limits and problems](https://mnalmahmud.github.io/obsidian-markdown-plus/reference/limits/).
 
 ## Install

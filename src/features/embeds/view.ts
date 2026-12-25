@@ -24,7 +24,7 @@ function markBlocks(host: FeatureHost) {
     };
     // Obsidian adds the content right after this, and the plugin's own rendering replaces it later.
     queueMicrotask(update);
-    activeWindow.requestAnimationFrame(update);
+    window.requestAnimationFrame(update);
   });
 }
 
