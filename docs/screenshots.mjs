@@ -54,8 +54,11 @@ try {
         .embedded-backlinks { display: none !important; }
         .markdown-preview-sizer { padding-bottom: 0 !important; min-height: 0 !important; }
         * { scrollbar-width: none !important; }
-        *, ::before, ::after { transition: none !important; animation: none !important; caret-color: transparent !important; }`;
+        *, ::before, ::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; caret-color: transparent !important; }`;
       document.head.append(style);
+      const plugin = app.plugins.plugins['markdown-plus'];
+      plugin.settings.callouts = 'recipe: orange, chef-hat';
+      await plugin.applySettings();
       app.workspace.leftSplit.collapse();
       app.workspace.rightSplit.collapse();
     },

@@ -12,7 +12,9 @@ A feature must add Markdown syntax, extend Obsidian's own, or help you write it.
 
 Other Markdown apps are a source of ideas. Compatibility with them is not a goal.
 
-These do not belong here: sidebars and panels, export to other formats, syntax that only other apps read, reference manager features, and color menus.
+That another plugin already does something is no reason to leave it out. The goal is one plugin for everything in a Markdown file.
+
+These do not belong here: sidebars and panels, syntax that only other apps read, reference manager features, word counts, tasks, slides, and anything that manages the vault instead of a note.
 
 These were removed on purpose, so please don't add them again: `{:.class}`, `{:toc}`, `[Heading]` as a link, `[text]{.mark}`, simple tables, raw HTML and LaTeX blocks, title blocks, reusable attribute definitions, glossaries, abbreviations and `[%property]`. Obsidian or another form in the plugin already covers most of them, and the rest were rarely needed.
 

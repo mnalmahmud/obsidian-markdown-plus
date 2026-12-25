@@ -1,6 +1,6 @@
 ---
 title: Explain code
-description: Add line numbers, a file name, highlighted lines and notes to a code block.
+description: Add line numbers, a file name, highlights and notes to a code block, or fold it.
 ---
 
 import Result from '../../../components/Result.astro';
@@ -24,9 +24,21 @@ print(greet("Ada"))
 | `startFrom="7"`           | Starts the line numbers at 7                               |
 | `filename="greet.py"`     | Shows a file name above the code                           |
 | `emphasize-lines="2,4-5"` | Highlights lines, always counted from the top of the block |
+| `emphasize-words="name"`  | Highlights words, with commas between them                 |
+| `.fold`                   | Folds the code until you click it. Printed pages show it   |
 | `.lineAnchors`            | Adds a link target to each line in Reading view and PDFs   |
 
 When you copy the code, the line numbers stay out.
+
+## Color code in a sentence
+
+Write the language in braces right after the code.
+
+```md
+Set `const limit = 10`{.js} before you call `print(limit)`{.python}.
+```
+
+<Result name="inline-code" alt="A sentence with two pieces of code, each colored like a code block in its language." />
 
 ## Add notes to lines
 
@@ -48,7 +60,7 @@ Point at a number to highlight its note. In a language without comments, leave o
 
 ## Number a code block
 
-Write a `Listing:` line below the code, and name the code with `^lst-`. You can then link to it by number.
+Right-click the code and choose **Add caption**. Or write a `Listing:` line below the code yourself, and name the code with `^lst-`. You can then link to it by number.
 
 ````md
 ```js

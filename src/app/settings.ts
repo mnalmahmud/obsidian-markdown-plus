@@ -6,7 +6,7 @@ import type MarkdownPlus from './main';
 const definitions = [
   {
     name: 'Smart punctuation',
-    desc: 'Show curly quotes, long dashes and ellipses. Your file keeps what you typed.',
+    desc: 'Show curly quotes, long dashes, ellipses and arrows. Your file keeps what you typed.',
     control: { type: 'toggle', key: 'smartPunctuation' },
   },
   {

@@ -38,30 +38,38 @@ More: [Citations](../guide/citations/) · [Footnotes](../guide/footnotes/)
 
 ## Tables and lists
 
-| Write                    | Get                                                |
-| ------------------------ | -------------------------------------------------- |
-| `^` in a cell            | A cell joined with the one above                   |
-| `<` in a cell            | A cell joined with the one on its left             |
-| `a.`, `(1)`, `iv.`       | A list with letters, parentheses or Roman numerals |
-| `Term`, then `: Meaning` | A definition                                       |
-| `(@name) Text`           | A numbered example                                 |
-| `\| Line`                | A line that keeps its break and indentation        |
+| Write                     | Get                                                |
+| ------------------------- | -------------------------------------------------- |
+| `^` in a cell             | A cell joined with the one above                   |
+| `<` in a cell             | A cell joined with the one on its left             |
+| `=sum`, `=average`        | A total of the numbers above                       |
+| `Text {.red}` in a cell   | A colored cell                                     |
+| `{width=30%}` in a header | A column with this width                           |
+| `- [!tip] Text`           | A callout in a list                                |
+| `a.`, `(1)`, `iv.`        | A list with letters, parentheses or Roman numerals |
+| `Term`, then `: Meaning`  | A definition                                       |
+| `(@name) Text`            | A numbered example                                 |
+| `\| Line`                 | A line that keeps its break and indentation        |
 
-More: [Tables](../guide/tables/) · [Lists](../guide/lists/)
+More: [Tables](../guide/tables/) · [Callouts](../guide/callouts/) · [Lists](../guide/lists/)
 
 ## Text
 
-| Write                    | Get                                |
-| ------------------------ | ---------------------------------- |
-| `H~2~O`, `m^2^`          | Subscript, superscript             |
-| `[text]{.underline}`     | Underlined text                    |
-| `[text]{.smallcaps}`     | Small capitals                     |
-| `25\ m`                  | A space that never breaks the line |
-| `{++new++}`, `{--old--}` | A suggested change                 |
-| `{~~old~>new~~}`         | A suggested replacement            |
-| `{>>note<<}`             | A comment                          |
+| Write                    | Get                                       |
+| ------------------------ | ----------------------------------------- |
+| `H~2~O`, `m^2^`          | Subscript, superscript                    |
+| `[text]{.underline}`     | Underlined text                           |
+| `[text]{.smallcaps}`     | Small capitals                            |
+| `[text]{.red}`           | Colored text                              |
+| `[text]{.spoiler}`       | Text that is hidden until you point at it |
+| `:tada:`                 | An emoji                                  |
+| `{漢字\|かんじ}`         | A word with its reading above it          |
+| `25\ m`                  | A space that never breaks the line        |
+| `{++new++}`, `{--old--}` | A suggested change                        |
+| `{~~old~>new~~}`         | A suggested replacement                   |
+| `{>>note<<}`             | A comment                                 |
 
-More: [Text formatting](../guide/text/)
+More: [Text formatting](../guide/text/) · [Languages](../guide/languages/)
 
 ## Values and text from other places
 
@@ -81,6 +89,8 @@ More: [Reuse values and text](../guide/reuse/)
 | `![[a.png\|50%]]`           | An image at half the text width |
 | ` ```js {.numberLines} `    | Code with line numbers          |
 | ` ```js {filename="a.js"} ` | Code with a file name           |
+| ` ```js {.fold} `           | Code that you can fold          |
+| `` `x = 1`{.js} ``          | Colored code in a sentence      |
 | `code # <1>`                | A note on a line of code        |
 | `::: {.columns}`            | Columns                         |
 | `::: {layout-ncol=2}`       | A grid with two columns         |
@@ -97,4 +107,5 @@ More: [Images](../guide/images/) · [Code](../guide/code/) · [Columns, grids an
 | `[[#^`               | Block IDs, from Obsidian               |
 | `![[Note#:`          | The note's Properties and their values |
 | `![[Note#^tbl-name:` | The table's rows and columns           |
+| `:sm`                | Emoji                                  |
 | `{.`                 | Styles and options                     |

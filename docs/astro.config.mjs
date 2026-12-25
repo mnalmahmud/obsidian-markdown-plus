@@ -45,6 +45,7 @@ export default defineConfig({
             'guide/text',
             'guide/lists',
             'guide/tables',
+            'guide/callouts',
             'guide/images',
             'guide/code',
             'guide/layout',

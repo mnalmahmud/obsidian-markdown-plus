@@ -1,6 +1,6 @@
 ---
 title: Build tables
-description: Merge cells, add a caption, and put lists or several lines in a cell.
+description: Merge cells, add totals and colors, set column widths, and put lists in a cell.
 ---
 
 import Result from '../../../components/Result.astro';
@@ -21,13 +21,54 @@ Write `^` in a cell to join it with the one above. Write `<` to join it with the
 
 <Result name="merged-cells" alt="A table in which North covers two rows and Total covers two columns." />
 
+You can also right-click a cell and choose **Merge with cell above** or **Merge with cell on the left**. Both texts stay, in the joined cell. **Split merged cell** takes it apart.
+
 Joined cells must form a rectangle. While you edit the table in Live Preview, all of its cells show, so you can still change them.
 
 To show one of these characters in a cell, write `\<` or `\^`.
 
+## Add totals
+
+Write `=sum` in a cell, and it shows the sum of the numbers above it. Change a number, and the sum changes too.
+
+```md
+| Item  |     Price |
+| ----- | --------: |
+| Rent  | $1,200.00 |
+| Food  |   $310.50 |
+| Total |  **=sum** |
+```
+
+<Result name="table-total" alt="A table with the prices $1,200.00 and $310.50, and the total $1,510.50 in bold." />
+
+| You write      | It shows                               |
+| -------------- | -------------------------------------- |
+| `=sum`         | The sum of the numbers above           |
+| `=average`     | Their average                          |
+| `=min`, `=max` | The smallest or largest number         |
+| `=count`       | How many cells above hold something    |
+| `=sum(left)`   | The sum of the numbers in the same row |
+
+The result keeps the currency, unit and separators of your numbers. `(left)` works with all of them. Text and other totals in the column are left out, so you can have subtotals.
+
+## Color cells and set widths
+
+Write a color in braces at the end of a cell. In the header, `{width=…}` sets the width of the column, in `%` or `px`.
+
+```md
+| Task {width=60%} | State         |
+| ---------------- | ------------- |
+| Write the draft  | Done {.green} |
+| Ask for comments | Late {.red}   |
+```
+
+<Result name="table-colors" alt="A table with a wide first column, a green cell that says Done and a red cell that says Late." />
+
+The colors are `.red`, `.orange`, `.yellow`, `.green`, `.cyan`, `.blue`, `.purple` and `.pink`. They come from your theme.
+
 ## Add a caption and a number
 
-Write a `Table:` line below the table, and name the table with `^tbl-`. [Number figures and tables](../figures/#add-a-caption) has an example.
+Right-click the table and choose **Add caption**. Or write a `Table:` line below the table yourself, and name the table with `^tbl-`. [Number figures and tables](../figures/#add-a-caption) has an example.
 
 ## Put lists and paragraphs in a cell
 

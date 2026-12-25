@@ -1,0 +1,43 @@
+---
+title: Make your own callouts
+description: Add callout types with their own color and icon, and use callouts in lists.
+---
+
+import Result from '../../../components/Result.astro';
+
+Obsidian has callouts such as `[!tip]` and `[!warning]`. You can add your own types, and use all of them in lists.
+
+## Add a type
+
+1. Open **Settings → Markdown Plus → Callout types**.
+2. Write a name, a colon, a color and an icon. Use one line per type:
+
+```text
+recipe: orange, chef-hat
+decision: #7c3aed, gavel
+```
+
+The type then works in every note:
+
+```md
+> [!recipe] Pancakes
+> Mix flour, milk and eggs, and let the batter rest.
+```
+
+<Result name="callout-type" alt="An orange callout with a chef hat and the title Pancakes." />
+
+The color is `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink` or a hex code. The icon is a name from [lucide.dev](https://lucide.dev/icons/). You can leave out either of them.
+
+## Use a callout in a list
+
+Start the item with the type.
+
+```md
+- Buy milk
+- [!warning] The shop closes at noon
+- [!tip] The market is cheaper
+```
+
+<Result name="list-callouts" alt="A list in which two items have a colored background and an icon." />
+
+To number a callout as a theorem or definition, see [Equations and theorems](../equations/#theorems-and-definitions).

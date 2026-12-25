@@ -1,6 +1,6 @@
 ---
 title: Number equations and theorems
-description: Number equations, theorems and definitions, link to them, and write proofs.
+description: Number equations and theorems, link to them, write proofs, and define your own math commands.
 ---
 
 import Result from '../../../components/Result.astro';
@@ -21,6 +21,17 @@ $$E = mc^2$$
 To number every equation in a note, without naming them, add `autoEqnLabels: true` to its Properties.
 
 You can also write the name in braces, `{#eq:energy}`, and refer to it with `[@eq:energy]`. Put it right after the equation, or on the next line if the equation has several lines.
+
+## Define your own commands
+
+Write commands that you use often in **Settings → Markdown Plus → Math macros**, one per line. They work in all notes.
+
+```tex
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+```
+
+`$\norm{x} \in \R$` then shows ‖x‖ ∈ ℝ.
 
 ## Theorems and definitions
 

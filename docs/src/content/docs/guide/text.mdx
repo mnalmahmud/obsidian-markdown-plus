@@ -1,6 +1,6 @@
 ---
 title: Format text
-description: Write superscripts and subscripts, style words, and suggest changes.
+description: Color and hide text, write superscripts and emoji names, and suggest changes.
 ---
 
 import Result from '../../../components/Result.astro';
@@ -29,7 +29,23 @@ Read the [safety rules]{.underline} first. The author is [Ada Lovelace]{.smallca
 
 <Result name="spans" alt="The words safety rules are underlined, and Ada Lovelace is in small capitals." />
 
-`.underline` and `.smallcaps` work right away. You can also use any other name and define how it looks in a [CSS snippet](https://help.obsidian.md/snippets).
+`.underline`, `.smallcaps` and the styles below work right away. You can also use any other name and define how it looks in a [CSS snippet](https://help.obsidian.md/snippets).
+
+## Color or hide text
+
+```md
+The [red wire]{.red} goes left, and the [blue wire]{.blue} goes right.
+
+The culprit is [the gardener]{.spoiler}.
+```
+
+<Result name="text-colors" alt="The words red wire in red, blue wire in blue, and a sentence whose last words are blurred." />
+
+The colors are `.red`, `.orange`, `.yellow`, `.green`, `.cyan`, `.blue`, `.purple` and `.pink`. They come from your theme.
+
+Hidden text shows when you point at it or tap it, and in the line you are editing. Printed pages show it, too.
+
+## Style a whole block
 
 To style a whole block, put the braces on the line above it:
 
@@ -61,6 +77,29 @@ Please bring {--all of--} your notes.{>>Is this still needed?<<}
 
 To decide, put the cursor on a change and run **Accept revision at cursor or in selection** or **Reject revision at cursor or in selection**. To decide on all changes at once, run **Accept all revisions in note** or **Reject all revisions in note**. You can undo each of these.
 
-## Show curly quotes and long dashes
+## Type emoji by name
 
-Turn on **Smart punctuation** in **Settings → Markdown Plus**. Your notes then show curly quotes, long dashes and ellipses, and your files keep the characters you typed.
+Type a colon and the first letters of a name, and choose an emoji from the list. The file keeps the name.
+
+```md
+The release is out :tada: Thank you :heart:
+```
+
+<Result name="emoji" alt="A sentence with a party popper and a heart." />
+
+The names are the ones that GitHub uses.
+
+## Show curly quotes, long dashes and arrows
+
+Turn on **Smart punctuation** in **Settings → Markdown Plus**. Your files keep the characters you typed, and your notes show better ones:
+
+| You write          | It shows       |
+| ------------------ | -------------- |
+| `"text"`, `'text'` | “text”, ‘text’ |
+| `--`, `---`        | –, —           |
+| `...`              | …              |
+| `->`, `<-`, `<->`  | →, ←, ↔        |
+| `=>`, `<=>`        | ⇒, ⇔           |
+| `-->`, `<--`       | ⟶, ⟵           |
+
+Arrows need a space on both sides, so that code such as `a->b` stays as it is.

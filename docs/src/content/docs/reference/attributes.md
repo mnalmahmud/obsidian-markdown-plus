@@ -19,28 +19,29 @@ The place depends on what the attributes are for.
 | A link, image or inline code               | Right after it: `` `n`{.variable} ``                     |
 | A heading                                  | At the end of its line, or on the line above             |
 | A paragraph, list, quote, table or callout | On the line directly above, without a blank line between |
+| A table cell                               | Last in the cell: `Late {.red}`                          |
 | A list item                                | First in the item: `- {.done} Item`                      |
 | A code block                               | After the language                                       |
 | A container                                | After the colons                                         |
 
 ## What you can use
 
-| Attribute                                             | Works on         | Effect                                              |
-| ----------------------------------------------------- | ---------------- | --------------------------------------------------- |
-| `.name`                                               | Everything       | A class, for your theme or CSS snippets             |
-| `#name`                                               | Everything       | A name to link to                                   |
-| `title="…"`                                           | Everything       | The text shown when you point at it                 |
-| `lang`, `dir`                                         | Everything       | [Language and direction](../../guide/languages/)    |
-| `role`, `aria-…`                                      | Everything       | Hints for screen readers                            |
-| `width`                                               | Images, columns  | A size, such as `50%` or `20rem`                    |
-| `layout-ncol`                                         | Containers       | 1 to 12 [columns](../../guide/layout/#grids)        |
-| `startFrom`, `filename`, `emphasize-lines`, `caption` | Code blocks      | [Code options](../../guide/code/)                   |
-| `rel`, `hreflang`                                     | Links            | Details about the link                              |
-| `number="10"`                                         | Numbered targets | Continues counting from this number                 |
-| `label="A"`                                           | Numbered targets | Shows this text instead of a number                 |
-| `hidden="true"`                                       | Numbered targets | Leaves it out of `\listoffigures` and similar lists |
+| Attribute                                                                | Works on                      | Effect                                                    |
+| ------------------------------------------------------------------------ | ----------------------------- | --------------------------------------------------------- |
+| `.name`                                                                  | Everything                    | A class, for your theme or CSS snippets                   |
+| `#name`                                                                  | Everything                    | A name to link to                                         |
+| `title="…"`                                                              | Everything                    | The text shown when you point at it                       |
+| `lang`, `dir`                                                            | Everything                    | [Language and direction](../../guide/languages/)          |
+| `role`, `aria-…`                                                         | Everything                    | Hints for screen readers                                  |
+| `width`                                                                  | Images, columns, header cells | A size, such as `50%` or `20rem`. In a table, `%` or `px` |
+| `layout-ncol`                                                            | Containers                    | 1 to 12 [columns](../../guide/layout/#grids)              |
+| `startFrom`, `filename`, `emphasize-lines`, `emphasize-words`, `caption` | Code blocks                   | [Code options](../../guide/code/)                         |
+| `rel`, `hreflang`                                                        | Links                         | Details about the link                                    |
+| `number="10"`                                                            | Numbered targets              | Continues counting from this number                       |
+| `label="A"`                                                              | Numbered targets              | Shows this text instead of a number                       |
+| `hidden="true"`                                                          | Numbered targets              | Leaves it out of `\listoffigures` and similar lists       |
 
-These classes work without any CSS: `.underline`, `.smallcaps`, `.align-left`, `.align-center`, `.align-right`, `.align-justify`, `.columns`, `.panel-tabset`, `.unnumbered` and `.numberLines`.
+These classes work without any CSS: `.underline`, `.smallcaps`, `.align-left`, `.align-center`, `.align-right`, `.align-justify`, `.columns`, `.panel-tabset`, `.unnumbered`, `.numberLines`, `.fold`, `.spoiler`, and the colors `.red`, `.orange`, `.yellow`, `.green`, `.cyan`, `.blue`, `.purple` and `.pink`.
 
 For safety, attributes such as `onclick` and `style` are never used, and the braces stay visible.
 

@@ -1,6 +1,6 @@
 ---
 title: Use your language’s numerals
-description: Show lists, footnotes and labels in the numerals and words of your language.
+description: Show numerals and labels in your language, and add readings to Japanese and Chinese words.
 ---
 
 import Result from '../../../components/Result.astro';
@@ -46,6 +46,18 @@ A language can have several numeral systems. To choose one, add `-u-nu-` and its
 The names come from the [Unicode list of numbering systems](https://www.unicode.org/reports/tr35/tr35-numbers.html#Numbering_Systems).
 
 If a numeral shows as a box, your font doesn't have that character. To see which system a note uses, run **Show Markdown diagnostics**.
+
+## Show how a word is read
+
+In Japanese and Chinese, small characters above a word can show how to read it. Write the word and its reading in braces, with `|` between them.
+
+| You write              | It shows                                                   |
+| ---------------------- | ---------------------------------------------------------- |
+| `{東京\|とうきょう}`   | <ruby>東京<rt>とうきょう</rt></ruby>                       |
+| `{東京\|とう\|きょう}` | <ruby>東<rt>とう</rt></ruby><ruby>京<rt>きょう</rt></ruby> |
+| `{你好\|nǐ\|hǎo}`      | <ruby>你<rt>nǐ</rt></ruby><ruby>好<rt>hǎo</rt></ruby>      |
+
+Write one reading for the whole word, or one for each character. Leave a reading empty for a character that needs none, as in `{食べる|た||}`.
 
 ## Change the word “Figure”
 
