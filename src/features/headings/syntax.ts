@@ -1,5 +1,5 @@
 import { plainLabel } from '../../core/labels';
-import { literal, type NativeNode } from '../../core/syntax';
+import { holdsSections, literal, type NativeNode } from '../../core/syntax';
 import type { NumberingState } from '../../core/types';
 import type { SyntaxFeature } from '../../document/feature';
 import { advanceSection } from '../../document/references';
@@ -68,11 +68,7 @@ function prepareHeadings(
       marker.position = { start: { ...start }, end: { ...start } };
       node.children!.unshift(marker);
     }
-    const nested =
-      sections &&
-      !node.table &&
-      !node.review &&
-      !['blockquote', 'list', 'listItem', 'footnoteDefinition', 'table'].includes(node.type);
+    const nested = sections && holdsSections(node);
     node.children?.forEach((child) => visit(child, nested));
   };
   visit(root);

@@ -1,14 +1,19 @@
 import { viewFeatures } from '../features/views';
 import { listCounterStyle } from '../document/lists';
 import type { ReadingContext } from '../view/feature';
-import { generatedLinks, navigationScope, type ViewNavigation } from '../view/navigation';
+import {
+  generatedLinks,
+  navigationScope,
+  ownElements,
+  type ViewNavigation,
+} from '../view/navigation';
 import type { FootnoteModel, ListConvention } from '../core/types';
 import type { NumberingRegistry } from '../core/registry';
 import { RenderBinding } from '../document/binding';
 import { contentDirection } from '../view/direction';
 import { PresentationPatch } from '../view/patch';
 
-export interface ReadingOptions {
+interface ReadingOptions {
   viewNavigation?: ViewNavigation;
   sourcePath?: string;
   documentId?: string;
@@ -67,11 +72,7 @@ export function presentReading(
     navigation: options.viewNavigation,
   };
   for (const feature of viewFeatures) feature.present?.(context);
-  const nodes = (selector: string): HTMLElement[] =>
-    [
-      ...(root.matches(selector) ? [root] : []),
-      ...root.querySelectorAll<HTMLElement>(selector),
-    ].filter((node) => node.closest('.internal-embed') === embed);
+  const nodes = (selector: string) => ownElements(root, selector);
   const key = (node: HTMLElement) => {
     const ancestor = node.closest<HTMLElement>('[data-extended-markdown-document]');
     if (ancestor?.closest('.internal-embed') === embed)

@@ -65,7 +65,7 @@ export class ViewNavigation {
 
 export const revealEvent = 'extended-markdown-reveal';
 /** Structural containers reveal their target before ordinary native DOM scrolling. */
-export function revealTarget(target: HTMLElement) {
+function revealTarget(target: HTMLElement) {
   const Event = target.ownerDocument.defaultView!.Event;
   target.dispatchEvent(new Event(revealEvent, { bubbles: true }));
   target.scrollIntoView({ block: 'center' });
@@ -122,4 +122,13 @@ export function navigationScope(root: HTMLElement, documentId: string): string {
     root.closest('.internal-embed,.markdown-preview-view,.markdown-source-view,.print') ?? root;
   if (!scopes.has(scope)) scopes.set(scope, ++nextScope);
   return documentId + '-' + scopes.get(scope);
+}
+
+/** The matching elements of this note, without those of a note that is embedded in it. */
+export function ownElements(root: HTMLElement, selector: string): HTMLElement[] {
+  const embed = root.closest('.internal-embed');
+  return [
+    ...(root.matches(selector) ? [root] : []),
+    ...root.querySelectorAll<HTMLElement>(selector),
+  ].filter((node) => node.closest('.internal-embed') === embed);
 }

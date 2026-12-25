@@ -1,10 +1,10 @@
 export type Attributes = Readonly<Record<string, string>>;
-export interface AttributeList {
+interface AttributeList {
   attributes: Record<string, string>;
   operations: { name: string; value: string; append?: boolean }[];
 }
 
-export function mergeAttributes(target: Record<string, string>, source: Attributes): void {
+function mergeAttributes(target: Record<string, string>, source: Attributes): void {
   for (const [name, value] of Object.entries(source))
     target[name] =
       name === 'class'

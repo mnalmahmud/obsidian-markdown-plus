@@ -8,7 +8,7 @@ import {
   ViewPlugin,
   WidgetType,
 } from '@codemirror/view';
-import { editorAnalysis } from '../../view/analysis';
+import { editorAnalysis, selected } from '../../view/analysis';
 import type { NumberingRegistry } from '../../core/registry';
 import type { CodeNotes, DocumentModel } from '../../core/types';
 import type { PresentationPatch } from '../../view/patch';
@@ -181,8 +181,7 @@ function codeNoteMarks(state: EditorState, registry: NumberingRegistry, document
   for (const notes of document?.codeNotes ?? [])
     for (const { from, to, numbers } of notes.markers) {
       const line = state.doc.lineAt(from);
-      if (state.selection.ranges.some((range) => range.from <= line.to && range.to >= line.from))
-        continue;
+      if (selected(state, line)) continue;
       const shown = numbers.map((number) => ({
         number: noteNumber(number, notes, document!, registry),
         label: notes.labels[number],
@@ -212,7 +211,7 @@ function codeAttributeLines(state: EditorState, document?: DocumentModel) {
     const fence = state.doc.lineAt(from);
     if (!/`{3}|~{3}/.test(fence.text)) continue;
     // While the cursor is in the block, Obsidian shows the fence itself.
-    if (filename && !state.selection.ranges.some((range) => range.from <= to && range.to >= from))
+    if (filename && !selected(state, { from, to }))
       lines.push(
         Decoration.line({
           attributes: { 'data-extended-markdown-code-filename': filename },

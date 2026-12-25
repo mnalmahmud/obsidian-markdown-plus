@@ -2,7 +2,7 @@ import { Prec, StateField, type Extension, type Range, type EditorState } from '
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 import { Component, editorInfoField, editorLivePreviewField } from 'obsidian';
 import type { DocumentModel, BlockPlan, PreparedBlock } from '../core/types';
-import { editorAnalysis, refreshExtendedMarkdown } from '../view/analysis';
+import { editorAnalysis, refreshExtendedMarkdown, selected } from '../view/analysis';
 import { preservesPresentation, type ProseChange } from '../document/changes';
 
 interface Host {
@@ -92,10 +92,7 @@ export function createBlockExtension(host: Host): Extension {
       }
       for (const candidate of candidates) {
         const { from, to } = candidate;
-        if (
-          state.selection.ranges.some((selection) => selection.from <= to && selection.to >= from)
-        )
-          continue;
+        if (selected(state, candidate)) continue;
         if (decorations.some((d) => d.from <= from && d.to >= to)) continue;
         decorations.push(candidate);
       }
@@ -143,10 +140,7 @@ export function createBlockExtension(host: Host): Extension {
           presentationCurrent,
           decorations: presentationCurrent
             ? previous.decorations.map(tr.changes).update({
-                filter: (from, to) =>
-                  !tr.state.selection.ranges.some(
-                    (selection) => selection.from <= to && selection.to >= from,
-                  ),
+                filter: (from, to) => !selected(tr.state, { from, to }),
               })
             : Decoration.none,
         };

@@ -9,17 +9,16 @@ import type { CitationResult } from '../../document/citations';
 import { noteYaml } from '../../view/source';
 import terms from '../../generated/citation-terms.json';
 
+interface Entry {
+  files: Set<string>;
+  revision: number;
+  resources?: CitationResources;
+  settled?: boolean;
+  pending: Promise<CitationResources | undefined>;
+}
+
 export class CitationResourcesStore {
-  private cache = new Map<
-    string,
-    {
-      files: Set<string>;
-      revision: number;
-      resources?: CitationResources;
-      settled?: boolean;
-      pending: Promise<CitationResources | undefined>;
-    }
-  >();
+  private cache = new Map<string, Entry>();
   private stopped = false;
   private serial = 0;
   private formatter?: typeof formatCitations;
@@ -80,13 +79,11 @@ export class CitationResourcesStore {
     const key = this.key(yaml),
       found = this.cache.get(key);
     if (found) return found.pending;
-    const entry: {
-      files: Set<string>;
-      revision: number;
-      resources?: CitationResources;
-      settled?: boolean;
-      pending: Promise<CitationResources | undefined>;
-    } = { files: new Set(), revision: ++this.serial, pending: Promise.resolve(undefined) };
+    const entry: Entry = {
+      files: new Set(),
+      revision: ++this.serial,
+      pending: Promise.resolve(undefined),
+    };
     if (this.cache.size >= 40) this.cache.delete(this.cache.keys().next().value!);
     this.cache.set(key, entry);
     entry.pending = this.load(yaml, entry.files)

@@ -1,5 +1,6 @@
 import { Modal, Setting, type Editor, type MarkdownFileInfo, type Plugin } from 'obsidian';
 import type { DocumentModel, Span } from '../core/types';
+import { applyEdits } from './insert';
 
 export type AnalyzeDocument = (source: string) => DocumentModel | undefined;
 
@@ -62,14 +63,7 @@ export function registerRename(
           input.focus();
           return;
         }
-        if (plan.changes.length)
-          editor.transaction({
-            changes: plan.changes.map(({ from, to, text }) => ({
-              from: editor.offsetToPos(from),
-              to: editor.offsetToPos(to),
-              text,
-            })),
-          });
+        if (plan.changes.length) applyEdits(editor, plan.changes);
         modal.close();
       };
       field.addButton((button) => button.setButtonText('Rename').setCta().onClick(submit));

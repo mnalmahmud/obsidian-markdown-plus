@@ -43,7 +43,7 @@ function uniqueUsage(usage: Set<string>, candidates: readonly string[]): string 
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-export function scriptOf(character: string): string | undefined {
+function scriptOf(character: string): string | undefined {
   const cp = character.codePointAt(0)!;
   let lo = 0,
     hi = ranges.length - 1;
@@ -56,7 +56,7 @@ export function scriptOf(character: string): string | undefined {
   }
   return undefined;
 }
-export function proseScript(prose: string): string | undefined {
+function proseScript(prose: string): string | undefined {
   // Use the bundled UCD even when the host's RegExp Unicode version is older.
   // Common and Inherited characters are filtered by scriptOf itself.
   for (const char of prose) {
@@ -76,7 +76,7 @@ function numberingRequest(lang: string): string | undefined {
     return;
   }
 }
-export function numberingForLocale(lang: string): string | undefined {
+function numberingForLocale(lang: string): string | undefined {
   const cached = localeCache.get(lang);
   if (cached) return cached;
   try {

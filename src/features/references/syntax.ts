@@ -1,5 +1,5 @@
 import { plainLabel } from '../../core/labels';
-import { literal, type NativeNode } from '../../core/syntax';
+import { holdsSections, literal, type NativeNode } from '../../core/syntax';
 import type { NumberingState } from '../../core/types';
 import { advancePoint, type SourcePoint } from '../../core/positions';
 import { parseAttributes } from '../../document/attributes';
@@ -409,10 +409,7 @@ function enhanceReferences(
           node.figure ? id : owner,
           node.subfigures ? node : group,
           node.subfigures && child.figure ? ++panelIndex : panel,
-          sections &&
-            !node.table &&
-            !node.review &&
-            !['blockquote', 'list', 'listItem', 'footnoteDefinition', 'table'].includes(node.type),
+          sections && holdsSections(node),
         ),
       );
   };

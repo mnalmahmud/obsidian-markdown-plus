@@ -4,7 +4,7 @@ import type { DocumentModel, Span } from '../core/types';
 export interface TextEdit extends Span {
   readonly text: string;
 }
-export interface Insertion {
+interface Insertion {
   readonly edits: readonly TextEdit[];
   /** Where the cursor goes, in the changed text. */
   readonly cursor: number;
@@ -40,7 +40,7 @@ export function insertBlock(model: DocumentModel, offset: number, block: string)
   return { edits: [{ from, to: at, text }], cursor: from + lead.length + block.length };
 }
 
-export function applyInsertion(editor: Editor, { edits, cursor }: Insertion): void {
+export function applyEdits(editor: Editor, edits: readonly TextEdit[]): void {
   editor.transaction({
     changes: edits.map(({ from, to, text }) => ({
       from: editor.offsetToPos(from),
@@ -48,5 +48,9 @@ export function applyInsertion(editor: Editor, { edits, cursor }: Insertion): vo
       text,
     })),
   });
+}
+
+export function applyInsertion(editor: Editor, { edits, cursor }: Insertion): void {
+  applyEdits(editor, edits);
   editor.setCursor(editor.offsetToPos(cursor));
 }

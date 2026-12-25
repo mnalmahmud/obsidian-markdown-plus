@@ -1,6 +1,6 @@
 import type { CitationSettings } from '../features/citations/types';
 
-export interface Settings {
+interface Settings {
   smartPunctuation: boolean;
   citations: CitationSettings;
 }

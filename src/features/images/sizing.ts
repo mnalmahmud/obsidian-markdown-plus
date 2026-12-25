@@ -1,6 +1,6 @@
 import { PresentationPatch } from '../../view/patch';
 
-export interface ImageDimensions {
+interface ImageDimensions {
   width: string;
   height?: string;
 }

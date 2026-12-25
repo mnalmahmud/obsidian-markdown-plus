@@ -4,11 +4,11 @@ import { resolveDocument } from './resolve';
 import type { NumberingRegistry } from '../core/registry';
 import type { DocumentModel, BlockPlan } from '../core/types';
 
-export interface RenderedBlock {
+interface RenderedBlock {
   readonly html: string;
   readonly document: DocumentModel;
 }
-export interface DocumentCompiler {
+interface DocumentCompiler {
   analyze: NativeSource;
   prepare?(source: string): Promise<NativeDocument>;
   render?(source: string, root: NativeNode): { syntax: NativeDocument; html: string };

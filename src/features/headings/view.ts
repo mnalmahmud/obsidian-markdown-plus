@@ -1,14 +1,10 @@
 import { headingId, headingNumber } from '../../document/headings';
 import type { ReadingContext, ViewFeature } from '../../view/feature';
+import { ownElements } from '../../view/navigation';
 import { installOutlineNumbers } from './outline';
 
 function presentHeadings({ root, binding, registry, patch, scope }: ReadingContext) {
-  const embed = root.closest('.internal-embed');
-  const nodes = (selector: string) =>
-    [
-      ...(root.matches(selector) ? [root] : []),
-      ...root.querySelectorAll<HTMLElement>(selector),
-    ].filter((node) => node.closest('.internal-embed') === embed);
+  const nodes = (selector: string) => ownElements(root, selector);
   for (const marker of nodes('[data-extended-markdown-heading-target]')) {
     const heading = binding.heading(Number(marker.dataset.extendedMarkdownHeadingTarget));
     if (!heading) continue;

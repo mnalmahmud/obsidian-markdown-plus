@@ -52,7 +52,7 @@ export function referenceItem(item: CitationItem): CitationItem {
   const id = item.id.charAt(0).toLowerCase() + item.id.slice(1);
   return id !== item.id && referenceKind(id) ? { ...item, id, capital: true } : item;
 }
-export interface ReferenceTarget {
+interface ReferenceTarget {
   id: string;
   kind: ReferenceKind;
   ordinal: number;
@@ -90,7 +90,7 @@ export function referenceLabel(target: ReferenceTarget, number: (value: number) 
       .join('.') + (target.subfigure ? ` (${alphabetic(target.subfigure)})` : '')
   );
 }
-export interface ReferencePart {
+interface ReferencePart {
   id: string;
   text: string;
   separator: string;

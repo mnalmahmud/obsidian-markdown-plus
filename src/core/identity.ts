@@ -14,7 +14,7 @@ const identityExcluded = new Set([
 ]);
 
 /** Content identity excludes compiler output and source-location bookkeeping. */
-export function nodeIdentity(node: NativeNode): string {
+function nodeIdentity(node: NativeNode): string {
   const text = JSON.stringify(node, (key, value) =>
     identityExcluded.has(key) ? undefined : value,
   );

@@ -1,4 +1,4 @@
-import type { NativeNode } from '../../core/syntax';
+import { literal, type NativeNode } from '../../core/syntax';
 import { nativeLinePoint, nativeBlockLines, type NativeBlockParser } from '../../core/fragments';
 import { advancePoint, type SourcePoint } from '../../core/positions';
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
@@ -102,10 +102,7 @@ export function resolveExamples(root: NativeNode): void {
       });
     }
     if (node.exampleReference) references.push(node);
-    if (
-      !['code', 'inlineCode', 'html', 'comment', 'math', 'inlineMath', 'yaml'].includes(node.type)
-    )
-      node.children?.forEach(visit);
+    if (!literal.has(node.type)) node.children?.forEach(visit);
   };
   visit(root);
   references.forEach((node) => {

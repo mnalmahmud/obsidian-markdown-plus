@@ -3,6 +3,7 @@ import type {
   Metadata,
   CitationItem,
   CitationSyntax,
+  HeadingOutline,
   ReferenceKind,
   CodeNotes,
   NumberingState,
@@ -51,15 +52,7 @@ export interface DocumentNode {
     caption?: string;
   };
   readonly documentReference?: { items: CitationItem[] };
-  readonly outline?: {
-    index: number;
-    title: string;
-    ordinal: number;
-    parts: (number | string)[];
-    numbers?: (number | string)[];
-    unnumbered: boolean;
-    excluded: boolean;
-  };
+  readonly outline?: HeadingOutline;
   readonly citation?: CitationSyntax & { raw: string; index: number; withinNote?: boolean };
 }
 

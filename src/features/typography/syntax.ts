@@ -1,4 +1,4 @@
-import type { NativeNode } from '../../core/syntax';
+import { literal, type NativeNode } from '../../core/syntax';
 import { advancePoint as advance, type SourcePoint as Point } from '../../core/positions';
 import type { SyntaxFeature } from '../../document/feature';
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): Point };
@@ -45,7 +45,7 @@ function scripts(this: Parser, eat: Eat, source: string, silent?: boolean) {
     tag = delimiter === '^' ? 'sup' : 'sub';
   const children = this.tokenizeInline(content, advance(start, source[0]));
   const spaces = (node: NativeNode) => {
-    if (['code', 'inlineCode', 'math', 'inlineMath', 'html', 'comment'].includes(node.type)) return;
+    if (literal.has(node.type)) return;
     if (node.type === 'text' && node.value?.includes('\\')) {
       const text = node.value.replace(/\\[ \t]/g, '\u00a0');
       if (text !== node.value) {
@@ -108,8 +108,7 @@ function smartText(source: string, state: Quotes): string {
 }
 function applySmartPunctuation(root: NativeNode): void {
   function visit(node: NativeNode, state: Quotes): void {
-    if (['code', 'inlineCode', 'html', 'comment', 'math', 'inlineMath', 'yaml'].includes(node.type))
-      return;
+    if (literal.has(node.type)) return;
     if (
       node.type === 'text' &&
       node.value &&

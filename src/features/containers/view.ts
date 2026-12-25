@@ -1,4 +1,9 @@
-import { revealEvent, type ViewNavigation, type NavigationRequest } from '../../view/navigation';
+import {
+  ownElements,
+  revealEvent,
+  type ViewNavigation,
+  type NavigationRequest,
+} from '../../view/navigation';
 import type { PresentationPatch } from '../../view/patch';
 import type { ViewFeature } from '../../view/feature';
 /** Per-render DOM ownership also covers native-subtree Live Preview widgets. */
@@ -9,12 +14,7 @@ function presentLayouts(
   sourcePath?: string,
   navigation?: ViewNavigation,
 ) {
-  const embed = root.closest('.internal-embed');
-  const owned = (selector: string) =>
-    [
-      ...(root.matches(selector) ? [root] : []),
-      ...root.querySelectorAll<HTMLElement>(selector),
-    ].filter((n) => n.closest('.internal-embed') === embed);
+  const owned = (selector: string) => ownElements(root, selector);
   for (const column of owned('.columns > .column[width]')) {
     const width = column.getAttribute('width')!;
     patch.style(column, 'flex-basis', width.endsWith('%') ? '0px' : width);

@@ -1,15 +1,11 @@
 import { headingId, headingNumber } from '../../document/headings';
 import { referenceId, referenceLabel } from '../../document/references';
 import type { ReadingContext, ViewFeature } from '../../view/feature';
+import { ownElements } from '../../view/navigation';
 import { applyInsertion, insertBlock } from '../../view/insert';
 
 function presentContents({ root, binding, registry, patch, scope, linkTarget }: ReadingContext) {
-  const embed = root.closest('.internal-embed');
-  const nodes = (selector: string) =>
-    [
-      ...(root.matches(selector) ? [root] : []),
-      ...root.querySelectorAll<HTMLElement>(selector),
-    ].filter((node) => node.closest('.internal-embed') === embed);
+  const nodes = (selector: string) => ownElements(root, selector);
   for (const collection of nodes('[data-extended-markdown-collection]'))
     if (!collection.id)
       patch.attribute(

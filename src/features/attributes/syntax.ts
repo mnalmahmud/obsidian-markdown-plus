@@ -1,4 +1,4 @@
-import { literal, type NativeNode } from '../../core/syntax';
+import { inline, literal, type NativeNode } from '../../core/syntax';
 import {
   attributeEnd,
   parseAttributes,
@@ -72,18 +72,6 @@ function spanToken(this: InlineParser, eat: Eat, source: string, silent?: boolea
 }
 spanToken.locator = (source: string, from: number) => source.indexOf('[', from);
 
-const inline = new Set([
-  'link',
-  'ilink',
-  'linkReference',
-  'image',
-  'imageReference',
-  'inlineCode',
-  'iembed',
-  'emphasis',
-  'strong',
-  'delete',
-]);
 const eligible = (node?: NativeNode) =>
   node &&
   ![

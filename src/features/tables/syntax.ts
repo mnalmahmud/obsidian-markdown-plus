@@ -1,27 +1,17 @@
-import type { NativeNode } from '../../core/syntax';
+import { blockElement, literal, type NativeNode } from '../../core/syntax';
 import { nativeLinePoint, nativeBlockLines, type NativeBlockParser } from '../../core/fragments';
 import { advancePoint, type SourcePoint } from '../../core/positions';
 import { gridGeometry, multilineGeometry, VisualLine } from './geometry';
 import { parseAttributes, safeAttributes } from '../../document/attributes';
 import type { SyntaxFeature } from '../../document/feature';
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
-const element = (
-  tag: string,
-  children: NativeNode[],
-  properties: Record<string, unknown> = {},
-): NativeNode => ({
-  type: 'paragraph',
-  data: { hName: tag, hProperties: properties },
-  content: 'blocks',
-  children,
-});
 
 type TableGroup = 'thead' | 'tbody' | 'tfoot';
 /** Put consecutive rows of one kind under a single table section. */
 function tableGroups(rows: NativeNode[], kinds: TableGroup[]): NativeNode[] {
   const groups: NativeNode[] = [];
   rows.forEach((row, index) => {
-    if (groups.at(-1)?.data?.hName !== kinds[index]) groups.push(element(kinds[index], []));
+    if (groups.at(-1)?.data?.hName !== kinds[index]) groups.push(blockElement(kinds[index], []));
     groups.at(-1)!.children!.push(row);
   });
   return groups;
@@ -78,7 +68,7 @@ function extendedTable(this: NativeBlockParser, eat: Eat, source: string, silent
           })),
         );
         const header = row < geometry.head;
-        const result = element(header ? 'th' : 'td', children, {
+        const result = blockElement(header ? 'th' : 'td', children, {
           'data-extended-markdown-column': String(cell.column),
           ...(cell.rowspan > 1 ? { rowSpan: cell.rowspan } : {}),
           ...(cell.colspan > 1 ? { colSpan: cell.colspan } : {}),
@@ -98,7 +88,7 @@ function extendedTable(this: NativeBlockParser, eat: Eat, source: string, silent
     const origin = geometry.rowLines[row],
       from = nativeLinePoint(this, start, origin);
     const positions = cells.flatMap((cell) => (cell.position ? [cell.position] : []));
-    const node = element('tr', cells);
+    const node = blockElement('tr', cells);
     node.position = {
       start: from,
       end: positions.reduce(
@@ -110,15 +100,17 @@ function extendedTable(this: NativeBlockParser, eat: Eat, source: string, silent
   }
   const columns = geometry.widths.reduce((a, b) => a + b, 0),
     children = [
-      element(
+      blockElement(
         'colgroup',
-        geometry.widths.map((w) => element('col', [], { style: `width:${(w / columns) * 100}%` })),
+        geometry.widths.map((w) =>
+          blockElement('col', [], { style: `width:${(w / columns) * 100}%` }),
+        ),
       ),
     ];
   if (silent) return true;
   children.push(...tableGroups(rows, kinds));
   const consumed = offsets[last] + raw[last].length;
-  const table = element('table', children, {
+  const table = blockElement('table', children, {
     className: 'extended-markdown-table',
     style: 'width:100%',
   });
@@ -213,10 +205,10 @@ function mergeCells(table: NativeNode): void {
 function nativePipe(node: NativeNode): void {
   const align = (node as NativeNode & { align?: string[] }).align;
   const rows = (node.children ?? []).map((row, index) => ({
-    ...element(
+    ...blockElement(
       'tr',
       (row.children ?? []).map((cell, column) => ({
-        ...element(index === 0 ? 'th' : 'td', cell.children ?? [], {
+        ...blockElement(index === 0 ? 'th' : 'td', cell.children ?? [], {
           ...(index === 0 ? { scope: 'col' } : {}),
           'data-extended-markdown-column': String(column),
           ...(align?.[column] ? { style: `text-align:${align[column]}` } : {}),
@@ -277,11 +269,7 @@ function needsDocument(node: NativeNode): boolean {
 }
 
 function enhanceTables(root: NativeNode): void {
-  if (
-    !root.children ||
-    ['code', 'inlineCode', 'html', 'comment', 'math', 'inlineMath', 'yaml'].includes(root.type)
-  )
-    return;
+  if (!root.children || literal.has(root.type)) return;
   root.children.forEach(enhanceTables);
   for (const node of root.children) if (node.type === 'table') mergeCells(node);
   for (let i = 0; i < root.children.length; i++) {

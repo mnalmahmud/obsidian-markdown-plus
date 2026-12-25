@@ -1,6 +1,6 @@
 import { citationAffixes } from './affixes';
 import type { SourcePoint } from '../../core/positions';
-import type { NativeNode } from '../../core/syntax';
+import { literal, type NativeNode } from '../../core/syntax';
 import {
   parseCitation,
   type CitationEnvironment,
@@ -85,9 +85,7 @@ function prepareCitations(root: NativeNode, environment?: CitationEnvironment) {
       }
       return;
     }
-    if (
-      !['code', 'inlineCode', 'html', 'comment', 'yaml', 'math', 'inlineMath'].includes(node.type)
-    )
+    if (!literal.has(node.type))
       node.children?.forEach((child) =>
         visit(child, withinNote || node.type === 'footnote' || node.type === 'footnoteDefinition'),
       );

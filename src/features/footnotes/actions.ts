@@ -3,6 +3,7 @@ import { registerRename, type AnalyzeDocument } from '../../view/rename';
 import { copyWithFootnotes, pasteWithFootnotes } from './clipboard-text';
 import { footnoteJump, renumberFootnotes } from './numbering-text';
 import { footnoteAt, renameFootnote } from './rename-text';
+import { applyEdits } from '../../view/insert';
 
 export function registerFootnoteActions(
   plugin: Plugin,
@@ -45,14 +46,7 @@ export function registerFootnoteActions(
       const plan = renumberFootnotes(model, analyze);
       if ('error' in plan) new Notice(plan.error);
       else if (!plan.changes.length) new Notice('The footnotes are already in order.');
-      else
-        editor.transaction({
-          changes: plan.changes.map(({ from, to, text }) => ({
-            from: editor.offsetToPos(from),
-            to: editor.offsetToPos(to),
-            text,
-          })),
-        });
+      else applyEdits(editor, plan.changes);
       return true;
     },
   });

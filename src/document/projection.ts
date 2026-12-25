@@ -1,6 +1,6 @@
 import type { DocumentModel, Span, FootnoteDefinition } from '../core/types';
 
-export interface SourceSegment extends Span {
+interface SourceSegment extends Span {
   origin: number;
 }
 export interface Projection {

@@ -6,7 +6,7 @@ export interface Cell {
   colspan: number;
   lines: { row: number; from: number; to: number }[];
 }
-export interface TableGeometry {
+interface TableGeometry {
   cells: Cell[];
   rows: number;
   rowLines: number[];

@@ -7,9 +7,15 @@ import {
 } from '@codemirror/state';
 import { ViewPlugin, type EditorView } from '@codemirror/view';
 import { editorLivePreviewField } from 'obsidian';
-import type { DocumentModel } from '../core/types';
+import { intersects } from '../core/positions';
+import type { DocumentModel, Span } from '../core/types';
 
 export const refreshExtendedMarkdown = StateEffect.define<null>();
+
+/** Whether a cursor or selection touches this text, so that the editor shows its source. */
+export const selected = (state: EditorState, span: Span) =>
+  state.selection.ranges.some((range) => intersects(range, span));
+
 interface Host {
   analyze(source: string): DocumentModel;
   analyzeAsync?(source: string): Promise<DocumentModel>;

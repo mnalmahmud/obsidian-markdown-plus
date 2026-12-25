@@ -1,13 +1,13 @@
 import type { DocumentModel, ListModel, ListItem, FootnoteModel, Span } from '../core/types';
 import { sourceOffset, type Projection } from './projection';
 
-export interface ListIdentity {
+interface ListIdentity {
   document?: string;
   key?: string;
   index?: number;
   items: { key?: string; index?: number }[];
 }
-export interface BoundList {
+interface BoundList {
   list: ListModel;
   items: readonly ListItem[];
 }

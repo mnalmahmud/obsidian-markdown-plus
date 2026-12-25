@@ -1,5 +1,5 @@
 import { isNativeBlock } from '../core/native-blocks';
-import type { NativeDocument, NativeNode } from '../core/syntax';
+import { inline, literal, type NativeDocument, type NativeNode } from '../core/syntax';
 import type { CodeNotes, Markup, Metadata, Span, ProtectedRange } from '../core/types';
 import { SourceText } from '../core/source';
 import type { DocumentNode, DocumentStructure } from '../core/structure';
@@ -97,18 +97,7 @@ export function documentStructure(
                 node.presentation.tag !== undefined ||
                 node.presentation.text !== undefined ||
                 node.data?.hName === 'span' ||
-                [
-                  'link',
-                  'ilink',
-                  'linkReference',
-                  'image',
-                  'imageReference',
-                  'iembed',
-                  'inlineCode',
-                  'strong',
-                  'emphasis',
-                  'delete',
-                ].includes(node.type)
+                inline.has(node.type)
                   ? ('inline' as const)
                   : ('block' as const),
               preview: false as const,
@@ -136,8 +125,7 @@ export function documentStructure(
         }),
       });
     }
-    if (['comment', 'html', 'code', 'inlineCode', 'math', 'inlineMath', 'yaml'].includes(node.type))
-      return;
+    if (literal.has(node.type)) return;
     if (node.div && node.position)
       markup.push({
         from: point(node.position.start),
@@ -160,14 +148,8 @@ export function documentStructure(
   collectMarkup(tree);
 
   const protectedRanges: ProtectedRange[] = [];
-  const literal = new Set([
-    'code',
-    'inlineCode',
-    'html',
-    'comment',
-    'math',
-    'inlineMath',
-    'yaml',
+  const opaque = new Set([
+    ...literal,
     'ilink',
     'iembed',
     'image',
@@ -189,7 +171,7 @@ export function documentStructure(
       from: point(node.position.start),
       to: point(node.position.end),
     };
-    if (range && literal.has(node.type)) protectedRanges.push({ ...range, kind: node.type });
+    if (range && opaque.has(node.type)) protectedRanges.push({ ...range, kind: node.type });
     const fences = node.fences?.map((p) => ({ from: point(p.start), to: point(p.end) }));
     const value: {
       -readonly [Key in keyof DocumentNode]: DocumentNode[Key];

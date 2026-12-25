@@ -1,6 +1,7 @@
 import type {
   CitationItem,
   CitationSyntax,
+  HeadingOutline,
   ListConvention,
   ReferenceKind,
   NumberingState,
@@ -16,6 +17,20 @@ export const literal: ReadonlySet<string> = new Set([
   'html',
   'comment',
   'yaml',
+]);
+
+/** Nodes that stand inside a paragraph. */
+export const inline: ReadonlySet<string> = new Set([
+  'link',
+  'ilink',
+  'linkReference',
+  'image',
+  'imageReference',
+  'inlineCode',
+  'iembed',
+  'emphasis',
+  'strong',
+  'delete',
 ]);
 
 interface Position {
@@ -46,15 +61,7 @@ export interface NativeNode {
     kind: 'toc' | 'fig' | 'tbl' | 'lst' | 'footnotes';
     levels?: number[];
   };
-  outline?: {
-    index: number;
-    title: string;
-    ordinal: number;
-    parts: (number | string)[];
-    numbers?: (number | string)[];
-    unnumbered: boolean;
-    excluded: boolean;
-  };
+  outline?: HeadingOutline;
   referenceOptions?: ReferenceOptions;
   numberingEnd?: NumberingState;
   codeNotes?: {
@@ -135,3 +142,21 @@ export interface NativeSections {
 
 export const nativeSectionHtml = (result: NativeSections): string[] =>
   result.sections.map((section) => section.html);
+
+/** An HTML element that holds blocks. */
+export const blockElement = (
+  tag: string,
+  children: NativeNode[],
+  properties: Record<string, unknown> = {},
+): NativeNode => ({
+  type: 'paragraph',
+  data: { hName: tag, hProperties: properties },
+  content: 'blocks',
+  children,
+});
+
+/** Whether the headings in this node are sections of the note. */
+export const holdsSections = (node: NativeNode) =>
+  !node.table &&
+  !node.review &&
+  !['blockquote', 'list', 'listItem', 'footnoteDefinition', 'table'].includes(node.type);

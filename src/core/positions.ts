@@ -1,6 +1,10 @@
 import type { NativeNode } from './syntax';
+import type { Span } from './types';
 export type SourcePoint = NonNullable<NativeNode['position']>['start'];
 
+export function intersects(a: Span, b: Span): boolean {
+  return a.from <= b.to && a.to >= b.from;
+}
 export function advancePoint(start: SourcePoint, source: string): SourcePoint {
   const lines = source.split('\n');
   return {

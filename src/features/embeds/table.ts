@@ -62,7 +62,7 @@ export function findCells({ head, rows }: Grid, name: string): HTMLElement[] {
 }
 
 /** The shortest name that leads to this place only. */
-export function cellName(grid: Grid, row: number, column: number): string | undefined {
+function cellName(grid: Grid, row: number, column: number): string | undefined {
   const cells = grid.rows[row] ?? [],
     end = label(grid.head[column]);
   if (!label(cells[0]) || !end) return;

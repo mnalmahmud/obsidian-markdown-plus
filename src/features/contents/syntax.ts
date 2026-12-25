@@ -1,20 +1,10 @@
-import { literal, type NativeNode } from '../../core/syntax';
+import { blockElement, holdsSections, literal, type NativeNode } from '../../core/syntax';
 import type { SyntaxFeature } from '../../document/feature';
 import type { SourcePoint } from '../../core/positions';
 import { referenceLabel } from '../../document/references';
 
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
 const text = (value: string): NativeNode => ({ type: 'text', value });
-const element = (
-  tag: string,
-  children: NativeNode[],
-  properties: Record<string, unknown> = {},
-): NativeNode => ({
-  type: 'paragraph',
-  content: 'blocks',
-  data: { hName: tag, hProperties: properties },
-  children,
-});
 /** Only standalone collection markers claim blocks; native literal containers run first. */
 function collectionToken(eat: Eat, source: string, silent?: boolean) {
   const line = source.split('\n', 1)[0];
@@ -27,7 +17,7 @@ function collectionToken(eat: Eat, source: string, silent?: boolean) {
     ? 'toc'
     : ({ figures: 'fig', tables: 'tbl', listings: 'lst' } as const)[list![1] as 'figures'];
   return eat(line)({
-    ...element('nav', []),
+    ...blockElement('nav', []),
     collection: {
       kind,
       ...(toc?.[1]
@@ -83,11 +73,7 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
     }
     if (node.outline) headings.push(node);
     if (node.documentTarget && !node.documentTarget.subfigure && !hidden) targets.push(node);
-    const nested =
-      sections &&
-      !node.table &&
-      !node.review &&
-      !['blockquote', 'list', 'listItem', 'footnoteDefinition', 'table'].includes(node.type);
+    const nested = sections && holdsSections(node);
     const visibility: { depth: number; hidden: boolean }[] = [];
     for (const child of node.children ?? []) {
       if (nested && child.type === 'heading' && child.depth) {
@@ -110,7 +96,7 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
       attributes = node.presentation?.attributes ?? {},
       ordered =
         collection.kind !== 'toc' || !!attributes.className?.split(/\s+/).includes('numbered'),
-      list = element(ordered ? 'ol' : 'ul', []);
+      list = blockElement(ordered ? 'ol' : 'ul', []);
     if (collection.kind === 'toc') {
       const stack = [{ depth: 0, list }];
       for (const heading of headings) {
@@ -122,13 +108,13 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
         while (stack.length > 1 && heading.depth! < stack.at(-1)!.depth) stack.pop();
         const current = stack.at(-1)!;
         if (heading.depth! > current.depth && current.list.children!.length) {
-          const nested = element(ordered ? 'ol' : 'ul', []);
+          const nested = blockElement(ordered ? 'ol' : 'ul', []);
           current.list.children!.at(-1)!.children!.push(nested);
           stack.push({ depth: heading.depth!, list: nested });
         } else if (!current.list.children!.length) current.depth = heading.depth!;
         stack.at(-1)!.list.children!.push(
-          element('li', [
-            element('a', [text(heading.outline!.title)], {
+          blockElement('li', [
+            blockElement('a', [text(heading.outline!.title)], {
               href: '#extended-markdown-heading-' + heading.outline!.index,
               'data-extended-markdown-heading-link': String(heading.outline!.index),
             }),
@@ -140,8 +126,8 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
         if (target.documentTarget!.kind !== collection.kind) continue;
         if (target.documentTarget!.caption === undefined) continue;
         list.children!.push(
-          element('li', [
-            element(
+          blockElement('li', [
+            blockElement(
               'a',
               [
                 text(
@@ -186,7 +172,7 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
     node.children = [
       ...(title
         ? [
-            element(titleHeading ? 'h' + titleHeading[1].length : 'h1', [
+            blockElement(titleHeading ? 'h' + titleHeading[1].length : 'h1', [
               text(titleHeading ? title.slice(titleHeading[0].length) : title),
             ]),
           ]

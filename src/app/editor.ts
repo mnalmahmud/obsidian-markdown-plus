@@ -7,6 +7,7 @@ import {
   type DecorationSet,
 } from '@codemirror/view';
 import { editorLivePreviewField } from 'obsidian';
+import { intersects } from '../core/positions';
 import type { Span, DocumentModel } from '../core/types';
 import type { NumberingRegistry } from '../core/registry';
 import { directionOf } from '../core/context';
@@ -28,9 +29,6 @@ interface Marker extends Span {
   source: string;
   dir?: string;
   inline?: boolean;
-}
-function intersects(a: Span, b: Span): boolean {
-  return a.from <= b.to && a.to >= b.from;
 }
 class OrdinalWidget extends WidgetType {
   constructor(

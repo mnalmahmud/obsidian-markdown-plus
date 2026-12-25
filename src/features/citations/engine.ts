@@ -50,7 +50,7 @@ export function readBibliography(source: string): BibliographyItem[] {
 export function citationStyle(style: string): string {
   return assets.styles[style as keyof typeof assets.styles] ?? style;
 }
-export function citationLocale(locale: string): string {
+function citationLocale(locale: string): string {
   const locales = assets.locales as Record<string, string>;
   return locales[locale] ?? locales[locale.split('-')[0]] ?? locales['en-US'];
 }

@@ -18,6 +18,7 @@ import {
 } from 'obsidian';
 import { blockLabelKind, targetName } from '../../document/references';
 import { numbersChanged, type FeatureHost } from '../../view/feature';
+import { selected } from '../../view/analysis';
 
 /** The note that a link such as `#^fig-flow` or `Other note#^fig-flow` leads to. */
 function linkedNote(host: FeatureHost, link: string, sourcePath: string) {
@@ -207,7 +208,7 @@ export function editorBlockLinks(host: FeatureHost) {
               const link = match[1] + match[2],
                 label = this.labels.get(link);
               this.links.add(link);
-              if (label && !state.selection.ranges.some((s) => s.from <= to && s.to >= from))
+              if (label && !selected(state, { from, to }))
                 output.push(
                   Decoration.replace({
                     widget: new LinkLabel((match[1] && match[1] + ' > ') + label, link, info),

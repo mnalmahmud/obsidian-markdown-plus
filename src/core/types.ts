@@ -208,9 +208,20 @@ export interface FormatResult {
   readonly suffix: string;
 }
 
-export interface DocumentIndexes {
+interface DocumentIndexes {
   readonly proseLines: ReadonlySet<number>;
   readonly items: ReadonlyMap<number, { list: ListModel; item: ListItem }>;
   readonly identifiers: ReadonlyMap<string, FootnoteModel>;
   readonly definitions: ReadonlyMap<string, FootnoteDefinition>;
+}
+
+/** A numbered heading, and its place in the contents list. */
+export interface HeadingOutline {
+  index: number;
+  title: string;
+  ordinal: number;
+  parts: (number | string)[];
+  numbers?: (number | string)[];
+  unnumbered: boolean;
+  excluded: boolean;
 }

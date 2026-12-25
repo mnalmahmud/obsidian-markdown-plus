@@ -3,7 +3,7 @@ import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view
 import { editorInfoField, editorLivePreviewField, sanitizeHTMLToDom } from 'obsidian';
 import type { DocumentModel } from '../../core/types';
 import type { CitationResult } from '../../document/citations';
-import { editorAnalysis } from '../../view/analysis';
+import { editorAnalysis, selected } from '../../view/analysis';
 import { citationContents } from './content';
 import { createHover } from '../../view/hover';
 
@@ -62,12 +62,7 @@ export function citationEditor(host: Host): Extension {
       formatted = document && host.formatCitations(document);
     if (document && !composing && state.field(editorLivePreviewField, false) && formatted) {
       for (const citation of document.citations) {
-        if (
-          state.selection.ranges.some(
-            (selection) => selection.from <= citation.to && selection.to >= citation.from,
-          )
-        )
-          continue;
+        if (selected(state, citation)) continue;
         if (citation.ordinal) {
           const author = formatted.authors['c' + citation.index];
           if (author)

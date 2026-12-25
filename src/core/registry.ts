@@ -2,7 +2,7 @@ import systems from '../generated/numbering.json';
 import { formatRbnf } from './rbnf';
 import type { FormatResult } from './types';
 
-export interface NumberingSystem {
+interface NumberingSystem {
   type: string;
   digits?: string;
   rules?: string;
