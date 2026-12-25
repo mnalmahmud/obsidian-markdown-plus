@@ -62,7 +62,7 @@ You need Obsidian 1.9.10 or later. The plugin is tested on desktop, but not yet 
 2. Search for **Markdown Plus**.
 3. Choose **Install**, then **Enable**.
 
-To install it by hand, put `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/mnalmahmud/obsidian-markdown-plus/releases/latest) in the folder `.obsidian/plugins/markdown-plus/` of your vault.
+The plugin is new. If Obsidian doesn't list it yet, [add its files yourself](https://mnalmahmud.github.io/obsidian-markdown-plus/getting-started/#if-you-cant-find-it-in-obsidian).
 
 ## Help and contribute
 
