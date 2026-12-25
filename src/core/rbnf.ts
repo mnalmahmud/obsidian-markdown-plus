@@ -5,10 +5,9 @@ class Formatter extends RuleBasedNumberFormat {
   fallback?: (pattern: string) => void;
   override createNumberFormat(pattern: string) {
     const base = super.createNumberFormat(pattern);
-    const format =
-      pattern === '#,##,##0'
-        ? new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format
-        : base.format.bind(base);
+    const native =
+      pattern === '#,##,##0' ? new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }) : base;
+    const format = (n: number) => native.format(n);
     return {
       ...base,
       format: (n: number) => {

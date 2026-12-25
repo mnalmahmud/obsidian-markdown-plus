@@ -133,7 +133,7 @@ export function installNativeDriver(
         plain = false;
       }
     },
-    render(source: string, root: NativeNode) {
+    render: (source: string, root: NativeNode) => {
       provided = JSON.parse(JSON.stringify(root)) as NativeNode;
       const restore = (node: NativeNode) => {
         if (node.renderNode) {

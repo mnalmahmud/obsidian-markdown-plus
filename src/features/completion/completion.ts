@@ -16,7 +16,7 @@ export interface Completion {
   insert: string;
   description: string;
 }
-const plainKey = /^[\p{L}\p{N}_]+(?:[:.#$%&+?<>~\/-][\p{L}\p{N}_]+)*$/u;
+const plainKey = /^[\p{L}\p{N}_]+(?:[:.#$%&+?<>~/-][\p{L}\p{N}_]+)*$/u;
 const classes = [
   'align-left',
   'align-right',
@@ -56,7 +56,7 @@ export function completionTrigger(line: string): CompletionTrigger | undefined {
   const example = /\(@([\p{L}\p{N}_-]*)$/u.exec(line);
   if (example && !escaped(line, example.index))
     return { family: 'examples', query: example[1], from: line.length - example[1].length };
-  const reference = /(-?@)(\{[^{}\r\n]*|[\p{L}\p{N}_:.#$%&+?<>~\/-]*)$/u.exec(line);
+  const reference = /(-?@)(\{[^{}\r\n]*|[\p{L}\p{N}_:.#$%&+?<>~/-]*)$/u.exec(line);
   if (
     reference &&
     !escaped(line, reference.index) &&
@@ -215,7 +215,7 @@ export function completionEdit(
     if (trigger.query.startsWith('{')) {
       const close = tail.indexOf('}');
       if (close >= 0) to += close + 1;
-    } else to += /^[\p{L}\p{N}_]*(?:[:.#$%&+?<>~\/-][\p{L}\p{N}_]+)*/u.exec(tail)![0].length;
+    } else to += /^[\p{L}\p{N}_]*(?:[:.#$%&+?<>~/-][\p{L}\p{N}_]+)*/u.exec(tail)![0].length;
     if (trigger.query.startsWith('{') || !plainKey.test(text)) text = '{' + text + '}';
     const before = line.slice(0, trigger.from);
     if (to === line.length && before.lastIndexOf('[') > before.lastIndexOf(']')) {

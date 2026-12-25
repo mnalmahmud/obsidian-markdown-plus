@@ -406,7 +406,7 @@ function enhanceReferences(
               delete oldMarker!.data!.hProperties!['data-markdown-plus-reference-target'];
             }
             delete node.documentTarget;
-            delete marker!.data.hProperties!['data-markdown-plus-reference-target'];
+            delete marker!.data.hProperties['data-markdown-plus-reference-target'];
             targets.set(id, undefined);
             report(`Duplicate document reference: ${id}`);
           } else targets.set(id, node);
@@ -484,7 +484,7 @@ function enhanceReferences(
             },
           },
           children: [{ type: 'text', value: part.text }],
-        } as NativeNode,
+        },
       ]);
       node.presentation = { feature: 'crossReferences', text, attributes: {}, hidden: [] };
     } else if (!literal.has(node.type)) node.children?.forEach(references);

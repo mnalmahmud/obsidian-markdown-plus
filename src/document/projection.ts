@@ -91,7 +91,7 @@ export function projectDocument(
     // Without its parent, a nested list item would be read as code.
     indent = /^[ \t]+(?=(?:[-*+]|\d+[.)])[ \t])/.exec(body.slice(marks(body).length))?.[0] ?? '';
   let origin = attributeStart;
-  for (const line of indent || quote ? body.split(/(?<=\n)/) : [body]) {
+  for (const line of indent || quote ? (body.match(/[^\n]*\n|[^\n]+/g) ?? ['']) : [body]) {
     const mark = marks(line),
       skipped = mark.length + (line.startsWith(indent, mark.length) ? indent.length : 0),
       start = source.length;

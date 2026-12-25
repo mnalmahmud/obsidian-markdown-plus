@@ -25,8 +25,8 @@ function codeRows(code: HTMLElement, patch: PresentationPatch): HTMLElement[] {
     // The same element as the code, so that a theme gives both the same size and wrapping.
     layer = document.createElement('code');
   layer.className = 'markdown-plus-code-rows';
-  const rows = code
-    .textContent!.replace(/\n$/, '')
+  const rows = code.textContent
+    .replace(/\n$/, '')
     .split('\n')
     .map((line) => {
       const row = document.createElement('span');
@@ -118,7 +118,7 @@ function presentCodeNotes({ root, binding, registry, patch }: ReadingContext) {
       block: number;
       lines: [line: number, numbers: number[]][];
     };
-    const text = code.textContent!.replace(/\n$/, ''),
+    const text = code.textContent.replace(/\n$/, ''),
       notes = binding.document.codeNotes?.find((notes) => notes.text === text),
       rows = codeRows(code, patch);
     for (const [line, numbers] of lines) {

@@ -73,7 +73,7 @@ export function createBlockExtension(host: Host): Extension {
       path = state.field(editorInfoField, false)?.file?.path ?? '';
     if (model && !composing && state.field(editorLivePreviewField, false)) {
       let paths = templates.get(model);
-      if (!paths) templates.set(model, (paths = new Map()));
+      if (!paths) templates.set(model, (paths = new Map<string, readonly Range<Decoration>[]>()));
       let candidates = paths.get(path);
       if (!candidates) {
         candidates = model.blocks

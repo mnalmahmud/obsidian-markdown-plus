@@ -23,8 +23,8 @@ export interface CitationRequest extends CitationSyntax {
 }
 export function readBibliography(source: string): BibliographyItem[] {
   const text = source.trimStart(),
-    parsed = /^[\[{]/.test(text)
-      ? JSON.parse(text)
+    parsed = /^[[{]/.test(text)
+      ? (JSON.parse(text) as BibliographyItem | BibliographyItem[])
       : new Cite(text, {
           forceType: '@biblatex/text',
           generateGraph: false,
@@ -48,10 +48,10 @@ export function readBibliography(source: string): BibliographyItem[] {
   return items;
 }
 export function citationStyle(style: string): string {
-  return assets.styles[style as keyof typeof assets.styles] ?? style;
+  return assets.styles[style] ?? style;
 }
 function citationLocale(locale: string): string {
-  const locales = assets.locales as Record<string, string>;
+  const { locales } = assets;
   return locales[locale] ?? locales[locale.split('-')[0]] ?? locales['en-US'];
 }
 export function formatCitations(
@@ -71,8 +71,8 @@ export function formatCitations(
   const uncited = options.uncited?.includes('*') ? [...references.keys()] : (options.uncited ?? []);
   engine.updateUncitedItems(uncited.filter((id) => references.has(id)));
   const before: [string, number][] = [],
-    clusters: Record<string, string> = Object.create(null),
-    authors: Record<string, string> = Object.create(null);
+    clusters: Record<string, string> = Object.create(null) as Record<string, string>,
+    authors: Record<string, string> = Object.create(null) as Record<string, string>;
   const separateAuthors =
     engine.opt.xclass === 'note' ||
     /<category\b[^>]*citation-format=["'](?:numeric|label)["']/.test(style);
@@ -121,7 +121,7 @@ export function formatCitations(
           : html;
   }
   const bibliography = engine.makeBibliography(),
-    entries: Record<string, string> = Object.create(null);
+    entries: Record<string, string> = Object.create(null) as Record<string, string>;
   let html = '';
   if (bibliography) {
     const ids = bibliography[0].entry_ids as string[][];

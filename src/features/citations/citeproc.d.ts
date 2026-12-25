@@ -4,12 +4,7 @@ declare module 'citeproc' {
     citationItems: import('../../document/citations').CitationItem[];
     properties: { noteIndex: number; mode?: 'composite' | 'author-only'; infix?: string };
   }
-  class Engine {
-    constructor(
-      system: { retrieveItem(id: string): unknown; retrieveLocale(locale: string): string },
-      style: string,
-      locale?: string,
-    );
+  interface Engine {
     opt: { xclass: 'note' | 'in-text' };
     updateItems(ids: string[]): void;
     updateUncitedItems(ids: string[]): void;
@@ -21,6 +16,12 @@ declare module 'citeproc' {
     makeBibliography(): false | [Record<string, unknown>, string[]];
     setOutputFormat(format: 'html' | 'text'): void;
   }
-  const CSL: { Engine: typeof Engine };
+  const CSL: {
+    Engine: new (
+      system: { retrieveItem(id: string): unknown; retrieveLocale(locale: string): string },
+      style: string,
+      locale?: string,
+    ) => Engine;
+  };
   export default CSL;
 }

@@ -16,7 +16,7 @@ export interface CitationResult {
   noteStyle: boolean;
   missing: string[];
 }
-const plainKey = /^[\p{L}\p{N}_]+(?:[:.#$%&+?<>~\/-][\p{L}\p{N}_]+)*/u;
+const plainKey = /^[\p{L}\p{N}_]+(?:[:.#$%&+?<>~/-][\p{L}\p{N}_]+)*/u;
 function key(source: string) {
   const match = /^(-?)@/.exec(source);
   if (!match) return;

@@ -31,9 +31,9 @@ export async function renderBlock(
   if (document.metadata.lang) element.lang = document.metadata.lang;
   if (document.metadata.dir) element.dir = document.metadata.dir;
   const compiled = host.documents.renderBlock(document, markup);
-  const template = element.ownerDocument.createElement('template');
-  template.innerHTML = compiled.html;
-  for (const child of [...template.content.children])
+  // With its body tag, the parser also keeps elements that belong in a head where they are.
+  const { body } = new DOMParser().parseFromString('<body>' + compiled.html, 'text/html');
+  for (const child of [...body.children])
     if (child.matches('.footnotes, pre.frontmatter')) child.remove();
   const reference = (target: EventTarget | null) => {
     const anchor = (target as Element)?.closest?.<HTMLElement>('[data-markdown-plus-footnote]');
@@ -96,7 +96,7 @@ export async function renderBlock(
   if (cancelled || !host.active()) return;
   await host.reading.renderContent(
     element,
-    template.innerHTML,
+    body.innerHTML,
     new RenderBinding(document, compiled.document),
     file.path,
     component,

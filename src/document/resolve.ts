@@ -105,8 +105,8 @@ export function resolveDocument(
     quoted: Record<string, Span & { quote: number }>;
   } = {
     headings: [],
-    blocks: Object.create(null),
-    quoted: Object.create(null),
+    blocks: Object.create(null) as Record<string, Span>,
+    quoted: Object.create(null) as Record<string, Span & { quote: number }>,
   };
   const inherited = (scope: Scope) => scope.context ?? scope.headings.at(-1)?.context ?? base;
   const local = (override: Metadata | undefined, natural: Context, scope: Scope) => {

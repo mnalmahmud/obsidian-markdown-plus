@@ -18,7 +18,7 @@ These were removed on purpose, so please don't add them again: `{:.class}`, `{:t
 
 ## Build
 
-Use Node 24+, pnpm 12+ and Python 3. The first build downloads pinned standards data.
+Use Node 24+ and pnpm 12+. The first build downloads pinned standards data.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -67,7 +67,7 @@ On other systems, set `OBSIDIAN_ASAR` to the `resources/obsidian.asar` of your i
 
 | Command                        | What it does                                                                           |
 | ------------------------------ | -------------------------------------------------------------------------------------- |
-| `pnpm check`                   | Checks formatting and types, builds, and runs the fast tests                           |
+| `pnpm check`                   | Checks formatting, types and Obsidian's plugin rules, builds, and runs the fast tests  |
 | `pnpm test:host --pdf --fonts` | Tests both versions of Obsidian itself, with PDF export (needs Poppler)                |
 | `node tests/compare.mjs HEAD`  | Lists the notes that render differently than in a commit                               |
 | `pnpm test:conformance`        | Compares shared syntax with Pandoc. Set `PANDOC` to the version in `tests/pandoc.json` |

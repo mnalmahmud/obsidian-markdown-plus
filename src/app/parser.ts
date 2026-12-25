@@ -1,6 +1,6 @@
 import type { createFrontmatterReader } from '../core/frontmatter';
 import type { NativeDocument, NativeNode } from '../core/syntax';
-import { replaceMethod } from '../core/hooks';
+import { dataProperty, replaceMethod, type NativeFunction } from '../core/hooks';
 import type { SyntaxOptions, SyntaxResources } from '../document/feature';
 import { installNativeSemantics } from './pipeline';
 import type { NativeSections } from '../core/syntax';
@@ -17,7 +17,7 @@ interface ParseRequest {
 
 function reply(target: Worker, data: NativeSections) {
   // Match Worker timing: never reply on the postMessage call stack.
-  setTimeout(() => target.dispatchEvent(new MessageEvent('message', { data })), 0);
+  window.setTimeout(() => target.dispatchEvent(new MessageEvent('message', { data })), 0);
 }
 
 const unloaded = Error('Native worker unloaded'),
@@ -33,7 +33,7 @@ class NativeWorker {
   private pending?: {
     resolve(value: unknown): void;
     reject(error: unknown): void;
-    timer: ReturnType<typeof setTimeout>;
+    timer: number;
   };
   private readonly ready: Promise<void>;
   private tail = Promise.resolve();
@@ -42,7 +42,7 @@ class NativeWorker {
     options: Record<string, unknown>,
     private post: Worker['postMessage'],
   ) {
-    const target = new URL(path, document.baseURI).href;
+    const target = new URL(path, window.location.href).href;
     this.url = URL.createObjectURL(new Blob([NATIVE_WORKER_SOURCE], { type: 'text/javascript' }));
     try {
       this.worker = new Worker(this.url);
@@ -64,7 +64,7 @@ class NativeWorker {
     const pending = this.pending;
     if (!pending) return;
     this.pending = undefined;
-    clearTimeout(pending.timer);
+    window.clearTimeout(pending.timer);
     if (error === undefined) pending.resolve(value);
     else pending.reject(error);
   }
@@ -79,7 +79,7 @@ class NativeWorker {
       this.pending = {
         resolve,
         reject,
-        timer: setTimeout(() => this.fail(Error('Native worker timed out')), 30000),
+        timer: window.setTimeout(() => this.fail(Error('Native worker timed out')), 30000),
       };
       try {
         Reflect.apply(this.post, this.worker, [message]);
@@ -125,11 +125,11 @@ export function installNativeParser(
   options: () => SyntaxOptions,
   readFrontmatter: ReturnType<typeof createFrontmatterReader>,
   resources: {
-    current(tree: NativeNode): SyntaxResources;
+    current: (tree: NativeNode) => SyntaxResources;
     prepare(source: string): Promise<SyntaxResources>;
   },
 ) {
-  const sync = (renderer as { prototype?: { parseSync?: Function } })?.prototype?.parseSync;
+  const sync = (renderer as { prototype?: { parseSync?: NativeFunction } })?.prototype?.parseSync;
   if (typeof sync !== 'function') throw Error('Native preview parser entry point is unavailable');
   const invoke = (source: string, parseOptions?: ParseRequest['parseOptions']) => {
     let result: NativeSections | undefined;
@@ -154,8 +154,8 @@ export function installNativeParser(
     readFrontmatter,
     (error) => report(`This note is shown without extended syntax: ${String(error)}`),
   );
-  const prototype = globalThis.Worker?.prototype,
-    post = prototype?.postMessage;
+  const prototype = window.Worker?.prototype,
+    post = dataProperty(prototype, 'postMessage') as Worker['postMessage'] | undefined;
   if (typeof post !== 'function') {
     semantics.dispose();
     throw Error('Native worker transport is unavailable');
@@ -198,11 +198,11 @@ export function installNativeParser(
     const message = args[0];
     const source =
       message && typeof message === 'object'
-        ? Object.getOwnPropertyDescriptor(message, 'parseSections')?.value
+        ? (Object.getOwnPropertyDescriptor(message, 'parseSections')?.value as unknown)
         : undefined;
     const parserOptions =
       message && typeof message === 'object'
-        ? Object.getOwnPropertyDescriptor(message, 'options')?.value
+        ? (Object.getOwnPropertyDescriptor(message, 'options')?.value as unknown)
         : undefined;
     if (
       !semantics.active ||
@@ -210,7 +210,7 @@ export function installNativeParser(
       parserOptions !== semantics.options ||
       (args.length > 1 && args[1] !== undefined)
     )
-      return Reflect.apply(post, this, args);
+      return void Reflect.apply(post, this, args);
     // Match postMessage's immediate snapshot semantics before awaiting readiness
     // or another parse. Transfer-bearing messages stay on the native transport.
     const snapshot = structuredClone(message) as ParseRequest;

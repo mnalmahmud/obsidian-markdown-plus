@@ -1,3 +1,4 @@
+import type { NativeFunction } from '../../core/hooks';
 import { inline, literal, loneEquation, makeEquation, type NativeNode } from '../../core/syntax';
 import {
   attributeEnd,
@@ -403,7 +404,7 @@ function applyAttributes(root: NativeNode): void {
 }
 
 /** Keep the native fenced-code parser and processors; adjust only the info attributes. */
-function withCodeAttributes(original: Function) {
+function withCodeAttributes(original: NativeFunction) {
   const tokenizer = function (
     this: InlineParser,
     eat: Eat,

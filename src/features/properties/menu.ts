@@ -20,7 +20,7 @@ export function propertyMenu(row: HTMLElement) {
 }
 
 export function propertyTypeItem(menu: Menu, add: Parameters<Menu['addItem']>[0]) {
-  menu.addItem((item) => add(item.setSection(typeSection)));
+  menu.addItem((item) => void add(item.setSection(typeSection)));
 }
 
 export function addPropertyClipboard(menu: Menu, row: HTMLElement, field: HTMLElement | null) {

@@ -84,7 +84,7 @@ class ValueSuggestions extends EditorSuggest<Item> {
 
 interface LinkSuggestions {
   getSourcePath(): string;
-  getBlockSuggestions(run: unknown, path: string, query: string): Promise<unknown[]>;
+  getBlockSuggestions: (run: unknown, path: string, query: string) => Promise<unknown[]>;
 }
 /** Obsidian's own list after `[[Note#^` leaves out most blocks inside callouts. */
 function suggestQuoted(host: FeatureHost, suggests: readonly object[]): void {
@@ -135,7 +135,7 @@ export function suggestValues(host: FeatureHost, tables: Tables): void {
     host.app.workspace as { editorSuggest?: { suggests?: EditorSuggest<unknown>[] } }
   ).editorSuggest?.suggests;
   if (!Array.isArray(suggests)) return;
-  const at = suggests.indexOf(suggestions as EditorSuggest<unknown>);
+  const at = suggests.indexOf(suggestions);
   if (at > 0) suggests.unshift(...suggests.splice(at, 1));
   suggestQuoted(host, suggests);
 }

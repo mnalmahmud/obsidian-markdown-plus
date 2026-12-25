@@ -1,3 +1,4 @@
+import type { NativeFunction } from '../../core/hooks';
 import { blockElement, literal, type NativeNode } from '../../core/syntax';
 import { nativeLinePoint, nativeBlockLines, type NativeBlockParser } from '../../core/fragments';
 import { advancePoint, type SourcePoint } from '../../core/positions';
@@ -134,13 +135,13 @@ function extendedTable(this: NativeBlockParser, eat: Eat, source: string, silent
 }
 
 interface InlineParser {
-  tokenizeInline(source: string, point: SourcePoint): NativeNode[];
+  tokenizeInline: (source: string, point: SourcePoint) => NativeNode[];
 }
 /** Let the native paragraph tokenizer choose its boundary and parse inline content once. */
-function withTableCaptions(original: Function) {
+function withTableCaptions(original: NativeFunction) {
   const tokenizer = function (this: InlineParser, eat: Eat, source: string, silent?: boolean) {
     const prefix = /^(?: {0,3})(?:[Tt]able:|:)[ \t]+/.exec(source)?.[0];
-    if (!prefix) return Reflect.apply(original, this, [eat, source, silent]);
+    if (!prefix) return Reflect.apply(original, this, [eat, source, silent]) as unknown;
     const descriptor = Object.getOwnPropertyDescriptor(this, 'tokenizeInline'),
       inline = this.tokenizeInline;
     let first = true,

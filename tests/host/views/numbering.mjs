@@ -28,17 +28,11 @@ export async function readingNumbering() {
       ol.children.length,
     ]),
     rtl: getComputedStyle(root.querySelector('ol[data-markdown-plus-system="arab"] li')).direction,
-    sharedCounters: ['beng', 'arab'].every((system) => {
-      const list = root.querySelector(`ol[data-markdown-plus-system="${system}"]`);
-      return (
-        list.style.listStyleType.startsWith(`markdown-plus-n-${system}-`) &&
-        [...list.children].every(
-          (item) =>
-            !item.style.listStyleType &&
-            getComputedStyle(item).listStyleType === list.style.listStyleType,
-        )
-      );
-    }),
+    markers: ['beng', 'arab'].map(
+      (system) =>
+        getComputedStyle(root.querySelector(`ol[data-markdown-plus-system="${system}"] > li`))
+          .listStyleType,
+    ),
     references: labels(root),
     definitions: all(root, defs).length,
     forward: forwardHandled && links.every((link) => ids.has(link.hash.slice(1))),
@@ -74,7 +68,7 @@ export function checkNumbering(result) {
       ['roman', 12, 2],
     ],
     rtl: 'rtl',
-    sharedCounters: true,
+    markers: ['"৫. "', '"٥. "'],
     references: ['১', '১-১', '٢', '٣'],
     definitions: 3,
     forward: true,

@@ -628,3 +628,12 @@ li[data-markdown-plus-code-note].is-active {
 [dir='rtl'] .markdown-plus-margin-number {
   float: right;
 }
+
+/* Measures one CSS width inside an embed's own container. */
+.markdown-plus-width-probe {
+  display: inline-block;
+  height: 0;
+  visibility: hidden;
+  position: relative;
+  pointer-events: none;
+}

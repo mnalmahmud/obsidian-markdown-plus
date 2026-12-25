@@ -15,7 +15,7 @@ export function relocateNativeFooter(root: NativeNode, owner: NativeNode): void 
     Object.defineProperty(children, 'concat', {
       configurable: true,
       value: (...parts: (NativeNode | ConcatArray<NativeNode>)[]) => {
-        const result = Reflect.apply(concat, children, parts) as NativeNode[];
+        const result = concat.apply(children, parts);
         const at = result.findIndex(isFooter);
         if (at < 0) {
           wrap(result);

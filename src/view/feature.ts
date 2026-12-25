@@ -40,7 +40,7 @@ export interface FeatureHost extends Plugin {
   readonly ready: boolean;
   analyze(source: string): DocumentModel;
   /** Like `analyze`, but reports an error and returns nothing. */
-  tryAnalyze(source: string): DocumentModel | undefined;
+  tryAnalyze: (source: string) => DocumentModel | undefined;
   reportAnalysisError(error: unknown): void;
   formatCitations(document: DocumentModel): CitationResult | undefined;
   renderBlock(

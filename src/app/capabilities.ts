@@ -1,28 +1,10 @@
 import type { NumberingRegistry } from '../core/registry';
 
-/** Checks loading and counter support, not glyph coverage. Never changes fonts or exporter settings. */
+/** Checks font loading, not glyph coverage. Never changes fonts or exporter settings. */
 export class RenderingCapabilities {
-  private documents = new WeakSet<Document>();
   constructor(private registry: NumberingRegistry) {}
   async inspect(root: HTMLElement): Promise<void> {
     const document = root.ownerDocument;
-    if (!this.documents.has(document)) {
-      this.documents.add(document);
-      const style = document.createElement('style');
-      style.textContent =
-        '@counter-style markdown-plus-capability-probe {system:numeric;symbols:"0" "1"}';
-      try {
-        document.head.append(style);
-        if ((style.sheet?.cssRules[0] as CSSRule & { system?: string })?.system !== 'numeric')
-          this.registry.diagnostics.add(
-            'This renderer cannot validate generated numeral counters; native fallback remains active.',
-          );
-      } catch (error) {
-        this.registry.diagnostics.add(`Counter-style capability: ${String(error)}`);
-      } finally {
-        style.remove();
-      }
-    }
     const systems = new Set(
       [root, ...root.querySelectorAll<HTMLElement>('[data-markdown-plus-system]')]
         .map((node) => node.dataset.markdownPlusSystem)

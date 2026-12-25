@@ -133,7 +133,7 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
                 text(
                   referenceLabel(target.documentTarget!, String) +
                     '. ' +
-                    target.documentTarget!.caption!,
+                    target.documentTarget!.caption,
                 ),
               ],
               {

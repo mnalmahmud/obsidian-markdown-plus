@@ -1,3 +1,6 @@
+/** Any function of Obsidian's, called only through `Reflect.apply`. */
+export type NativeFunction = (this: never, ...args: never[]) => unknown;
+
 /** Inspect data properties without running getters on unrelated traced receivers. */
 export function dataProperty(value: unknown, key: PropertyKey): unknown {
   const seen = new Set<object>();

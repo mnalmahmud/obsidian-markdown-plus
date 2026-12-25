@@ -10,12 +10,12 @@ interface Receipt {
 }
 interface Frame {
   constructor: new (parser: Parser, source: string, line: number, column: number) => Frame;
-  now(): SourcePoint;
+  now: () => SourcePoint;
   eat(source: string): Receipt;
 }
 interface Descriptor {
-  fn(parser: Parser, frame: Frame, source: string, silent?: boolean): unknown;
-  block?(first: number, significant: number): boolean;
+  fn: (parser: Parser, frame: Frame, source: string, silent?: boolean) => unknown;
+  block?: (first: number, significant: number) => boolean;
   notInLink?: boolean;
 }
 interface Parser {
@@ -26,17 +26,17 @@ interface Parser {
   blockMethods: Descriptor[];
   inlineMethods: Descriptor[][];
   toOffset(line: number, column: number): number;
-  tokenizeBlock(source: string, point: SourcePoint): NativeNode[];
-  tokenizeInline(source: string, point: SourcePoint): NativeNode[];
+  tokenizeBlock: (source: string, point: SourcePoint) => NativeNode[];
+  tokenizeInline: (source: string, point: SourcePoint) => NativeNode[];
 }
 const nativeFrame = Symbol('native tokenizer frame');
 type Add = ((node: NativeNode, parent?: NativeNode) => NativeNode) & {
   reset: ((node: NativeNode, parent?: NativeNode) => NativeNode) & { test?: () => unknown };
-  test(): unknown;
+  test: () => unknown;
 };
-type Eat = ((source: string) => Add) & { now(): SourcePoint; [nativeFrame]: Frame };
+type Eat = ((source: string) => Add) & { now: () => SourcePoint; [nativeFrame]: Frame };
 type Tokenizer = ((this: Bridge, eat: Eat, source: string, silent?: boolean) => unknown) & {
-  locator?(source: string, from: number): number;
+  locator?: (source: string, from: number) => number;
   interruptsListParagraph?(line: string): boolean;
   notInLink?: boolean;
 };

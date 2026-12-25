@@ -105,7 +105,7 @@ function installNestedProperties(
     { observer: MutationObserver; owners: Map<NestedPropertyEditor, HTMLElement> }
   >();
   const cleanup = app.workspace.on('layout-change', () => {
-    requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
       // The properties of an open note leave the page while it loads or scrolls, and come back.
       const open: (HTMLElement | undefined)[] = [];
       app.workspace.iterateAllLeaves(({ view }) => {

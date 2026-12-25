@@ -126,8 +126,9 @@ function createAnalysis(host: Host) {
               if (this.active && this.view.state.field(field, false))
                 this.view.dispatch({ effects: ready.of({ ...value, document }) });
             })
-            .catch((error) => {
-              if (error?.name !== 'AbortError') host.reportAnalysisError?.(error);
+            .catch((error: unknown) => {
+              if ((error as Error | undefined)?.name !== 'AbortError')
+                host.reportAnalysisError?.(error);
             })
             .finally(() => {
               this.pending = false;

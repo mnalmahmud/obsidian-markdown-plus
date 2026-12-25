@@ -49,7 +49,7 @@ export function citationAffixes(parser: InlineParser, raw: string, start: Source
       for (const item of syntax.items)
         for (const kind of ['prefix', 'suffix'] as const) {
           if (!item[kind]) continue;
-          const html = rich(parser.tokenizeInline(item[kind]!, start));
+          const html = rich(parser.tokenizeInline(item[kind], start));
           if (html === undefined) unsupported = true;
           else if (kind === 'prefix') item.prefixMarkup = html;
           else item.suffixMarkup = html;

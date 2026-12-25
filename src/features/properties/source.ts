@@ -66,7 +66,7 @@ export function editProperty(source: string, path: PropertyPath, change: Propert
   const { document, from, text } = propertyDocument(source);
   let target = path;
   if (change.type === 'remove' || change.type === 'rename') target = path.slice(0, -1);
-  const node = target.length ? document.getIn(target, true) : document.contents;
+  const node: unknown = target.length ? document.getIn(target, true) : document.contents;
   if (!isNode(node) || !node.range) throw Error('The property no longer exists');
   if (node.anchor) throw Error('Edit anchored YAML values in source');
   const copy = node.clone();
@@ -107,7 +107,7 @@ export function editProperty(source: string, path: PropertyPath, change: Propert
     return replacementEdit(replacement, pair.key, from, text, source);
   } else {
     if (key === undefined || !copy.delete(key)) throw Error('The property no longer exists');
-    const removed = document.getIn(path, true);
+    const removed: unknown = document.getIn(path, true);
     if (isNode(removed)) refuseReused(document, removed);
   }
   return replacementEdit(copy, node, from, text, source);

@@ -8,8 +8,8 @@ import { numbersChanged } from '../../view/feature';
 import { PresentationPatch } from '../../view/patch';
 
 interface OutlineView extends FileView {
-  cachedHeadingDom: readonly { heading: HeadingCache; innerEl: HTMLElement }[];
-  getHeadings(): HeadingCache[];
+  cachedHeadingDom: readonly { heading: HeadingCache; innerEl?: HTMLElement }[];
+  getHeadings: () => HeadingCache[];
 }
 
 function outlineView(view: unknown): view is OutlineView {
@@ -59,22 +59,22 @@ function attach(
 
     patch.restore();
     patch = new PresentationPatch();
+    const rows: OutlineView['cachedHeadingDom'] = view.cachedHeadingDom;
     if (!Array.isArray(view.cachedHeadingDom)) return;
     const headings = new Map(document.outline?.map((heading) => [heading.from, heading])),
       nativeHeadings = new Set(metadata.headings);
-    for (const row of view.cachedHeadingDom) {
-      if (!row?.innerEl?.classList?.contains('tree-item-inner') || !nativeHeadings.has(row.heading))
-        continue;
-      const heading = headings.get(row.heading.position.start.offset);
-      if (!heading || heading.level !== row.heading.level) continue;
-      const text = row.innerEl.lastChild;
+    for (const { heading: native, innerEl } of rows) {
+      if (!innerEl?.classList.contains('tree-item-inner') || !nativeHeadings.has(native)) continue;
+      const heading = headings.get(native.position.start.offset);
+      if (!heading || heading.level !== native.level) continue;
+      const text = innerEl.lastChild;
       if (text?.nodeType === 3) {
         const shown = headingText((text as Text).data);
         if (shown !== (text as Text).data) patch.text(text as Text, shown);
       }
       if (heading.numbers)
         patch.attribute(
-          row.innerEl,
+          innerEl,
           'data-markdown-plus-outline-number',
           headingNumber(heading.numbers, heading.context.system, registry),
         );

@@ -4,8 +4,8 @@ import type { NativeDocument, NativeSections } from '../core/syntax';
 
 const scope = self as unknown as {
   importScripts(path: string): void;
-  onmessage(event: { data: { path: string; options: Record<string, unknown> } }): void;
-  postMessage(value: unknown): void;
+  onmessage: (event: { data: { path: string; options: Record<string, unknown> } }) => void;
+  postMessage: (value: unknown) => void;
 };
 
 scope.onmessage = ({ data: { path, options } }) => {

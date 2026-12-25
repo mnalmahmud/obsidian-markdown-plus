@@ -183,7 +183,7 @@ export class RenderedDocuments {
     root.task = task;
     for (;;) {
       await task;
-      if (!root.task || root.task === task) return;
+      if (root.task === undefined || root.task === task) return;
       task = root.task;
     }
   }

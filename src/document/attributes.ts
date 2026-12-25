@@ -26,7 +26,7 @@ export function parseAttributeList(
   rest = rest.trimStart();
   // `{:.name}` is not supported: `{.name}` is the only way to write a list.
   if (!rest || rest.startsWith(':')) return;
-  const attributes: Record<string, string> = Object.create(null),
+  const attributes: Record<string, string> = Object.create(null) as Record<string, string>,
     operations: AttributeList['operations'] = [];
   while (rest) {
     if (/^(?:-)(?:\s|$)/.test(rest)) {
@@ -76,7 +76,7 @@ export function parseAttributes(source: string): Attributes | undefined {
 
 /** Merge the attribute lists written for one element; `sequential` lists each add to the last. */
 export function resolveAttributes(sources: readonly string[], sequential = false): Attributes {
-  const result: Record<string, string> = Object.create(null);
+  const result: Record<string, string> = Object.create(null) as Record<string, string>;
   for (const source of sources) {
     const list = parseAttributeList(source);
     if (!list) continue;
@@ -126,9 +126,9 @@ export function safeAttributes(
   attributes: Attributes,
   allowId = false,
 ): Record<string, string> | undefined {
-  const result: Record<string, string> = Object.create(null);
+  const result: Record<string, string> = Object.create(null) as Record<string, string>;
   for (const [name, value] of Object.entries(attributes)) {
-    if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) return;
+    if (/[^\P{Cc}\t\n\r]/u.test(value)) return;
     if (name === 'class') result.className = value;
     else if ((textAttributes as readonly string[]).includes(name)) result[name] = value;
     else if (name === 'dir' && ['ltr', 'rtl', 'auto'].includes(value)) result.dir = value;

@@ -1,3 +1,4 @@
+import type { NativeFunction } from '../../core/hooks';
 import { LineReader } from '../../core/fragments';
 import type { NativeNode } from '../../core/syntax';
 import type { ListConvention } from '../../core/types';
@@ -84,7 +85,7 @@ function fancyStart(first: NonNullable<ReturnType<typeof marker>>, source: strin
   );
 }
 
-export function withFancyLists(original: Function) {
+export function withFancyLists(original: NativeFunction) {
   const tokenizer = function (
     this: { inList?: boolean },
     eat: Eat,
@@ -93,7 +94,7 @@ export function withFancyLists(original: Function) {
   ) {
     const first = marker(source.split('\n', 1)[0]);
     if (!first || (this.inList && first.start !== 1) || !fancyStart(first, source))
-      return Reflect.apply(original, this, [eat, source, silent]);
+      return Reflect.apply(original, this, [eat, source, silent]) as unknown;
     if (silent) return first.start === 1;
     const lines: string[] = [],
       reader = new LineReader(source);

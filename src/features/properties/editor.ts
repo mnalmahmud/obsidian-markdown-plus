@@ -25,7 +25,7 @@ export interface NativePropertyControl {
 }
 export interface NativePropertyControls {
   types: ReadonlyMap<NativePropertyType, { name: string; icon: string }>;
-  infer?(value: unknown): NativePropertyType | undefined;
+  infer?: (value: unknown) => NativePropertyType | undefined;
   propertyNames?: () => PropertyName[];
   render(
     element: HTMLElement,

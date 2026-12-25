@@ -11,7 +11,10 @@ import type { SyntaxFeature } from '../../document/feature';
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): Point };
 interface Parser extends NativeBlockParser {
   interruptParagraph: [string, ...unknown[]][];
-  blockTokenizers: Record<string, Function>;
+  blockTokenizers: Record<
+    string,
+    (this: Parser, eat: Eat, source: string, silent?: boolean) => unknown
+  >;
   tokenizeInline(source: string, point: Point): NativeNode[];
   tokenizeBlock(source: string, point: Point): NativeNode[];
 }

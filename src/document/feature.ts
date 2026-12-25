@@ -1,3 +1,4 @@
+import type { NativeFunction } from '../core/hooks';
 import type { SourcePoint } from '../core/positions';
 import type { NativeNode } from '../core/syntax';
 import type { NumberingState } from '../core/types';
@@ -18,7 +19,7 @@ export interface SyntaxContext extends SyntaxResources {
   readonly properties: Record<string, unknown>;
   readonly options: SyntaxOptions;
   /** Parse text that a feature found inside something else, such as a caption. */
-  inline(source: string, point: SourcePoint): NativeNode[];
+  inline: (source: string, point: SourcePoint) => NativeNode[];
 }
 type Step = (root: NativeNode, context: SyntaxContext) => void;
 
@@ -31,11 +32,14 @@ export interface SyntaxFeature {
   /** New blocks. They are tried before `before`, or before a paragraph. */
   readonly blocks?: Record<
     string,
-    { tokenize: Function; before?: string; interruptsParagraph?: boolean }
+    { tokenize: NativeFunction; before?: string; interruptsParagraph?: boolean }
   >;
   /** Changes to Obsidian's own blocks, by name. */
-  readonly wraps?: readonly (readonly [block: string, wrap: (original: Function) => Function])[];
-  readonly inlines?: Record<string, Function>;
+  readonly wraps?: readonly (readonly [
+    block: string,
+    wrap: (original: NativeFunction) => NativeFunction,
+  ])[];
+  readonly inlines?: Record<string, NativeFunction>;
   /** Text in brackets that is also the name of a link definition stays a link. */
   readonly yieldsToLinks?: boolean;
   /** Build nested structure from the parsed blocks. */

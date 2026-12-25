@@ -1,11 +1,11 @@
-import { dataProperty, replaceMethod } from './hooks';
+import { dataProperty, replaceMethod, type NativeFunction } from './hooks';
 import { discoverDescriptorAdapter } from './native-descriptors';
 import type { NativeNode } from './syntax';
 import type { SourcePoint } from './positions';
 
 export interface NativeTokenizerContext {
   readonly options?: Record<string, unknown>;
-  tokenizeInline(source: string, point: SourcePoint): NativeNode[];
+  tokenizeInline: (source: string, point: SourcePoint) => NativeNode[];
 }
 export interface NativeAdapter {
   readonly protocol: 'named' | 'descriptors';
@@ -16,24 +16,24 @@ export interface NativeAdapter {
   ): () => void;
 }
 interface NamedParser extends NativeTokenizerContext {
-  parse(...args: unknown[]): NativeNode;
+  parse: (...args: unknown[]) => NativeNode;
   options: Record<string, unknown>;
-  blockTokenizers: Record<string, Function>;
+  blockTokenizers: Record<string, NativeFunction>;
   blockMethods: string[];
   inlineMethods?: string[];
-  inlineTokenizers: Record<string, Function>;
+  inlineTokenizers: Record<string, NativeFunction>;
   interruptParagraph: unknown[];
-  tokenizeBlock(source: string, point: SourcePoint): NativeNode[];
+  tokenizeBlock: (source: string, point: SourcePoint) => NativeNode[];
   constructor: { globalOptions?: Record<string, unknown> };
 }
 
 /** One native invocation, with no persistent intrinsic instrumentation. */
 function discoverNamedParser(invoke: () => void) {
-  const call = Function.prototype.call;
+  const call = dataProperty(Function.prototype, 'call') as NativeFunction;
   let parser: NamedParser | undefined,
     scanning = true;
   let restore = () => {};
-  const capture = function (this: Function, receiver: unknown, ...args: unknown[]) {
+  const capture = function (this: NativeFunction, receiver: unknown, ...args: unknown[]) {
     if (
       scanning &&
       typeof dataProperty(receiver, 'parse') === 'function' &&
@@ -47,7 +47,7 @@ function discoverNamedParser(invoke: () => void) {
       scanning = false;
       restore();
     }
-    return Reflect.apply(call, this, [receiver, ...args]);
+    return Reflect.apply(call, this, [receiver, ...args]) as unknown;
   };
   try {
     restore = replaceMethod(Function.prototype, 'call', capture);

@@ -6,7 +6,7 @@ export function createHover(parent: HoverParent, target: HTMLElement) {
   const hide = dataProperty(HoverPopover.prototype, 'hide');
   if (typeof hide !== 'function') return;
   const popover = new HoverPopover(parent, target, 250);
-  return { popover, close: () => Reflect.apply(hide, popover, []) };
+  return { popover, close: () => void Reflect.apply(hide, popover, []) };
 }
 
 export function hasPagePreview(app: App): boolean {

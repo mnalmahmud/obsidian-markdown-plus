@@ -44,7 +44,7 @@ export class VisualLine {
   }
 }
 const horizontal = (line: VisualLine, a: number, b: number) =>
-  /^[+=:\-]+$/.test(line.characters.slice(a, b + 1).join(''));
+  /^[+=:-]+$/.test(line.characters.slice(a, b + 1).join(''));
 export function gridGeometry(lines: VisualLine[]): TableGeometry | undefined {
   const top = lines[0]?.characters.join('');
   if (!top || !/^\+(?:[-=:]+\+)+$/.test(top)) return;

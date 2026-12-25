@@ -147,7 +147,7 @@ class LinkLabel extends WidgetType {
 }
 
 const labelsChanged = StateEffect.define<null>();
-const blockLink = /(?<!!)\[\[([^[\]|#\n]*)(#\^([a-z]+-[\w-]+))\]\]/g;
+const blockLink = /(!?)\[\[([^[\]|#\n]*)(#\^([a-z]+-[\w-]+))\]\]/g;
 
 /** Live Preview shows the number in place of the block ID until the cursor enters the link. */
 export function editorBlockLinks(host: FeatureHost) {
@@ -199,19 +199,20 @@ export function editorBlockLinks(host: FeatureHost) {
               const from = range.from + match.index,
                 to = from + match[0].length;
               if (
-                !blockLabelKind(match[3]) ||
+                match[1] ||
+                !blockLabelKind(match[4]) ||
                 !syntaxTree(state)
                   .resolveInner(to - 2, -1)
                   .name.includes('hmd-internal-link')
               )
                 continue;
-              const link = match[1] + match[2],
+              const link = match[2] + match[3],
                 label = this.labels.get(link);
               this.links.add(link);
               if (label && !selected(state, { from, to }))
                 output.push(
                   Decoration.replace({
-                    widget: new LinkLabel((match[1] && match[1] + ' > ') + label, link, info),
+                    widget: new LinkLabel((match[2] && match[2] + ' > ') + label, link, info),
                     // Obsidian hides the brackets from the same position. The first one wins.
                     inclusiveStart: true,
                   }).range(from, to),

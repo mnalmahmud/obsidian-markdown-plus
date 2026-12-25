@@ -195,7 +195,8 @@ export class CitationResourcesStore {
     if (affected.length) {
       this.formatted = new WeakMap();
       for (const signature of this.indexes.keys())
-        if (affected.includes(JSON.parse(signature)[0])) this.indexes.delete(signature);
+        if (affected.includes((JSON.parse(signature) as [string])[0]))
+          this.indexes.delete(signature);
     }
     return affected;
   }

@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   check:
-    name: Format, types and parser
+    name: Format, types, Obsidian's rules and parser
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: node_modules/.cache/markdown-plus
-          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.py', 'scripts/citations.py', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
+          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
       - name: Download Obsidian
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,7 +60,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: node_modules/.cache/markdown-plus
-          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.py', 'scripts/citations.py', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
+          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
       - name: Download Obsidian
         env:
           GH_TOKEN: ${{ github.token }}
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: node_modules/.cache/markdown-plus
-          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.py', 'scripts/citations.py', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
+          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
       - name: Download Obsidian
         id: obsidian
         env:
@@ -119,21 +119,11 @@ jobs:
       - name: Compare extensions and citations against pinned Pandoc
         if: matrix.obsidian == 'latest'
         run: |
-          PANDOC="$(python3 - <<'PY'
-          import hashlib, json, os, tarfile, urllib.request
-          from pathlib import Path
-          reference = json.loads(Path('tests/pandoc.json').read_text())
-          directory = Path(os.environ['RUNNER_TEMP']) / 'pandoc-reference'
-          directory.mkdir()
-          archive = directory / 'pandoc.tar.gz'
-          urllib.request.urlretrieve(reference['url'], archive)
-          if hashlib.sha256(archive.read_bytes()).hexdigest() != reference['sha256']:
-              raise SystemExit('Pandoc archive checksum mismatch')
-          with tarfile.open(archive) as bundle:
-              bundle.extractall(directory, filter='data')
-          print(directory / ('pandoc-' + reference['version']) / 'bin/pandoc')
-          PY
-          )"
+          read -r url sha version < <(jq -r '[.url, .sha256, .version] | @tsv' tests/pandoc.json)
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/pandoc.tar.gz" "$url"
+          echo "$sha  $RUNNER_TEMP/pandoc.tar.gz" | sha256sum --check
+          tar --extract --file "$RUNNER_TEMP/pandoc.tar.gz" --directory "$RUNNER_TEMP"
+          PANDOC="$RUNNER_TEMP/pandoc-$version/bin/pandoc"
           export PANDOC
           node tests/run.mjs --reference
       - name: Test the native app and PDF export in a temporary vault
@@ -156,7 +146,7 @@ jobs:
         id: package
         if: matrix.obsidian == 'latest'
         run: |
-          python3 scripts/release.py
+          node scripts/release.mjs
           printf 'directory=build/releases/%s\n' "$(jq -r .version manifest.json)" >> "$GITHUB_OUTPUT"
       - name: Save release files
         if: matrix.obsidian == 'latest'

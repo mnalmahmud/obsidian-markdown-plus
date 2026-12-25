@@ -1,4 +1,4 @@
-import { replaceMethod } from '../core/hooks';
+import { dataProperty, replaceMethod } from '../core/hooks';
 import type { NavigationRequest } from './navigation';
 import type { EditorView } from '@codemirror/view';
 import {
@@ -56,7 +56,7 @@ function nativeLink(
   if (!leaf) return;
   return {
     subpath,
-    open(event: MouseEvent) {
+    open: (event: MouseEvent) => {
       app.workspace.setActiveLeaf(leaf);
       void app.workspace
         .openLinkText(subpath, path, Keymap.isModEvent(event))
@@ -147,7 +147,7 @@ export function observeViewNavigation(
   report: (error: unknown) => void,
 ) {
   const prototype = MarkdownView.prototype,
-    original = prototype.setEphemeralState;
+    original = dataProperty(prototype, 'setEphemeralState') as MarkdownView['setEphemeralState'];
   let active = true;
   const dispose = replaceMethod(
     prototype,
@@ -179,9 +179,8 @@ export function observeViewNavigation(
         }
       } catch (error) {
         report(error);
-      } finally {
-        return original.call(this, state);
       }
+      return original.call(this, state);
     },
   );
   return () => {

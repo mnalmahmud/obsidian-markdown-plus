@@ -44,12 +44,6 @@ function width(element: HTMLElement, text: string): number | undefined {
   if ('letterSpacing' in canvas) canvas.letterSpacing = marker.letterSpacing || font.letterSpacing;
   return canvas.measureText(text).width;
 }
-function valueKey(text: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
-  return (hash >>> 0).toString(36);
-}
-
 /** Apply a fully resolved binding; no document analysis or semantic guessing occurs here. */
 export function presentReading(
   root: HTMLElement,
@@ -90,30 +84,16 @@ function documentKey(root: HTMLElement, node: HTMLElement) {
 }
 
 /** Number formats for list markers, and the space that wide markers need. */
-function markerStyles({ root, registry, patch }: ReadingContext, options: ReadingOptions) {
-  const rules = new Map<string, string>(),
-    gutters = new Map<HTMLElement, number>();
+function markerStyles({ registry, patch }: ReadingContext, options: ReadingOptions) {
+  const gutters = new Map<HTMLElement, number>();
+  /** The CSS list style, and the text that it shows. */
   const counter = (ordinal: number, system: string, convention?: ListConvention) => {
     const formatted = registry.format(ordinal, system);
     const prefix = convention?.prefix ?? formatted.prefix,
       suffix = convention?.suffix ?? formatted.suffix;
-    const numeric =
-      formatted.tier === 'intl' || formatted.tier === 'unicode'
-        ? registry.systems.get(formatted.system)
-        : undefined;
-    if (numeric?.digits === '0123456789' && prefix === '' && suffix === '. ')
-      return { name: 'decimal', text: formatted.text + suffix, numeric: true };
-    const name = numeric?.digits
-      ? `markdown-plus-n-${formatted.system}-${valueKey(prefix + suffix)}`
-      : `markdown-plus-v-${valueKey(JSON.stringify([system, ordinal, prefix, formatted.text, suffix]))}`;
-    if (!rules.has(name))
-      rules.set(
-        name,
-        numeric?.digits
-          ? `@counter-style ${name} {system:numeric;symbols:${[...numeric.digits].map(cssString).join(' ')};prefix:${cssString(prefix)};suffix:${cssString(suffix)};fallback:decimal;}`
-          : `@counter-style ${name} {system:fixed ${ordinal};symbols:${cssString(formatted.text)};prefix:${cssString(prefix)};suffix:${cssString(suffix)};fallback:decimal;}`,
-      );
-    return { name, text: prefix + formatted.text + suffix, numeric: !!numeric?.digits };
+    const text = prefix + formatted.text + suffix;
+    const decimal = text === `${ordinal}. `;
+    return { name: decimal ? 'decimal' : cssString(text), text };
   };
   const measure = (element: HTMLElement, text: string) => {
     const list = element.parentElement;
@@ -133,13 +113,6 @@ function markerStyles({ root, registry, patch }: ReadingContext, options: Readin
       if (computed?.listStylePosition === 'inside') continue;
       const current = Number.parseFloat(computed?.paddingInlineStart ?? '0') || 0;
       if (measured > current) patch.style(list, 'padding-inline-start', `${Math.ceil(measured)}px`);
-    }
-    if (rules.size) {
-      const style = root.ownerDocument.createElement('style');
-      style.dataset.markdownPlusStyles = '';
-      style.textContent = [...rules.values()].join('\n');
-      root.append(style);
-      patch.inserted(style);
     }
   };
   return { counter, measure, marker, finish };
@@ -253,11 +226,7 @@ function presentLists(
       style === listCounterStyle(resolved.list.numbering);
     const { context, numbering } = resolved.list;
     const preserve =
-      !context.forced &&
-      !ownDecimal &&
-      !!style &&
-      !['decimal', 'initial'].includes(style) &&
-      !/^markdown-plus-(?:n|v)-/.test(style);
+      !context.forced && !ownDecimal && !!style && !['decimal', 'initial'].includes(style);
     if (!preserve) patch.attribute(list, 'data-markdown-plus-system', context.system);
     const direction = context.dir;
     if (direction) {
@@ -278,15 +247,12 @@ function presentLists(
       const counters = resolved.items.map(({ ordinal }) =>
         counter(ordinal, context.system, numbering),
       );
-      const first = counters[0];
       const window = list.ownerDocument.defaultView;
-      const useListCounter = first?.numeric && counters.every(({ name }) => name === first.name);
-      if (useListCounter && first.name !== style) patch.style(list, 'list-style-type', first.name);
+      // A style that the reader's CSS gives to one item wins, unless the note asks for a numeral.
+      const styles = items.map((item) => window?.getComputedStyle(item).listStyleType);
       items.forEach((item, index) => {
         const { name, text } = counters[index];
-        const itemStyle =
-          useListCounter && context.forced && window?.getComputedStyle(item).listStyleType;
-        if (!useListCounter || (itemStyle && itemStyle !== name))
+        if (name !== styles[index] && (context.forced || styles[index] === style))
           marker(item, context.system, name);
         measure(item, text);
       });

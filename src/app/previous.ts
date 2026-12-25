@@ -106,7 +106,7 @@ export class PreviousNotes {
   private run(work: () => Promise<void>): Promise<void> {
     const task = this.tail.then(async () => {
       if (this.stopped) return;
-      const before = [...this.known].map(([path, { end }]) => [path, JSON.stringify(end)]);
+      const before = [...this.known].map(([path, { end }]) => [path, JSON.stringify(end)] as const);
       try {
         await work();
       } catch (error) {
@@ -115,7 +115,7 @@ export class PreviousNotes {
       if (this.stopped) return;
       const changed = new Set(
         before.flatMap(([path, end]) =>
-          JSON.stringify(this.known.get(path!)?.end) === end ? [] : [path],
+          JSON.stringify(this.known.get(path)?.end) === end ? [] : [path],
         ),
       );
       if (changed.size)

@@ -194,12 +194,9 @@ export function createEditorExtension(host: EditorHost): Extension {
           try {
             const external = typeof provider === 'function' ? provider(view) : provider;
             external.between(min, max, (from, to, value) => {
-              if (
-                value.point &&
-                (from < to || value.spec.widget) &&
-                !(value.spec.widget instanceof OrdinalWidget)
-              )
-                occupied.push({ from, to, widget: !!value.spec.widget });
+              const { widget } = value.spec as { widget?: unknown };
+              if (value.point && (from < to || widget) && !(widget instanceof OrdinalWidget))
+                occupied.push({ from, to, widget: !!widget });
             });
           } catch {
             host.registry.diagnostics.add(

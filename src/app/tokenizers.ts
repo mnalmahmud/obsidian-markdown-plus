@@ -1,3 +1,4 @@
+import type { NativeFunction } from '../core/hooks';
 import type { NativeNode } from '../core/syntax';
 import type { NativeTokenizerContext } from '../core/native-adapter';
 import { advancePoint } from '../core/positions';
@@ -70,7 +71,7 @@ function extend(native: BlockParser, features: readonly SyntaxFeature[]): BlockP
   // The last wrapper added to a native tokenizer runs first.
   for (const [name, wrap] of features.flatMap(({ wraps = [] }) => wraps)) {
     const original = blockTokenizers[name];
-    if (typeof original === 'function') blockTokenizers[name] = wrap(original);
+    if (typeof original === 'function') blockTokenizers[name] = wrap(original as NativeFunction);
   }
   const blockMethods = [...native.blockMethods];
   for (const [name, { before = 'paragraph' }] of added)
@@ -81,7 +82,9 @@ function extend(native: BlockParser, features: readonly SyntaxFeature[]): BlockP
   ];
   if (!Array.isArray(native.inlineMethods) || !native.inlineTokenizers)
     return { blockMethods, blockTokenizers, interruptParagraph };
-  const inlines = Object.assign({}, ...features.map((feature) => feature.inlines));
+  const inlines = Object.fromEntries(
+    features.flatMap(({ inlines = {} }) => Object.entries(inlines)),
+  );
   const index = native.inlineMethods.indexOf('reference'),
     inlineMethods = [...native.inlineMethods];
   inlineMethods.splice(index < 0 ? inlineMethods.length - 1 : index, 0, ...Object.keys(inlines));

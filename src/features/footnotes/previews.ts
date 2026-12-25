@@ -134,8 +134,7 @@ export class FootnotePreviews {
     }
     body.append(...first.childNodes);
     first.remove();
-    const styles = [...root.querySelectorAll(':scope>style[data-markdown-plus-styles]')];
-    root.replaceChildren(body, ...styles);
+    root.replaceChildren(body);
     if (section.querySelector('li')) root.append(section);
     return true;
   }

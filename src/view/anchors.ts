@@ -6,7 +6,7 @@ import {
   type Plugin,
   type Workspace,
 } from 'obsidian';
-import { replaceMethod } from '../core/hooks';
+import { dataProperty, replaceMethod } from '../core/hooks';
 import type { DocumentModel, Span } from '../core/types';
 
 /** `#^first..^last` names two blocks and everything between them. */
@@ -23,7 +23,7 @@ export function openBlocks(
   { workspace, metadataCache, vault }: App,
   prepare: (source: string) => Promise<DocumentModel>,
 ) {
-  const original = workspace.openLinkText;
+  const original = dataProperty(workspace, 'openLinkText') as Workspace['openLinkText'];
   return replaceMethod(
     workspace,
     'openLinkText',
