@@ -73,7 +73,7 @@ const bibliography = Array.from({ length: 500 }, (_, i) => ({
   type: 'book' as const,
   title: 'Study ' + i,
   author: [{ family: 'Researcher ' + i, given: 'A.' }],
-  issued: { 'date-parts': [[2020 + (i % 5)]] },
+  issued: { 'date-parts': [[2020 + (i % 5)]] as [[number]] },
 }));
 const citationSource = Array.from(
   { length: 120 },
