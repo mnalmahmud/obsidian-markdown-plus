@@ -2,7 +2,7 @@
   "name": "obsidian-markdown-plus",
   "version": "0.1.0",
   "private": true,
-  "description": "Numbered figures and references, citations, attributes, containers, richer lists and tables, and localized numbers for Obsidian notes.",
+  "description": "Number figures and tables, cite sources, merge table cells, add margin notes, columns and tabs, and reuse values anywhere in your notes.",
   "license": "MIT",
   "scripts": {
     "data": "python3 scripts/data.py && python3 scripts/citations.py",

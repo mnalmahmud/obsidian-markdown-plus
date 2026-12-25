@@ -3,7 +3,7 @@
   "name": "Markdown Plus",
   "version": "0.1.0",
   "minAppVersion": "1.9.10",
-  "description": "Numbered figures and references, citations, attributes, containers, richer lists and tables, and localized numbers for Obsidian notes.",
+  "description": "Number figures and tables, cite sources, merge table cells, add margin notes, columns and tabs, and reuse values anywhere in your notes.",
   "author": "Muhtasham Nawr al-Mahmud",
   "isDesktopOnly": false
 }

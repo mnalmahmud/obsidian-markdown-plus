@@ -1,37 +1,71 @@
 # Markdown Plus
 
-The Markdown features Obsidian is missing, written the way Obsidian writes things.
+The Markdown features [Obsidian](https://obsidian.md) is missing, written the way Obsidian writes things.
+
+**[Get started](https://mnalmahmud.github.io/obsidian-markdown-plus/getting-started/)** · **[Cheat sheet](https://mnalmahmud.github.io/obsidian-markdown-plus/cheat-sheet/)** · **[All guides](https://mnalmahmud.github.io/obsidian-markdown-plus/)**
+
+You write this:
 
 ```md
 Requests are checked before they are stored [@smith2024], as [[#^fig-flow]] shows.
 
 ![[flow.svg|How a request is handled]] ^fig-flow
+
+| Region | Year | Visits |
+| ------ | ---- | -----: |
+| North  | 2024 | 110    |
+| ^      | 2025 | 120    |
+| Total  | <    | 230    |
+
+Table: Visits per year
+
+^tbl-visits
+
+We had ![[#^tbl-visits:Total.Visits]] visits in total.
 ```
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/examples/home-dark.webp">
-  <img src="docs/src/assets/examples/home-light.webp" width="640" alt="A note with a formatted citation, a link that reads Figure 1, a numbered figure, a table with merged cells and a sentence with a total from the table.">
-</picture>
+Your note shows this:
 
-- **Number** figures, tables, equations, code, theorems and headings, and link to them by number.
-- **Cite** sources from a BibTeX or CSL JSON file in any citation style.
-- **Build** tables with merged cells, columns, tabs, margin notes and richer lists.
-- **Reuse** a Property or a table cell inside any sentence.
-- **Edit** nested Properties in Obsidian's own panel.
+![A note with a formatted citation, a link that reads Figure 1, a numbered figure, a table with merged cells, a sentence with the total from the table, and a bibliography.](docs/src/assets/examples/home-light.webp)
 
-It works in Reading View, Live Preview and PDF export. Your files keep the text you wrote, and everything runs on your device.
+The bibliography file is named in the note's Properties.
+
+## What you can do
+
+| Feature                                                                                                                           | Example                                                |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [Number figures, tables and code](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/figures/), and link to them by number | `![[a.png\|Caption]] ^fig-name`, then `[[#^fig-name]]` |
+| [Number headings](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/sections/) and add a table of contents                | `numberSections: true`, `{{TOC}}`                      |
+| [Number equations and theorems](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/equations/)                             | `$$E = mc^2$$ ^eq-energy`                              |
+| [Cite sources](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/citations/) in APA, IEEE, Chicago or any other CSL style | `[@smith2024, p. 12]`                                  |
+| [Merge table cells](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/tables/), and put lists in them                     | `^` joins up, `<` joins left                           |
+| [Reuse a Property or a table cell](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/reuse/) in any sentence              | `![[Prices#:adult]]`                                   |
+| [Place notes in the margin](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/footnotes/)                                 | `[^note]{.margin}`                                     |
+| [Use columns, grids and tabs](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/layout/)                                  | `::: {.columns}`                                       |
+| [Explain and highlight code](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/code/)                                     | ` ```js {.numberLines} `                               |
+| [Edit nested Properties](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/properties/)                                   | In Obsidian's own Properties panel                     |
+
+There is more: [lists](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/lists/), [text formatting](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/text/), [image sizes](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/images/), [long documents](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/long-documents/) and [numerals of other languages](https://mnalmahmud.github.io/obsidian-markdown-plus/guide/languages/).
+
+## Good to know
+
+- **It works in every view.** Reading View, Live Preview and PDF export show the same numbers.
+- **Your text stays yours.** The plugin changes how a note looks. Only commands, Properties edits and renames change a file.
+- **It is private.** The plugin makes no network requests, collects nothing and needs no account.
+- **It has limits.** Other apps and Obsidian Publish show some of this syntax as text. See [Limits and problems](https://mnalmahmud.github.io/obsidian-markdown-plus/reference/limits/).
 
 ## Install
 
-You need Obsidian 1.9.10 or later. Get `main.js`, `manifest.json` and `styles.css` from a release, or [build them](CONTRIBUTING.md#build). Put them in `.obsidian/plugins/markdown-plus/` in your vault, restart Obsidian, and turn on **Markdown Plus** under **Settings → Community plugins**.
+You need Obsidian 1.9.10 or later. The plugin is tested on desktop, but not yet on phones and tablets.
 
-It has been tested on desktop, but not on phones and tablets.
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/mnalmahmud/obsidian-markdown-plus/releases/latest).
+2. Put them in the folder `.obsidian/plugins/markdown-plus/` in your vault.
+3. Restart Obsidian, and turn on **Markdown Plus** under **Settings → Community plugins**.
 
-## Learn more
+## Help and contribute
 
-- [Get started](docs/src/content/docs/getting-started.mdx)
-- [Cheat sheet](docs/src/content/docs/cheat-sheet.md): all syntax on one page
-- [Limits and problems](docs/src/content/docs/reference/limits.md)
-- [Contributing](CONTRIBUTING.md)
+Found a problem or missing something? [Open an issue](https://github.com/mnalmahmud/obsidian-markdown-plus/issues). To work on the code, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-[MIT license](LICENSE) · [Third-party notices](scripts/THIRD_PARTY_NOTICES)
+## License
+
+[MIT](LICENSE). The plugin includes [citeproc-js](https://github.com/Juris-M/citeproc-js) by Frank Bennett for citations, under the CPAL license, and other open source packages. See the [third-party notices](scripts/THIRD_PARTY_NOTICES).
