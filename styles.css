@@ -219,6 +219,14 @@ a[data-extended-markdown-example-reference]:not([href]) {
 .cm-line[data-extended-markdown-code-filename]::before {
   content: attr(data-extended-markdown-code-filename);
 }
+/* A tint, as some themes have a solid highlight color that hides the colors of code. */
+body {
+  --extended-markdown-emphasis: color-mix(
+    in srgb,
+    var(--highlight-background, var(--text-highlight-bg)) 40%,
+    transparent
+  );
+}
 /* The code and a layer with one row for each of its lines, on top of each other. */
 pre.extended-markdown-code-lines {
   display: grid;
@@ -248,7 +256,7 @@ code.extended-markdown-code-rows {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-color: var(--highlight-background, var(--text-highlight-bg));
+  background-color: var(--extended-markdown-emphasis);
   print-color-adjust: exact;
 }
 .extended-markdown-code-number {
@@ -288,12 +296,12 @@ code.extended-markdown-code-rows {
   color: var(--background-primary);
 }
 li[data-extended-markdown-code-note].is-active {
-  background-color: var(--highlight-background, var(--text-highlight-bg));
+  background-color: var(--extended-markdown-emphasis);
 }
 .cm-line.extended-markdown-emphasized-line {
   background-image: linear-gradient(
-    var(--highlight-background, var(--text-highlight-bg)),
-    var(--highlight-background, var(--text-highlight-bg))
+    var(--extended-markdown-emphasis),
+    var(--extended-markdown-emphasis)
   );
 }
 .cm-gutter.extended-markdown-code-lines {
