@@ -152,6 +152,20 @@ sectionsDepth: -1
 
 `sectionsDepth: -1` numbers all levels. A positive value sets the maximum level, and zero uses `chaptersDepth`. Attach `.unnumbered` or `{-}` to skip a section number. Use `.unnumbered .unlisted` or `.no_toc` to omit a heading from contents. Obsidian's Outline displays the section numbers for the saved note and keeps its native heading links. [pandoc-crossref section numbering](https://lierdakil.github.io/pandoc-crossref/#section-numbering)
 
+## Numbering that continues across notes
+
+```yaml
+---
+continues: "[[Chapter 1]]"
+---
+```
+
+Put this in the Properties of the later note. Figures, tables, equations, code listings, theorems and sections are then numbered as if both notes were one document. If Chapter 1 ends with Figure 4, this note starts with Figure 5. Each note can continue the one before it, for as many notes as you like. When you add a figure to an earlier note, the later ones follow.
+
+Footnotes, citations and example lists start again in every note. Other settings, such as `numberSections` and `chapters`, belong to each note, so set them in all of them.
+
+If the link leads to no note, or the notes continue each other in a loop, numbering starts at 1. Open the note and run the **Show Markdown diagnostics** command to see why.
+
 ## Caption lists
 
 ```md

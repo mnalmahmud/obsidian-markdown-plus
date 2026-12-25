@@ -21,6 +21,7 @@ export const viewCases = [
   ['Embeds inside a sentence continue the sentence', inlineEmbeds],
   ['Property values show in the text and follow the Properties', propertyValues],
   ['Property embeds follow a renamed property', propertyRenames],
+  ['Numbering continues from the previous note', continuedNumbering],
   ['Table cells merge, and come apart while the table is edited', mergedCells],
   // Leaves a table cell by script, so scripts cannot enter the next one with the cursor.
   ['Table values show in the text and follow renamed rows and columns', tableValues],
@@ -848,6 +849,86 @@ async function propertyRenames(client) {
     return until('total');
   });
   assert.equal(state, true);
+}
+async function continuedNumbering(client) {
+  const result = await client.run(async () => {
+    const { open, wait } = nativeTest;
+    const note = (previous, body) =>
+      `---\nnumberSections: true\n${previous ? `continues: "[[${previous}]]"\n` : ''}---\n${body}\n`;
+    const figure = (id) => `![Cap ${id}](a.png){#fig:${id}}`;
+    const add = (name, text) => app.vault.create(`${name}.md`, text);
+    const one = await add('part-1', note('', `# One\n\n${figure('a')}\n\n${figure('b')}`));
+    const two = await add('part-2', note('part-1', `# Two\n\n${figure('c')}\n\nSee [@fig:c].`));
+    const three = await add(
+      'part-3',
+      note('part-2', `# Three\n\n> [!note] T\n> Text\n\n^fig-d\n\nSee [[#^fig-d]].`),
+    );
+    const links = await add('part-links', 'Start\n\nSee [[part-3#^fig-d]].\n\n![[part-3]]');
+    await wait('the index', () => app.metadataCache.getFileCache(links)?.embeds);
+    const text = (view) =>
+      (view.getMode() === 'source'
+        ? view.editor.cm.contentDOM
+        : view.previewMode.containerEl
+      ).textContent.replace(/\s+/g, ' ');
+    const shows = (name, view, ...parts) =>
+      wait(`${name}: ${parts.join(', ')}`, () => parts.every((part) => text(view).includes(part)));
+    const leaf = app.workspace.activeLeaf;
+    for (const mode of ['reading', 'live']) {
+      // Live Preview shows no section numbers in the note itself.
+      const [second, third] = mode === 'reading' ? ['2 Two', '3 Three'] : ['Two', 'Three'];
+      await shows(`part 2 in ${mode}`, await open(two.path, mode), 'Figure 3', second);
+      await shows(`part 3 in ${mode}`, await open(three.path, mode), 'Figure 4', third);
+      await shows(`links in ${mode}`, await open(links.path, mode), 'part-3 > Figure 4', '3 Three');
+    }
+    // All of them follow an unsaved edit in the first note.
+    const first = await open(one.path, 'live');
+    const panes = [];
+    for (const [file, mode] of [
+      [two, 'preview'],
+      [three, 'source'],
+      [links, 'preview'],
+      [links, 'source'],
+    ]) {
+      const pane = app.workspace.getLeaf('split');
+      await pane.openFile(file, { state: { mode, source: false } });
+      panes.push(pane);
+    }
+    try {
+      const all = (number, section) =>
+        Promise.all([
+          shows('part 2', panes[0].view, `Figure ${number}`, `${section - 1} Two`),
+          shows('part 3', panes[1].view, `Figure ${number + 1}`),
+          shows('links', panes[2].view, `part-3 > Figure ${number + 1}`, `${section} Three`),
+          shows('live links', panes[3].view, `part-3 > Figure ${number + 1}`, `${section} Three`),
+        ]);
+      await all(3, 3);
+      const { editor } = first;
+      editor.replaceRange(`\n# More\n\n${figure('x')}\n`, { line: editor.lastLine(), ch: 0 });
+      await all(4, 4);
+      // A new name keeps the numbers, and a loop starts at 1 instead of hanging.
+      await first.save();
+      app.vault.setConfig('alwaysUpdateLinks', true);
+      await app.fileManager.renameFile(one, 'part-0.md');
+      await wait('the updated link', async () =>
+        (await app.vault.read(two)).includes('[[part-0]]'),
+      );
+      await all(4, 4);
+      const problem = async () =>
+        app.plugins.plugins['extended-markdown'].previous.problem(await app.vault.read(two));
+      if (await problem()) throw Error('A problem is reported for a working link');
+      await app.fileManager.processFrontMatter(one, (properties) => {
+        properties.continues = '[[part-3]]';
+      });
+      await shows('a loop', panes[0].view, 'Figure 1');
+      await wait('the reported loop', async () => (await problem())?.includes('part-3.md'));
+      return true;
+    } finally {
+      app.vault.setConfig('alwaysUpdateLinks', false);
+      for (const pane of panes) pane.detach();
+      app.workspace.setActiveLeaf(leaf);
+    }
+  });
+  assert.equal(result, true);
 }
 async function tableValues(client) {
   const setup = await client.run(async () => {

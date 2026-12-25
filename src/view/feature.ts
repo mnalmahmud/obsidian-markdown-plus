@@ -10,6 +10,9 @@ import type { BindGeneratedLink, ViewNavigation } from './navigation';
 import type { PresentationPatch } from './patch';
 import type { VaultDocuments } from './source';
 
+/** A workspace event: numbers in a note changed because of an edit in the note it continues. */
+export const numbersChanged = 'extended-markdown:numbers-changed' as 'layout-change';
+
 /** One rendered part of a note, in Reading View, an embed, a preview or a PDF. */
 export interface ReadingContext {
   readonly root: HTMLElement;

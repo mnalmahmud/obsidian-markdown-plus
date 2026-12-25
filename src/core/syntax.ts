@@ -3,6 +3,7 @@ import type {
   CitationSyntax,
   ListConvention,
   ReferenceKind,
+  NumberingState,
   ReferenceOptions,
 } from './types';
 
@@ -44,6 +45,7 @@ export interface NativeNode {
     excluded: boolean;
   };
   referenceOptions?: ReferenceOptions;
+  numberingEnd?: NumberingState;
   codeLines?: { start: number; count: number; anchors: boolean };
   documentTarget?: {
     id: string;

@@ -1,4 +1,4 @@
-import { getFrontMatterInfo, type App, TFile } from 'obsidian';
+import { type App, TFile } from 'obsidian';
 import type { createFrontmatterReader } from '../../core/frontmatter';
 import type { NativeNode } from '../../core/syntax';
 import type { CitationResources, CitationSettings } from './types';
@@ -6,12 +6,9 @@ import type { DocumentModel } from '../../core/types';
 import { documentCitations } from './order';
 import type { formatCitations } from './engine';
 import type { CitationResult } from '../../document/citations';
+import { noteYaml } from '../../view/source';
 import terms from '../../generated/citation-terms.json';
 
-const citationYaml = (source: string) =>
-  getFrontMatterInfo(source.replace(/^\uFEFF/, ''))
-    .frontmatter.replace(/\r\n/g, '\n')
-    .replace(/\n$/, '');
 export class CitationResourcesStore {
   private cache = new Map<
     string,
@@ -46,20 +43,20 @@ export class CitationResourcesStore {
     return found?.resources;
   }
   revision(source: string): number {
-    return this.cache.get(this.key(citationYaml(source)))?.revision ?? 0;
+    return this.cache.get(this.key(noteYaml(source)))?.revision ?? 0;
   }
   wait(source: string): Promise<unknown> | undefined {
     if (!source.includes('@') && !/(?:^|\n)nocite\s*:/.test(source)) return;
-    if (this.cache.get(this.key(citationYaml(source)))?.settled) return;
+    if (this.cache.get(this.key(noteYaml(source)))?.settled) return;
     return this.prepare(source);
   }
   async prepare(source: string) {
     if (!source.includes('@') && !/(?:^|\n)nocite\s*:/.test(source)) return;
-    return this.prepareYaml(citationYaml(source));
+    return this.prepareYaml(noteYaml(source));
   }
   private keys = new Map<string, string>();
   uses(source: string, key: string) {
-    return this.key(citationYaml(source)) === key;
+    return this.key(noteYaml(source)) === key;
   }
   private key(yaml: string) {
     const defaults = this.settings().citations;
@@ -170,7 +167,7 @@ export class CitationResourcesStore {
   format(document: DocumentModel): CitationResult | undefined {
     const known = this.formatted.get(document);
     if (known) return known;
-    const key = this.key(citationYaml(document.source));
+    const key = this.key(noteYaml(document.source));
     const resources = this.cache.get(key)?.resources;
     if (!resources || !this.formatter) return;
     try {

@@ -4,6 +4,7 @@ import type {
   CitationItem,
   CitationSyntax,
   ReferenceKind,
+  NumberingState,
   ReferenceOptions,
   ListConvention,
   Markup,
@@ -68,6 +69,7 @@ export interface DocumentStructure {
   readonly key: string;
   readonly frontmatter?: unknown;
   readonly referenceOptions?: ReferenceOptions;
+  readonly numberingEnd?: NumberingState;
   readonly diagnostics: readonly string[];
   readonly markup: readonly Markup[];
   readonly crossReferenceKeys?: readonly (Span & { id: string })[];

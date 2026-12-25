@@ -23,6 +23,13 @@ export interface ReferenceOptions {
   chapters?: boolean;
   chaptersDepth?: number;
 }
+/** The numbers in use at one place in a note, so that another note can go on from them. */
+export interface NumberingState {
+  sections: number[];
+  labels: (string | null | undefined)[];
+  chapter: (number | string)[];
+  targets: Partial<Record<ReferenceKind, number>>;
+}
 export interface Metadata {
   readonly lang?: string;
   readonly dir?: 'ltr' | 'rtl' | 'auto';

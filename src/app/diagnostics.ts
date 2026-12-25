@@ -1,6 +1,7 @@
 import { Modal, type App, type TFile } from 'obsidian';
 import type { DocumentService } from '../document/service';
 import type { NumberingRegistry } from '../core/registry';
+import type { PreviousNotes } from './previous';
 
 /** Explicit troubleshooting command; no background reporting UI. */
 export class Diagnostics extends Modal {
@@ -10,6 +11,7 @@ export class Diagnostics extends Modal {
     private host: {
       registry: NumberingRegistry;
       documents: DocumentService;
+      previous: PreviousNotes;
       available: boolean;
       readSource(file: TFile): Promise<string>;
     },
@@ -24,7 +26,9 @@ export class Diagnostics extends Modal {
     const file = this.app.workspace.getActiveFile();
     void (async () => {
       const p = this.host;
-      const model = file && p.available ? p.documents.analyze(await p.readSource(file)) : undefined;
+      const source = file && p.available ? await p.readSource(file) : undefined;
+      const problem = source && (await p.previous.problem(source));
+      const model = source === undefined ? undefined : p.documents.analyze(source);
       if (generation !== this.generation) return;
       const referenced = new Set(model?.footnotes.map((f) => f.id));
       pre.setText(
@@ -49,7 +53,13 @@ export class Diagnostics extends Modal {
               })) ?? [],
             unreferencedDefinitions:
               model?.definitions.filter((d) => !referenced.has(d.id)).map((d) => d.id) ?? [],
-            issues: [...new Set([...p.registry.diagnostics, ...(model?.diagnostics ?? [])])],
+            issues: [
+              ...new Set([
+                ...p.registry.diagnostics,
+                ...(model?.diagnostics ?? []),
+                ...(problem ? [problem] : []),
+              ]),
+            ],
           },
           null,
           2,

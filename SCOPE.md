@@ -18,18 +18,18 @@ Compatibility with other Markdown apps is not a goal. Other specs are a source o
 
 ## Keep
 
-| Area                | Features                                                                                             |
-| ------------------- | ---------------------------------------------------------------------------------------------------- |
-| Attributes          | Spans, links, images, code, headings and display equations                                           |
-| Blocks              | Fenced Divs, columns, image grids, line blocks, definition lists                                     |
-| Lists               | Fancy lists, example lists                                                                           |
-| Tables              | Merged cells, multiline and grid tables, captions                                                    |
-| Inline              | Superscript, subscript, escaped spaces, smart punctuation, inline notes                              |
-| Embeds              | Embedded paragraphs and values of properties and table cells inside a sentence                       |
-| Citations           | Bibliographies, CSL styles                                                                           |
-| Document references | Figures, tables, equations, listings, sections, subfigures, theorems, section numbers, caption lists |
-| Placement           | Contents list, footnotes at a chosen place or in the margin, bibliography                            |
-| Writing help        | Completion, rename, footnote copy, paste, jump and renumber, list and table editing                  |
+| Area                | Features                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Attributes          | Spans, links, images, code, headings and display equations                                                                                  |
+| Blocks              | Fenced Divs, columns, image grids, line blocks, definition lists                                                                            |
+| Lists               | Fancy lists, example lists                                                                                                                  |
+| Tables              | Merged cells, multiline and grid tables, captions                                                                                           |
+| Inline              | Superscript, subscript, escaped spaces, smart punctuation, inline notes                                                                     |
+| Embeds              | Embedded paragraphs and values of properties and table cells inside a sentence                                                              |
+| Citations           | Bibliographies, CSL styles                                                                                                                  |
+| Document references | Figures, tables, equations, listings, sections, subfigures, theorems, section numbers, caption lists, numbering that continues across notes |
+| Placement           | Contents list, footnotes at a chosen place or in the margin, bibliography                                                                   |
+| Writing help        | Completion, rename, footnote copy, paste, jump and renumber, list and table editing                                                         |
 
 These need a stated reason to stay:
 

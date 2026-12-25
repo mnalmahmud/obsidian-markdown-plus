@@ -54,6 +54,7 @@ export class NativeCompilation {
         'documentTarget',
         'documentReference',
         'referenceOptions',
+        'numberingEnd',
         'citation',
         'example',
         'exampleReference',

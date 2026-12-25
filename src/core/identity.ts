@@ -10,6 +10,7 @@ const identityExcluded = new Set([
   'ordinal',
   'occurrence',
   'identity',
+  'numberingEnd',
 ]);
 
 /** Content identity excludes compiler output and source-location bookkeeping. */

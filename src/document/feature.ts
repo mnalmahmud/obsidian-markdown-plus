@@ -1,16 +1,22 @@
 import type { SourcePoint } from '../core/positions';
 import type { NativeNode } from '../core/syntax';
+import type { NumberingState } from '../core/types';
 import type { CitationEnvironment } from './citations';
 
 export interface SyntaxOptions {
   smartPunctuation: boolean;
 }
-export interface SyntaxContext {
+/** What parsing a note takes from other files. */
+export interface SyntaxResources {
+  readonly citations?: CitationEnvironment;
+  /** Where the note that this one continues stopped counting. */
+  readonly previous?: NumberingState;
+}
+/** The resources are only known in the resolve step. */
+export interface SyntaxContext extends SyntaxResources {
   /** The note's Properties. */
   readonly properties: Record<string, unknown>;
   readonly options: SyntaxOptions;
-  /** Only known in the resolve step. */
-  readonly citations?: CitationEnvironment;
   /** Parse text that a feature found inside something else, such as a caption. */
   inline(source: string, point: SourcePoint): NativeNode[];
 }

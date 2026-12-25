@@ -1,14 +1,20 @@
 import { plainLabel } from '../../core/labels';
 import type { NativeNode } from '../../core/syntax';
+import type { NumberingState } from '../../core/types';
 import type { SyntaxFeature } from '../../document/feature';
 import { advanceSection } from '../../document/references';
 
 const literal = new Set(['code', 'inlineCode', 'math', 'inlineMath', 'html', 'comment', 'yaml']);
 
 /** Number headings once; references, chapter prefixes and contents reuse this index. */
-function prepareHeadings(root: NativeNode, properties: Record<string, unknown>) {
-  const counters = [0, 0, 0, 0, 0, 0],
-    labels: (string | undefined)[] = [];
+function prepareHeadings(
+  root: NativeNode,
+  properties: Record<string, unknown>,
+  previous?: NumberingState,
+) {
+  const counters = [...(previous?.sections ?? [0, 0, 0, 0, 0, 0])],
+    labels = [...(previous?.labels ?? [])];
+  root.numberingEnd = { sections: counters, labels, chapter: [], targets: {} };
   let index = 0;
   const numbered = properties.numberSections === true;
   const requested = Number(properties.sectionsDepth ?? 0),
@@ -76,5 +82,5 @@ function prepareHeadings(root: NativeNode, properties: Record<string, unknown>) 
 
 export const headings: SyntaxFeature = {
   name: 'headings',
-  resolve: (root, { properties }) => prepareHeadings(root, properties),
+  resolve: (root, { properties, previous }) => prepareHeadings(root, properties, previous),
 };

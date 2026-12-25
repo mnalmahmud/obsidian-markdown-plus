@@ -2,8 +2,7 @@ import { createFrontmatterReader } from '../core/frontmatter';
 import { identifyTree } from '../core/identity';
 import { installNativeDriver } from '../core/native';
 import { nativeSectionHtml, type NativeNode, type NativeSections } from '../core/syntax';
-import type { CitationEnvironment } from '../document/citations';
-import type { SyntaxContext, SyntaxOptions } from '../document/feature';
+import type { SyntaxContext, SyntaxOptions, SyntaxResources } from '../document/feature';
 import { documentStructure } from '../document/native-document';
 import { syntaxFeatures as features } from '../features';
 import { restoreNativeLinks, withMarkdownExtensions } from './tokenizers';
@@ -12,7 +11,7 @@ import { restoreNativeLinks, withMarkdownExtensions } from './tokenizers';
 export function installNativeSemantics(
   invoke: (source: string) => NativeSections,
   options: () => SyntaxOptions = () => ({ smartPunctuation: false }),
-  citations: (tree: NativeNode) => CitationEnvironment | undefined = () => undefined,
+  resources: (tree: NativeNode) => SyntaxResources = () => ({}),
   readFrontmatter = createFrontmatterReader(),
 ) {
   const probe =
@@ -35,7 +34,7 @@ export function installNativeSemantics(
       for (const feature of features) feature.attach?.(tree, context);
       capture(tree);
       for (const feature of features) feature.arrange?.(tree, context);
-      const resolving = { ...context, citations: citations(tree) };
+      const resolving = { ...context, ...resources(tree) };
       for (const feature of features) feature.resolve?.(tree, resolving);
       identifyTree(tree);
       return tree;

@@ -1,8 +1,7 @@
 import type { createFrontmatterReader } from '../core/frontmatter';
-import type { CitationEnvironment } from '../document/citations';
 import type { NativeDocument, NativeNode } from '../core/syntax';
 import { replaceMethod } from '../core/hooks';
-import type { SyntaxOptions } from '../document/feature';
+import type { SyntaxOptions, SyntaxResources } from '../document/feature';
 import { installNativeSemantics } from './pipeline';
 import type { NativeSections } from '../core/syntax';
 
@@ -13,7 +12,7 @@ interface ParseRequest {
   options: Record<string, unknown>;
   parseOptions?: { parseFrontmatter?: boolean };
   extendedMarkdown?: SyntaxOptions;
-  citationEnvironment?: CitationEnvironment;
+  resources?: SyntaxResources;
 }
 
 function reply(target: Worker, data: NativeSections) {
@@ -83,7 +82,7 @@ class NativeWorker {
       | {
           analyzeSource: string;
           extendedMarkdown: SyntaxOptions;
-          citationEnvironment?: CitationEnvironment;
+          resources?: SyntaxResources;
         },
   ): Promise<T> {
     const task = this.tail.then(async () => {
@@ -113,9 +112,9 @@ export function installNativeParser(
   report: (message: string) => void,
   options: () => SyntaxOptions,
   readFrontmatter: ReturnType<typeof createFrontmatterReader>,
-  citations?: {
-    environment(tree: NativeNode): CitationEnvironment | undefined;
-    prepare(source: string): Promise<CitationEnvironment | undefined>;
+  resources: {
+    current(tree: NativeNode): SyntaxResources;
+    prepare(source: string): Promise<SyntaxResources>;
   },
 ) {
   const sync = (renderer as { prototype?: { parseSync?: Function } })?.prototype?.parseSync;
@@ -139,7 +138,7 @@ export function installNativeParser(
   const semantics = installNativeSemantics(
     (source) => invoke(source, { parseFrontmatter: true }),
     options,
-    citations?.environment,
+    resources.current,
     readFrontmatter,
   );
   const prototype = globalThis.Worker?.prototype,
@@ -191,7 +190,7 @@ export function installNativeParser(
     void (async () => {
       let result: NativeSections;
       try {
-        const citationEnvironment = citations ? await citations.prepare(source) : undefined;
+        const prepared = await resources.prepare(source);
         if (!pending.has(request)) return;
         if (workerFailed) result = invoke(source, snapshot.parseOptions);
         else {
@@ -199,9 +198,7 @@ export function installNativeParser(
           result = await worker.parse({
             ...snapshot,
             extendedMarkdown: options(),
-            ...(citationEnvironment
-              ? { citationEnvironment: structuredClone(citationEnvironment) }
-              : {}),
+            resources: structuredClone(prepared),
           });
         }
       } catch (error) {
@@ -227,9 +224,9 @@ export function installNativeParser(
   }
   return {
     analyze: semantics.analyze,
-    async analyzeAsync(source: string): Promise<NativeDocument> {
+    async analyzeAsync(source: string, given?: SyntaxResources): Promise<NativeDocument> {
       if (!semantics.active) throw Error('Native analysis is unavailable');
-      const environment = citations ? await citations.prepare(source) : undefined;
+      const prepared = given ?? (await resources.prepare(source));
       if (workerFailed) return semantics.analyze(source);
       let selected: NativeWorker | undefined;
       try {
@@ -237,7 +234,7 @@ export function installNativeParser(
         const result = await worker.parse<{ syntax?: NativeDocument; error?: string }>({
           analyzeSource: source,
           extendedMarkdown: options(),
-          citationEnvironment: environment && structuredClone(environment),
+          resources: structuredClone(prepared),
         });
         if (!result.syntax) throw Error(result.error ?? 'Native analysis returned no syntax');
         return result.syntax;

@@ -223,6 +223,7 @@ export function documentStructure(
     key: tree.identity?.document ?? '',
     frontmatter: syntax.frontmatter,
     referenceOptions: tree.referenceOptions,
+    numberingEnd: tree.numberingEnd,
     diagnostics: tree.diagnostics ?? [],
     markup,
     ...(referenceKeys.size ? { crossReferenceKeys: [...referenceKeys.values()] } : {}),

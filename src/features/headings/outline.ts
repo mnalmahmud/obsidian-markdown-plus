@@ -4,6 +4,7 @@ import type { NumberingRegistry } from '../../core/registry';
 import type { DocumentModel } from '../../core/types';
 import { parseAttributeList } from '../../document/attributes';
 import { headingNumber } from '../../document/headings';
+import { numbersChanged } from '../../view/feature';
 import { PresentationPatch } from '../../view/patch';
 
 interface OutlineView extends FileView {
@@ -97,10 +98,12 @@ function attach(
     queue();
     return headings;
   });
+  const renumbered = app.workspace.on(numbersChanged, queue);
   queue();
   return {
     dispose() {
       active = false;
+      app.workspace.offref(renumbered);
       revision++;
       restore();
       patch.restore();

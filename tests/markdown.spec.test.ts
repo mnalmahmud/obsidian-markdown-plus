@@ -10,7 +10,7 @@ import {
 } from '../src/features/embeds/property';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { nativeHtml, analyze } from './native-source';
+import { nativeHtml, analyze, analyzeAfter } from './native-source';
 import { NumberingRegistry } from '../src/core/registry';
 import { RenderBinding } from '../src/document/binding';
 import { presentReading } from '../src/app/reading';
@@ -390,6 +390,30 @@ test('a property embed leaves a place for the value and reads nested names', () 
     propertyNames(properties).map(({ name }) => name),
     ['Price', 'a.b', 'a.b', 'a.c', 'empty', 'done', 'rows.0.id'],
   );
+});
+
+test('a note goes on from the numbers of the note before it, as one long document', () => {
+  const notes = [
+    '# One\n\n## Part\n\n![A](a.png){#fig:a}\n\n$$x$$ {#eq:a}',
+    '## Next\n\n![B](b.png){#fig:b}\n\n# Two {#sec:two}\n\n![C](c.png){#fig:c}\n\nText.[^1]\n\n[^1]: Note.',
+  ];
+  for (const properties of ['numberSections: true\nsectionsDepth: -1', 'chapters: true']) {
+    const yaml = `---\n${properties}\n---\n`;
+    const whole = analyzeAfter(undefined, yaml + notes.join('\n\n'));
+    const first = analyzeAfter(undefined, yaml + notes[0]);
+    const second = analyzeAfter(first.end, yaml + notes[1]);
+    assert.deepEqual(second.end, whole.end);
+    for (const id of ['fig:b', 'fig:c', 'sec:two']) {
+      const { ordinal, chapter } = second.model.targets!.get(id)!;
+      const expected = whole.model.targets!.get(id)!;
+      assert.deepEqual([ordinal, chapter], [expected.ordinal, expected.chapter], id);
+    }
+    assert.deepEqual(
+      second.model.outline!.map(({ numbers }) => numbers),
+      whole.model.outline!.slice(2).map(({ numbers }) => numbers),
+    );
+    assert.equal(second.model.footnotes[0].ordinal, 1);
+  }
 });
 
 test('a renamed property is the one new key with the same value', () => {

@@ -1,4 +1,10 @@
-import { MarkdownView, TFile, type App } from 'obsidian';
+import { getFrontMatterInfo, MarkdownView, TFile, type App } from 'obsidian';
+
+/** The text of a note's Properties. */
+export const noteYaml = (source: string) =>
+  getFrontMatterInfo(source.replace(/^\uFEFF/, ''))
+    .frontmatter.replace(/\r\n/g, '\n')
+    .replace(/\n$/, '');
 
 /** The only service that chooses between live editor content and saved vault content. */
 export class VaultDocuments {

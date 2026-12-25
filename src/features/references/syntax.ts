@@ -1,5 +1,6 @@
 import { plainLabel } from '../../core/labels';
 import type { NativeNode } from '../../core/syntax';
+import type { NumberingState } from '../../core/types';
 import { advancePoint, type SourcePoint } from '../../core/positions';
 import { parseAttributes } from '../../document/attributes';
 
@@ -256,15 +257,16 @@ function enhanceReferences(
   root: NativeNode,
   bibliography: ReadonlySet<string> = new Set(),
   properties?: Record<string, unknown>,
+  previous?: NumberingState,
 ) {
   const options = readReferenceOptions(properties);
   root.referenceOptions = options;
-  let chapter: (number | string)[] = [];
+  let chapter = previous?.chapter ?? [];
   const targets = new Map<string, NativeNode | undefined>(),
-    counters = Object.fromEntries(Object.keys(referenceKinds).map((kind) => [kind, 0])) as Record<
-      ReferenceKind,
-      number
-    >;
+    counters = {
+      ...Object.fromEntries(Object.keys(referenceKinds).map((kind) => [kind, 0])),
+      ...previous?.targets,
+    } as Record<ReferenceKind, number>;
   const report = (message: string) => (root.diagnostics ??= []).push(message);
   const visit = (
     node: NativeNode,
@@ -421,6 +423,7 @@ function enhanceReferences(
       );
   };
   visit(root);
+  Object.assign(root.numberingEnd!, { chapter, targets: counters });
   const resolvedTargets = new Map(
     [...targets].flatMap(([id, node]) =>
       node?.documentTarget ? [[id, node.documentTarget] as const] : [],
@@ -608,6 +611,6 @@ export const references: SyntaxFeature = {
     prepareSubfigures(root);
     prepareListings(root);
   },
-  resolve: (root, { citations, properties }) =>
-    enhanceReferences(root, new Set(citations?.identifiers), properties),
+  resolve: (root, { citations, properties, previous }) =>
+    enhanceReferences(root, new Set(citations?.identifiers), properties, previous),
 };

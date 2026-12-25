@@ -18,8 +18,9 @@ import { SourceUpdates } from './sources';
 import { navigateNativeLink, navigateSource, observeViewNavigation } from '../view/host-navigation';
 import { resolveAnchor } from '../view/anchors';
 import { installNativeParser } from './parser';
+import { PreviousNotes } from './previous';
 import { editorAnalysis } from '../view/analysis';
-import { VaultDocuments } from '../view/source';
+import { noteYaml, VaultDocuments } from '../view/source';
 import { Diagnostics } from './diagnostics';
 import { ExtensionSettings } from './settings';
 import { readSettings } from './preferences';
@@ -29,8 +30,9 @@ import { createBlockExtension } from './blocks';
 import type { DocumentModel, BlockPlan } from '../core/types';
 import { renderBlock } from './block-renderer';
 import { viewFeatures } from '../features/views';
-import type { FeatureHost, ViewFeature } from '../view/feature';
+import { numbersChanged, type FeatureHost, type ViewFeature } from '../view/feature';
 import { presentCitations } from '../features/citations/reading';
+import type { CitationEnvironment } from '../document/citations';
 import { CitationResourcesStore } from '../features/citations/resources';
 
 /** Composition root: host services, shared document analysis, then view adapters. */
@@ -44,12 +46,7 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
     this.readFrontmatter,
     () => this.settings,
     (key) => {
-      if (!this.running) return;
-      const matches = (source: string) => this.citations.uses(source, key);
-      this.documents.invalidate(matches);
-      this.refreshNative(matches);
-      this.refreshEditors(matches);
-      this.report(this.reading.refresh(undefined, false, matches));
+      if (this.running) this.redraw((source) => this.citations.uses(source, key));
     },
     (message) => this.registry.diagnostics.add(message),
   );
@@ -63,7 +60,10 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
       native: this.native?.options,
       smartPunctuation: this.settings.smartPunctuation,
     }),
-    environment: (source) => this.citations.revision(source),
+    environment: (source) => [
+      this.citations.revision(source),
+      this.previous.start(noteYaml(source)),
+    ],
     prepare: (source) => {
       if (!this.native?.active) return Promise.reject(Error('Native analysis is unavailable'));
       return this.native.analyzeAsync(source);
@@ -74,6 +74,20 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
     },
   });
   readonly vault = new VaultDocuments(this.app);
+  readonly previous = new PreviousNotes(
+    this.app,
+    this.vault,
+    this.readFrontmatter,
+    async (source, previous) => {
+      const resources = { citations: await this.citationEnvironment(source), previous };
+      return (await this.native?.analyzeAsync(source, resources))?.document.numberingEnd;
+    },
+    (matches) => {
+      this.redraw(matches);
+      this.app.workspace.trigger(numbersChanged);
+    },
+    (message) => this.registry.diagnostics.add(message),
+  );
   private readonly editors = new Set<EditorView>();
   private running = false;
   private readonly reading = new RenderedDocuments({
@@ -154,8 +168,27 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
   private report(task: Promise<unknown>): void {
     void task.catch((error) => this.registry.diagnostics.add(`Rendering: ${String(error)}`));
   }
+  /** Parse and show these notes again, because another file that they use changed. */
+  private redraw(matches: (source: string) => boolean): void {
+    this.documents.invalidate(matches);
+    this.refreshNative(matches);
+    this.refreshEditors(matches);
+    this.report(this.reading.refresh(undefined, false, matches));
+  }
+  private async citationEnvironment(source: string): Promise<CitationEnvironment | undefined> {
+    const env = await this.citations.prepare(source);
+    return (
+      env && {
+        noteStyle: env.noteStyle,
+        terms: env.terms,
+        identifiers: env.identifiers,
+        includeUncited: env.includeUncited,
+      }
+    );
+  }
   private changed(path: string): void {
     if (this.available) {
+      this.previous.changed(path);
       this.updates.changed(path);
       this.flush();
     }
@@ -203,18 +236,16 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
         () => ({ smartPunctuation: this.settings.smartPunctuation }),
         this.readFrontmatter,
         {
-          environment: (tree) => this.citations.environment(tree),
-          prepare: async (source) => {
-            const env = await this.citations.prepare(source);
-            return env
-              ? {
-                  noteStyle: env.noteStyle,
-                  terms: env.terms,
-                  identifiers: env.identifiers,
-                  includeUncited: env.includeUncited,
-                }
-              : undefined;
-          },
+          current: (tree) => ({
+            citations: this.citations.environment(tree),
+            previous: this.previous.start(
+              tree.children?.find((node) => node.type === 'yaml')?.value ?? '',
+            ),
+          }),
+          prepare: async (source) => ({
+            citations: await this.citationEnvironment(source),
+            previous: await this.previous.prepare(source),
+          }),
         },
       );
     } catch (error) {
@@ -259,19 +290,21 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
     const citationFileChanged = (path: string) => {
       const keys = this.citations.invalidate(path);
       if (!keys.length) return;
-      const matches = (source: string) => keys.some((key) => this.citations.uses(source, key));
-      this.documents.invalidate(matches);
-      this.refreshNative(matches);
-      this.refreshEditors(matches);
-      this.report(this.reading.refresh(undefined, false, matches));
+      this.redraw((source) => keys.some((key) => this.citations.uses(source, key)));
     };
     this.registerEvent(this.app.vault.on('modify', (file) => citationFileChanged(file.path)));
-    this.registerEvent(this.app.vault.on('create', (file) => citationFileChanged(file.path)));
-    this.registerEvent(this.app.vault.on('delete', (file) => citationFileChanged(file.path)));
+    for (const event of ['create', 'delete'] as const)
+      this.registerEvent(
+        this.app.vault.on(event as 'create', (file) => {
+          citationFileChanged(file.path);
+          this.previous.moved(file.path);
+        }),
+      );
     this.registerEvent(
       this.app.vault.on('rename', (file, old) => {
         citationFileChanged(old);
         citationFileChanged(file.path);
+        this.previous.moved(old, file.path);
       }),
     );
     this.registerEvent(this.app.workspace.on('css-change', () => this.refresh()));
@@ -339,6 +372,7 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
     this.running = false;
     this.navigation.dispose();
     this.citations.dispose();
+    this.previous.dispose();
     this.previews.dispose();
     const native = this.available;
     this.native?.dispose();

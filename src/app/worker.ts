@@ -1,5 +1,4 @@
-import type { CitationEnvironment } from '../document/citations';
-import type { SyntaxOptions } from '../document/feature';
+import type { SyntaxOptions, SyntaxResources } from '../document/feature';
 import { installNativeSemantics } from './pipeline';
 import type { NativeDocument, NativeSections } from '../core/syntax';
 
@@ -16,7 +15,7 @@ scope.onmessage = ({ data: { path, options } }) => {
       post = scope.postMessage;
     const defaults: SyntaxOptions = { smartPunctuation: false };
     let syntaxOptions = defaults;
-    let citations: CitationEnvironment | undefined;
+    let resources: SyntaxResources = {};
     const semantics = installNativeSemantics(
       (source) => {
         let result: NativeSections | undefined;
@@ -34,14 +33,13 @@ scope.onmessage = ({ data: { path, options } }) => {
         return result;
       },
       () => syntaxOptions,
-      () => citations,
+      () => resources,
     );
     let latest: { key: string; syntax: NativeDocument } | undefined;
     const key = (source: string, nativeOptions: unknown, parseOptions: unknown) =>
-      JSON.stringify([source, nativeOptions, parseOptions, syntaxOptions, citations]);
+      JSON.stringify([source, nativeOptions, parseOptions, syntaxOptions, resources]);
     scope.onmessage = (event) => {
-      citations = (event.data as unknown as { citationEnvironment?: CitationEnvironment })
-        .citationEnvironment;
+      resources = (event.data as unknown as { resources?: SyntaxResources }).resources ?? {};
       syntaxOptions =
         (event.data as unknown as { extendedMarkdown?: SyntaxOptions }).extendedMarkdown ??
         defaults;

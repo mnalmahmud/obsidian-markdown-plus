@@ -17,7 +17,7 @@ import {
   type MarkdownFileInfo,
 } from 'obsidian';
 import { blockLabelKind, targetName } from '../../document/references';
-import type { FeatureHost } from '../../view/feature';
+import { numbersChanged, type FeatureHost } from '../../view/feature';
 
 /** The note that a link such as `#^fig-flow` or `Other note#^fig-flow` leads to. */
 function linkedNote(host: FeatureHost, link: string, sourcePath: string) {
@@ -57,6 +57,7 @@ class NumberedLinks extends MarkdownRenderChild {
     super(root);
   }
   onload() {
+    this.registerEvent(this.host.app.workspace.on(numbersChanged, () => void this.show()));
     this.registerEvent(
       this.host.app.metadataCache.on('changed', (file) => {
         if (
@@ -157,6 +158,7 @@ export function editorBlockLinks(host: FeatureHost) {
       private timer = 0;
       private request = 0;
       private saved = host.app.metadataCache.on('changed', () => this.schedule());
+      private renumbered = host.app.workspace.on(numbersChanged, () => this.schedule());
       constructor(readonly view: EditorView) {
         this.build();
       }
@@ -168,6 +170,7 @@ export function editorBlockLinks(host: FeatureHost) {
         this.request++;
         window.clearTimeout(this.timer);
         host.app.metadataCache.offref(this.saved);
+        host.app.workspace.offref(this.renumbered);
       }
       private schedule(delay = 300) {
         window.clearTimeout(this.timer);

@@ -4,6 +4,7 @@ import { nativeSectionHtml, type NativeSource, type NativeSections } from '../sr
 import type { NativeNode } from '../src/core/syntax';
 import { resolveDocument } from '../src/document/resolve';
 import { NumberingRegistry } from '../src/core/registry';
+import type { NumberingState } from '../src/core/types';
 import type { CitationEnvironment } from '../src/document/citations';
 
 // Execute the installed worker in a VM. No copied parser or alternate grammar is maintained.
@@ -37,6 +38,7 @@ runInContext(readFileSync('build/tests/native-engine.js', 'utf8'), scope, {
   filename: 'extended-markdown-native-engine.js',
 });
 let citations: CitationEnvironment | undefined;
+let previous: NumberingState | undefined;
 const engine = scope.ExtendedMarkdownNative.installNativeSemantics(
   (source: string) => {
     response = undefined;
@@ -46,7 +48,7 @@ const engine = scope.ExtendedMarkdownNative.installNativeSemantics(
     return response;
   },
   () => ({ smartPunctuation: false }),
-  () => citations,
+  () => ({ citations, previous }),
 );
 export const nativeSource: NativeSource = (source) => engine.analyze(source);
 export const nativeRender = (source: string, tree: NativeNode) =>
@@ -59,6 +61,19 @@ export function nativeHtml(source: string): string {
 
 export const analyze = (source: string, registry: NumberingRegistry) =>
   resolveDocument(nativeSource(source).document, registry);
+/** Analyze a note that goes on from where another one stopped counting. */
+export function analyzeAfter(state: NumberingState | undefined, source: string) {
+  previous = state;
+  try {
+    const { document } = nativeSource(source);
+    return {
+      end: document.numberingEnd,
+      model: resolveDocument(document, new NumberingRegistry()),
+    };
+  } finally {
+    previous = undefined;
+  }
+}
 export function nativeCitations(source: string, environment: CitationEnvironment) {
   citations = environment;
   try {
