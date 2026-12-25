@@ -33,7 +33,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: node_modules/.cache/markdown-plus
-          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
+          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json') }}
       - name: Download Obsidian
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,7 +60,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: node_modules/.cache/markdown-plus
-          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
+          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json') }}
       - name: Download Obsidian
         env:
           GH_TOKEN: ${{ github.token }}
@@ -106,7 +106,8 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: node_modules/.cache/markdown-plus
-          key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
+          # Its own key, because a cache is never updated and the first job has no test font to save.
+          key: standards-fonts-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json', 'tests/host/fonts.mjs') }}
       - name: Download Obsidian
         id: obsidian
         env:
