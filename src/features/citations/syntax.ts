@@ -6,16 +6,17 @@ import {
   type CitationEnvironment,
   type LocatorTerms,
 } from '../../document/citations';
-import terms from '../../generated/citation-terms.json';
+import { 'en-US' as terms } from '../../generated/citation-terms.json';
 import type { SyntaxFeature } from '../../document/feature';
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
+const english: LocatorTerms = new Map(Object.entries(terms));
 function citationToken(
   this: Parameters<typeof citationAffixes>[0],
   eat: Eat,
   source: string,
   silent?: boolean,
 ) {
-  const parsed = parseCitation(source, new Map(Object.entries(terms['en-US'])));
+  const parsed = parseCitation(source, english);
   if (!parsed) return;
   if (silent) return true;
   return eat(source.slice(0, parsed.length))({
@@ -41,7 +42,7 @@ citationToken.notInLink = true;
 function prepareCitations(root: NativeNode, environment?: CitationEnvironment) {
   let index = 0;
   const identifiers = new Set(environment?.identifiers ?? []);
-  const labels: LocatorTerms = new Map(Object.entries(environment?.terms ?? terms['en-US']));
+  const labels = environment ? new Map(Object.entries(environment.terms)) : english;
   const visit = (node: NativeNode, withinNote = false) => {
     if (node.citation) {
       const parsed = parseCitation(node.citation.raw, labels)!;

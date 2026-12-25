@@ -1,6 +1,6 @@
 import locales from '../generated/locales.json';
-import likelyData from '../generated/likely-subtags.json';
 import rangesData from '../generated/scripts.json';
+import systemData from '../generated/script-systems.json';
 import scriptData from '../generated/script-metadata.json';
 import numbering from '../generated/numbering.json';
 import type { Context, Metadata } from './types';
@@ -12,7 +12,8 @@ type LocalePreference = {
   finance?: string;
 };
 const preferences = locales as Record<string, LocalePreference>;
-const likely = likelyData as Record<string, string>;
+/** The numbering systems that prose in each script can mean. */
+const scriptSystems = systemData as Record<string, string[]>;
 const ranges = rangesData as [number, number, string][];
 const scripts = scriptData as Record<string, { rtl: boolean }>;
 const localeCache = new Map<string, string>();
@@ -37,8 +38,8 @@ export function sameNumeralUsage(before: string, after: string): boolean {
   return a.size === b.size && [...a].every((system) => b.has(system));
 }
 
-function uniqueUsage(usage: Set<string>, candidates: Set<string>): string | undefined {
-  const matches = [...candidates].filter((id) => usage.has(id));
+function uniqueUsage(usage: Set<string>, candidates: readonly string[]): string | undefined {
+  const matches = candidates.filter((id) => usage.has(id));
   return matches.length === 1 ? matches[0] : undefined;
 }
 
@@ -84,14 +85,11 @@ export function numberingForLocale(lang: string): string | undefined {
     if (requested && !['native', 'traditio', 'finance'].includes(requested))
       return Object.hasOwn(numbering, requested) ? requested : undefined;
     const base = locale.baseName;
-    const maximized =
-      likely[base] ??
-      likely[locale.language + (locale.script ? '-' + locale.script : '')] ??
-      likely[locale.language];
+    const maximized = locale.maximize();
     const candidates = [
       base,
       ...(locale.script ? [`${locale.language}-${locale.script}`] : []),
-      ...(maximized ? [maximized.split('-').slice(0, 2).join('-')] : []),
+      `${maximized.language}-${maximized.script}`,
       locale.language,
     ];
     for (const key of candidates) {
@@ -112,33 +110,6 @@ export function numberingForLocale(lang: string): string | undefined {
     /* Invalid metadata is reported by the document resolver. */
   }
   return undefined;
-}
-const scriptSystems = new Map<string, Set<string>>();
-const scriptLocaleSystems = new Map<string, Set<string>>();
-for (const [locale, maximized] of Object.entries(likely)) {
-  if (locale.startsWith('und')) continue;
-  const script = maximized.split('-')[1],
-    system = numberingForLocale(locale);
-  const digits = (numbering as Record<string, { digits?: string }>)[system ?? '']?.digits;
-  // A locale's digits from an unrelated script do not establish a convention
-  // for transliterated prose. Common-script decimal digits remain applicable.
-  if (system && digits && [...digits].every((d) => scriptOf(d) === undefined)) {
-    const all = scriptLocaleSystems.get(script) ?? new Set<string>();
-    all.add(system);
-    scriptLocaleSystems.set(script, all);
-  }
-  // Generic Latin fallbacks in a minority locale are not evidence that prose in
-  // another script uses Latin digits. Competing native digit sets (Arab, for
-  // example) remain ambiguous and require language metadata.
-  if (
-    system &&
-    digits &&
-    ([...digits].some((d) => scriptOf(d) === script) || (script === 'Latn' && system === 'latn'))
-  ) {
-    const set = scriptSystems.get(script) ?? new Set<string>();
-    set.add(system);
-    scriptSystems.set(script, set);
-  }
 }
 export class ContextResolver {
   private documentUsage: Set<string>;
@@ -183,10 +154,10 @@ export class ContextResolver {
   prose(prose: string, inherited?: Context, reason = 'prose script'): Context | undefined {
     const script = proseScript(prose);
     if (!script) return;
-    const systems = scriptSystems.get(script) ?? scriptLocaleSystems.get(script);
-    if (systems && systems.size > 1 && inherited?.lang) return inherited;
-    let system = systems?.size === 1 ? [...systems][0] : undefined;
-    if (systems && systems.size > 1) {
+    const systems = scriptSystems[script];
+    if (systems?.length > 1 && inherited?.lang) return inherited;
+    let system = systems?.length === 1 ? systems[0] : undefined;
+    if (systems?.length > 1) {
       const local = uniqueUsage(numeralUsage(prose), systems);
       system = local ?? uniqueUsage(this.documentUsage, systems);
       if (system) reason += local ? '; local numeral usage' : '; document numeral usage';

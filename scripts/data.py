@@ -105,5 +105,28 @@ for line in (cldr / 'scriptMetadata.txt').read_text().splitlines():
 write('script-metadata.json', metadata)
 likely = {n.attrib['from'].replace('_', '-'): n.attrib['to'].replace('_', '-')
           for n in ET.parse(cldr / 'likelySubtags.xml').iter('likelySubtag')}
-write('likely-subtags.json', likely)
+
+# Find the numbering systems that prose in each script can mean. Finding them at start-up took
+# most of the time that the plugin needs to load.
+preferences = json.loads((cldr / 'locale-numbering.json').read_text())
+script_at = {point: script for first, last, script in ranges for point in range(first, last + 1)}
+native, common = {}, {}
+for locale, maximized in likely.items():
+    language, script = maximized.split('-')[:2]
+    known = next((preferences[key] for key in (locale, f'{language}-{script}', locale.split('-')[0])
+                  if key in preferences), None)
+    system = known and known.get('native', known['default'])
+    if locale.startswith('und') or 'digits' not in systems.get(system, {}):
+        continue
+    digits = {script_at.get(ord(digit), 'Zyyy') for digit in systems[system]['digits']}
+    # A locale's digits from an unrelated script do not establish a convention
+    # for transliterated prose. Common-script decimal digits remain applicable.
+    if digits <= {'Zyyy', 'Zinh'}:
+        common.setdefault(script, set()).add(system)
+    # Generic Latin fallbacks in a minority locale are not evidence that prose in
+    # another script uses Latin digits. Competing native digit sets (Arab, for
+    # example) remain ambiguous and require language metadata.
+    if script in digits or (script == 'Latn' and system == 'latn'):
+        native.setdefault(script, set()).add(system)
+write('script-systems.json', {script: sorted(ids) for script, ids in sorted({**common, **native}.items())})
 print(f'CLDR {CLDR_VERSION}: {len(systems)} systems; Unicode {UNICODE_VERSION}: {len(ranges)} script ranges')
