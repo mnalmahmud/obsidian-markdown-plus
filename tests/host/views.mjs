@@ -21,6 +21,7 @@ export const viewCases = [
   ['Embeds inside a sentence continue the sentence', inlineEmbeds],
   ['Property values show in the text and follow the Properties', propertyValues],
   ['An embed can show a range of blocks', blockRanges],
+  ['A range can start or end inside a callout', calloutRanges],
   ['Notes on code lines show beside the code and stay out of copies', codeNotes],
   ['Property embeds follow a renamed property', propertyRenames],
   ['Numbering continues from the previous note', continuedNumbering],
@@ -996,6 +997,43 @@ async function blockRanges(client) {
     single: true,
     suggested: [['^tbl-one', '^tbl-two'], '![[range-source#^a..^tbl-two]]'],
   });
+}
+async function calloutRanges(client) {
+  const shown = await client.run(async () => {
+    const { open, reading, wait } = nativeTest;
+    const source = await app.vault.create(
+      'callout-source.md',
+      'Before ^b0\n\n> [!note] Title\n> One ^c1\n>\n> - a\n> - b ^i1\n>\n> > [!tip] Inner\n> > In ^n1\n> >\n> > Out ^n2\n>\n> Last ^c2\n\nAfter ^a0\n',
+    );
+    const ranges = ['c1..^c2', 'i1..^c1', 'n1..^n2', 'c1..^n1', 'b0..^c1', 'c2..^a0', 'c2..^c2'];
+    const file = await app.vault.create(
+      'callout-ranges.md',
+      ranges.map((range) => `![[callout-source#^${range}]]`).join('\n\n'),
+    );
+    await wait('the index', () => app.metadataCache.getFileCache(source)?.blocks?.c2);
+    const texts = (root) =>
+      [...root.querySelectorAll('.internal-embed')].map((embed) =>
+        [...embed.querySelectorAll('p, li, .callout-title-inner, h5')]
+          .map((e) => (e.matches('.callout-title-inner') ? `[${e.textContent}]` : e.textContent))
+          .join('|'),
+      );
+    const root = reading(await open(file.path));
+    return wait('the ranges', () => {
+      const found = texts(root);
+      return found.length === 7 && found.every((t) => t && !t.includes('Unable')) && found;
+    });
+  });
+  const inner = '[Inner]|In';
+  assert.deepEqual(shown, [
+    `One|a|b|${inner}|Out|Last`,
+    'One|a|b',
+    'In|Out',
+    `One|a|b|${inner}`,
+    'Before|[Title]|One',
+    // Obsidian gives the last ID in a callout to the whole callout.
+    `[Title]|One|a|b|${inner}|Out|Last|After`,
+    `[Title]|One|a|b|${inner}|Out|Last`,
+  ]);
 }
 async function propertyRenames(client) {
   const state = await client.run(async () => {

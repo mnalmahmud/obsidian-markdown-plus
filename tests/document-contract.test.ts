@@ -216,6 +216,35 @@ test('an embedded nested list item stays a list, with positions from the note', 
   assert.equal(sourceOffset(projection, references[0].from), source.indexOf('[^n]'));
 });
 
+test('blocks inside a callout have IDs and lose its marks, but a later quote keeps them', () => {
+  const source =
+    '> [!note] T\n> One ^c1\n>\n> - a[^n] ^i1\n>     - b ^i2\n>\n> | x |\n> |---|\n> | 1 |\n>\n> ^t\n>\n> > In ^n1\n\n> Other ^o\n\n[^n]: Note.';
+  const model = analyze(source, registry),
+    { quoted } = model.anchors;
+  const text = ({ from, to }: { from: number; to: number }) => source.slice(from, to);
+  assert.deepEqual(
+    ['c1', 'i1', 'i2', 't', 'n1'].map((id) => [text(quoted[id]), quoted[id].quote]),
+    [
+      ['> One ^c1\n', 1],
+      ['> - a[^n] ^i1\n>     - b ^i2\n', 1],
+      ['>     - b ^i2\n', 1],
+      ['> | x |\n> |---|\n> | 1 |\n', 1],
+      ['> > In ^n1\n', 2],
+    ],
+  );
+  const range = [quoted.i1.from, source.indexOf('[^n]:')] as const;
+  const projection = projectDocument(model, ...range, true, 1)!;
+  assert.ok(
+    projection.source.startsWith(
+      '- a[^n] ^i1\n    - b ^i2\n\n| x |\n|---|\n| 1 |\n\n^t\n\n> In ^n1\n\n> Other ^o\n',
+    ),
+  );
+  const [{ references }] = analyze(projection.source, registry).footnotes;
+  assert.equal(sourceOffset(projection, references[0].from), source.indexOf('[^n]'));
+  const nested = projectDocument(model, quoted.i2.from, quoted.i2.to, true, 1)!;
+  assert.match(nested.source, /^- b/);
+});
+
 test('resource invalidation rejects stale analyses without disturbing another note', async () => {
   const queued = new Map<string, ((value: ReturnType<typeof nativeSource>) => void)[]>();
   const service = new DocumentService(registry, {

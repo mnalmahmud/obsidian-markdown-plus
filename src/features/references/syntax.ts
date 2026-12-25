@@ -126,11 +126,7 @@ function acceptsLabel(node: NativeNode, kind: ReferenceKind): boolean {
   return !!node.div || node.type === 'blockquote';
 }
 
-/**
- * Number the blocks that have a label, and give every figure its caption.
- * shortcut: `![[Note#^tbl-x]]` shows no number when the ID is on its own line, because Obsidian
- * renders only the block. Take the label from the note's targets if people embed such blocks.
- */
+/** Number the blocks that have a label, and give every figure its caption. */
 function prepareFigures(
   root: NativeNode,
   inline: (source: string, point: SourcePoint) => NativeNode[],

@@ -21,20 +21,32 @@ export function openFirstBlocks(workspace: Workspace) {
   });
 }
 
+/** The end of a block with its ID. An ID on a line of its own may number the block. */
+function throughId({ source }: DocumentModel, to: number): number {
+  return to + (/^[\s>]*\^[\w-]+[ \t]*(?:\r?\n|$)/.exec(source.slice(to))?.[0].length ?? 0);
+}
+
 /** Keep native anchor matching, with positions from the current semantic model. */
 export function resolveAnchor(
   model: DocumentModel,
   link: string,
-): { from: number; to?: number } | undefined {
+): { from: number; to?: number; quote?: number } | undefined {
   const subpath = parseLinktext(link).subpath;
   const range = blockRange.exec(subpath);
   if (range) {
-    const [first, last] = range
-      .slice(1)
-      .map((id) => resolveAnchor(model, '#' + id))
+    const ids = range.slice(1),
+      native = ids.map((id) => resolveAnchor(model, '#' + id)),
+      quoted = ids.map((id) => model.anchors.quoted[id.slice(1).toLowerCase()]);
+    const [first, last] = native
+      .map((end, at) => {
+        const other = native[1 - at] ?? quoted[1 - at];
+        // The last ID in a quote also names the whole quote, but not for a range inside the quote.
+        const around = end && other && end.from <= other.from && end.to! > other.to!;
+        return end && !around ? end : (quoted[at] ?? end);
+      })
       .sort((a, b) => (a?.from ?? 0) - (b?.from ?? 0));
     if (!first || !last) return;
-    return { from: first.from, to: Math.max(first.to!, last.to!) };
+    return { ...first, to: throughId(model, Math.max(first.to!, last.to!)) };
   }
   if (!subpath) return { from: 0, to: model.source.length };
   const location = (offset: number) => {
@@ -62,10 +74,11 @@ export function resolveAnchor(
   };
   const section = resolveSubpath(cache, subpath);
   if (!section) return;
-  const to = section.end?.offset,
-    // A block ID on a line of its own may number the block.
-    id = section.type === 'block' && /^\s*\^[\w-]+[ \t]*(?:\r?\n|$)/.exec(model.source.slice(to));
-  return { from: section.start.offset, to: id ? to! + id[0].length : to };
+  const to = section.end?.offset;
+  return {
+    from: section.start.offset,
+    to: section.type === 'block' ? throughId(model, to!) : to,
+  };
 }
 
 /** The link that a page preview shows. Unlike an embed, the preview does not name it. */

@@ -99,10 +99,32 @@ export function resolveDocument(
     divs: (Span & { opening: Span; closing?: Span })[] = [],
     definitions = new Map<string, FootnoteDefinition>(),
     definitionNodes = new Map<string, DocumentNode>();
-  const anchors: { headings: Anchors['headings'][number][]; blocks: Record<string, Span> } = {
+  const anchors: {
+    headings: Anchors['headings'][number][];
+    blocks: Record<string, Span>;
+    quoted: Record<string, Span & { quote: number }>;
+  } = {
     headings: [],
     blocks: Object.create(null),
+    quoted: Object.create(null),
   };
+  function quotedBlocks(nodes: readonly DocumentNode[], quote: number, item?: DocumentNode) {
+    nodes.forEach((node, at) => {
+      const last = node.children?.at(-1),
+        // On a line of its own, an ID names the block before it.
+        [id, named] =
+          node.type === 'blockid'
+            ? [node.id, nodes[at - 1]]
+            : [last?.type === 'blockid' ? last.id : undefined, item ?? node];
+      if (['blockquote', 'list', 'listItem'].includes(node.type) || node.div)
+        quotedBlocks(
+          node.children ?? [],
+          quote + Number(node.type === 'blockquote'),
+          node.type === 'listItem' ? node : undefined,
+        );
+      else if (quote && id && named) anchors.quoted[id.toLowerCase()] = { ...span(named), quote };
+    });
+  }
   const inherited = (scope: Scope) => scope.context ?? scope.headings.at(-1)?.context ?? base;
   const local = (override: Metadata | undefined, natural: Context, scope: Scope) => {
     const dir = natural.explicitDir ?? inherited(scope).explicitDir ?? metadata.dir;
@@ -378,6 +400,7 @@ export function resolveDocument(
     }
   }
   blocks(tree.children ?? [], { headings: [] });
+  quotedBlocks(tree.children ?? [], 0);
   const examples = new Map<string, { ordinal: number; context: Context; target: number }>();
   for (const list of lists)
     for (const item of list.items)

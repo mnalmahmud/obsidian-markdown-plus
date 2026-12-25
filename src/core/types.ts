@@ -62,6 +62,8 @@ export interface ProtectedRange extends Span {
 export interface Anchors {
   readonly headings: readonly (Span & { readonly heading: string; readonly level: number })[];
   readonly blocks: Readonly<Record<string, Span>>;
+  /** Blocks inside a quote or callout, which Obsidian gives no ID, and the number of `>` marks. */
+  readonly quoted: Readonly<Record<string, Span & { quote: number }>>;
 }
 export interface ListItem extends Span {
   readonly example?: string;

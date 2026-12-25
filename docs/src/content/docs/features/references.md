@@ -47,7 +47,9 @@ A paragraph that you embed by its block ID inside other text reads as part of th
 
 Write two block IDs with `..` between them to embed both blocks and everything between them. The embed follows changes in the source note, and numbered figures, tables and footnotes keep the numbers they have there. For a range from the same note, leave out the note's name. A normal link such as `[[Rules#^start..^end]]` opens the note at the first block, and its hover preview shows the range.
 
-Both blocks need an ID. Type `![[Rules#^` and pick a block to let Obsidian add one. After `..`, the suggestions list the IDs that the note already has. If Obsidian cannot find one of the IDs, the embed says so.
+Both blocks need an ID. Type `![[Rules#^` and pick a block to let Obsidian add one. After `..`, the suggestions list the IDs that the note already has. The blocks can also be inside a callout or quote. A range within one callout shows only its content, without the frame. Obsidian does not know most IDs inside callouts, so type them yourself, and a link to such a range opens the note at the top.
+
+If one of the IDs does not exist, the embed says so.
 
 ## Labels in attributes
 

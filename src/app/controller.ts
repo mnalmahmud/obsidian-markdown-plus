@@ -37,7 +37,10 @@ interface RenderHost {
   readSnapshot(path: string): Promise<{ source: string; dirty: boolean } | undefined>;
   /** The link that a page preview shows. */
   previewLink?(element: HTMLElement, path: string): string | undefined;
-  resolveSection(document: DocumentModel, link: string): { from: number; to?: number } | undefined;
+  resolveSection(
+    document: DocumentModel,
+    link: string,
+  ): { from: number; to?: number; quote?: number } | undefined;
   renderMarkdown(
     source: string,
     root: HTMLElement,
@@ -262,6 +265,7 @@ export class RenderedDocuments {
           range.from,
           range.to ?? document.source.length,
           force || snapshot.dirty || !!subsection || lateCitations,
+          range.quote,
         )) ||
       (lateCitations ? projectDocument(document, 0, document.source.length, true) : undefined);
     let binding = new RenderBinding(document);
