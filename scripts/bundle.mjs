@@ -8,6 +8,17 @@ const license = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
 const notices = readFileSync(new URL('./THIRD_PARTY_NOTICES', import.meta.url), 'utf8');
 // Obsidian runs on iOS 15.6, and one unknown piece of syntax stops the whole plugin there.
 const target = ['es2025', 'ios15.6'];
+/** The citation parser can also download a file. The plugin never asks it to, so that code stays out. */
+const offline = {
+  name: 'offline',
+  setup(build) {
+    build.onLoad({ filter: /citation-js[\\/]core[\\/].*[\\/]fetchFile(Async)?\.js$/ }, () => ({
+      contents: `
+        const offline = () => { throw Error('Markdown Plus never goes online'); };
+        export { offline as default, offline as fetchFile, offline as fetchFileAsync, offline as setUserAgent };`,
+    }));
+  },
+};
 const worker = await build({
   entryPoints: ['src/app/worker.ts'],
   bundle: true,
@@ -20,7 +31,7 @@ const worker = await build({
 });
 const main = await build({
   entryPoints: ['src/app/main.ts'],
-  plugins: [customRbnfRules],
+  plugins: [customRbnfRules, offline],
   write: false,
   metafile: true,
   outfile: join(destination, 'main.js'),
@@ -66,6 +77,9 @@ for (const input of [
 const banner = [license + notices, ...[...licenses].map(([id, text]) => `${id}\n${text}`)].join(
   '\n\n',
 );
+for (const { text } of main.outputFiles)
+  if (/\bfetch\s*\(|\brequestUrl\b|\bWebSocket\b|\bsendBeacon\b/.test(text))
+    throw Error('main.js has code that can go online');
 for (const output of main.outputFiles)
   writeFileSync(output.path, `/*!\n${banner.replaceAll('*/', '* /')}\n*/\n${output.text}`);
 if (destination !== resolve('.'))
