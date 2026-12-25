@@ -1058,31 +1058,66 @@ async function repeatedSource(client) {
 
 async function calloutRanges(client) {
   const shown = await client.run(async () => {
-    const { open, reading, wait } = nativeTest;
+    const { all, open, reading, wait } = nativeTest;
     const source = await app.vault.create(
       'callout-source.md',
-      'Before ^b0\n\n> [!note] Title\n> One ^c1\n>\n> - a\n> - b ^i1\n>\n> > [!tip] Inner\n> > In ^n1\n> >\n> > Out ^n2\n>\n> Last ^c2\n\nAfter ^a0\n',
+      'Before ^b0\n\n> [!note] Title\n> One ^c1\n>\n> - a\n> - b ^i1\n>\n> > [!tip] Inner\n> > In ^n1\n> >\n> > Out ^n2\n>\n> Last ^c2\n\nAfter ^A0\n',
     );
-    const ranges = ['c1..^c2', 'i1..^c1', 'n1..^n2', 'c1..^n1', 'b0..^c1', 'c2..^a0', 'c2..^c2'];
+    const ranges = [
+      'c1..^c2',
+      'i1..^c1',
+      'n1..^n2',
+      'c1..^n1',
+      'b0..^c1',
+      'c2..^a0',
+      'c2..^c2',
+      'c1',
+      'I1',
+      'n2',
+    ];
     const file = await app.vault.create(
       'callout-ranges.md',
       ranges.map((range) => `![[callout-source#^${range}]]`).join('\n\n'),
     );
     await wait('the index', () => app.metadataCache.getFileCache(source)?.blocks?.c2);
     const texts = (root) =>
-      [...root.querySelectorAll('.internal-embed')].map((embed) =>
+      all(root, '.internal-embed').map((embed) =>
         [...embed.querySelectorAll('p, li, .callout-title-inner, h5')]
           .map((e) => (e.matches('.callout-title-inner') ? `[${e.textContent}]` : e.textContent))
           .join('|'),
       );
     const root = reading(await open(file.path));
-    return wait('the ranges', () => {
+    const embeds = await wait('the ranges', () => {
       const found = texts(root);
-      return found.length === 7 && found.every((t) => t && !t.includes('Unable')) && found;
+      return found.length === 10 && found.every((t) => t && !t.includes('Unable')) && found;
     });
+
+    // A link opens the note at the block, and `..` suggests its ID.
+    const view = await open(source.path, 'source');
+    const lines = [];
+    for (const [link, from] of [
+      ['callout-source#^n2', file],
+      ['callout-source#^i1..^n1', file],
+      ['#^c1', source],
+    ]) {
+      view.editor.setCursor(0, 0);
+      await app.workspace.openLinkText(link, from.path, false);
+      lines.push(app.workspace.activeLeaf.view.editor.getCursor().line);
+    }
+    const editor = (await open(file.path, 'source')).editor,
+      typed = '![[callout-source#^b0..^';
+    editor.setValue(typed);
+    const at = { line: 0, ch: typed.length },
+      suggest = app.workspace.editorSuggest.suggests.find((s) => s.onTrigger(at, editor, file));
+    const items = await suggest.getSuggestions({
+      ...suggest.onTrigger(at, editor, file),
+      editor,
+      file,
+    });
+    return { embeds, lines, items: items.map(({ name, text }) => `${name} ${text}`) };
   });
   const inner = '[Inner]|In';
-  assert.deepEqual(shown, [
+  assert.deepEqual(shown.embeds, [
     `One|a|b|${inner}|Out|Last`,
     'One|a|b',
     'In|Out',
@@ -1091,6 +1126,18 @@ async function calloutRanges(client) {
     // Obsidian gives the last ID in a callout to the whole callout.
     `[Title]|One|a|b|${inner}|Out|Last|After`,
     `[Title]|One|a|b|${inner}|Out|Last`,
+    'One',
+    'b',
+    'Out',
+  ]);
+  assert.deepEqual(shown.lines, [11, 6, 3]);
+  assert.deepEqual(shown.items, [
+    '^c2 [!note] Title One ^c1 - a - b ^i1 [!tip] Inner In ^n1 Out ^n2 Last ^c2',
+    '^c1 One ^c1',
+    '^i1 - b ^i1',
+    '^n1 In ^n1',
+    '^n2 Out ^n2',
+    '^a0 After ^A0',
   ]);
 }
 async function propertyRenames(client) {

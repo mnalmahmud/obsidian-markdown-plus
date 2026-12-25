@@ -26,10 +26,9 @@ export class Tables extends Component {
   async read(path: string, source: string, block: string): Promise<Grid | undefined> {
     if (!this.host.ready) return;
     // Obsidian finds only a part of multiline tables and tables with a caption.
-    const { blocks } = (await this.host.documents.prepare(source)).anchors,
-      id = Object.keys(blocks).find((key) => key.toLowerCase() === block.toLowerCase());
-    if (id === undefined) return;
-    const table = source.slice(blocks[id].from, blocks[id].to),
+    const span = (await this.host.documents.prepare(source)).anchors.blocks[block.toLowerCase()];
+    if (!span) return;
+    const table = source.slice(span.from, span.to),
       key = `${path}\n${table}`;
     let grid = this.rendered.get(key);
     if (!grid) this.rendered.set(key, (grid = this.render(path, table)));

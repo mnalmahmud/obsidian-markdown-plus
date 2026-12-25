@@ -16,7 +16,7 @@ import { RenderedDocuments } from './controller';
 import { createEditorExtension, refreshExtendedMarkdown } from './editor';
 import { SourceUpdates } from './sources';
 import { navigateNativeLink, navigateSource, observeViewNavigation } from '../view/host-navigation';
-import { openFirstBlocks, previewLinks, resolveAnchor } from '../view/anchors';
+import { openBlocks, previewLinks, resolveAnchor } from '../view/anchors';
 import { installNativeParser } from './parser';
 import { PreviousNotes } from './previous';
 import { editorAnalysis } from '../view/analysis';
@@ -255,7 +255,7 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
       this.registry.diagnostics.add(`Markdown extensions unavailable: ${String(error)}`);
     }
     if (this.available) {
-      this.register(openFirstBlocks(this.app.workspace));
+      this.register(openBlocks(this.app, (source) => this.documents.prepare(source)));
       try {
         this.register(
           observeViewNavigation(

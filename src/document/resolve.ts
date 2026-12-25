@@ -198,7 +198,7 @@ export function resolveDocument(
           context: local(override, inherited(scope), scope),
           target: node.range.from,
         });
-      if (node.id && node.type !== 'blockid') anchors.blocks[node.id] = bounds;
+      if (node.id && node.type !== 'blockid') anchors.blocks[node.id.toLowerCase()] = bounds;
       if (node.type === 'blockid') continue;
       if (node.div) {
         const context = local(node.div.metadata, inherited(scope), scope);
@@ -314,7 +314,7 @@ export function resolveDocument(
         const context = list?.context ?? local(override, inherited(scope), scope);
         scope.previous = undefined;
         for (const item of node.children ?? []) {
-          if (item.id) anchors.blocks[item.id] = span(item);
+          if (item.id) anchors.blocks[item.id.toLowerCase()] = span(item);
           blocks(item.children ?? [], { context, headings: [] }, list ?? parent);
         }
         continue;

@@ -1,5 +1,6 @@
 import {
   parseLinktext,
+  type App,
   resolveSubpath,
   type CachedMetadata,
   type Plugin,
@@ -11,14 +12,57 @@ import type { DocumentModel, Span } from '../core/types';
 /** `#^first..^last` names two blocks and everything between them. */
 const blockRange = /^#(\^[^#^]+)\.\.(\^[^#^]+)$/;
 
-/** Obsidian finds no range, so a link to one opens its first block. */
-export function openFirstBlocks(workspace: Workspace) {
+/**
+ * Obsidian finds no range, so a link to one opens its first block. It also finds no block inside a
+ * callout, so that link gets the position of the block.
+ */
+export function openBlocks(
+  { workspace, metadataCache, vault }: App,
+  prepare: (source: string) => Promise<DocumentModel>,
+) {
   const original = workspace.openLinkText;
-  return replaceMethod(workspace, 'openLinkText', function (this: Workspace, link, ...rest) {
-    const { path, subpath } = parseLinktext(link),
-      first = blockRange.exec(subpath)?.[1];
-    return original.call(this, first ? `${path}#${first}` : link, ...rest);
-  });
+  return replaceMethod(
+    workspace,
+    'openLinkText',
+    function (this: Workspace, link, sourcePath, newLeaf, state) {
+      const { path, subpath } = parseLinktext(link),
+        first = blockRange.exec(subpath)?.[1],
+        block = first ? '#' + first : subpath,
+        open = (view = state) =>
+          original.call(this, first ? path + block : link, sourcePath, newLeaf, view);
+      const file = block.startsWith('#^') && metadataCache.getFirstLinkpathDest(path, sourcePath),
+        cache = file && metadataCache.getFileCache(file);
+      if (!cache || resolveSubpath(cache, block)) return open();
+      return vault
+        .cachedRead(file)
+        .then(prepare)
+        .then((model) => {
+          const span = model.anchors.quoted[block.slice(2).toLowerCase()];
+          if (!span) return;
+          const { start, end } = position(model, span);
+          return {
+            ...state,
+            eState: { ...state?.eState, line: start.line, startLoc: start, endLoc: end },
+          };
+        })
+        .catch(() => undefined)
+        .then(open);
+    },
+  );
+}
+
+function position({ lineOffsets }: DocumentModel, span: Span) {
+  const location = (offset: number) => {
+    let low = 0,
+      high = lineOffsets.length;
+    while (low + 1 < high) {
+      const middle = (low + high) >>> 1;
+      if (lineOffsets[middle] <= offset) low = middle;
+      else high = middle;
+    }
+    return { offset, line: low, col: offset - lineOffsets[low] };
+  };
+  return { start: location(span.from), end: location(span.to) };
 }
 
 /** The end of a block with its ID. An ID on a line of its own may number the block. */
@@ -49,31 +93,23 @@ export function resolveAnchor(
     return { ...first, to: throughId(model, Math.max(first.to!, last.to!)) };
   }
   if (!subpath) return { from: 0, to: model.source.length };
-  const location = (offset: number) => {
-    let low = 0,
-      high = model.lineOffsets.length;
-    while (low + 1 < high) {
-      const middle = (low + high) >>> 1;
-      if (model.lineOffsets[middle] <= offset) low = middle;
-      else high = middle;
-    }
-    return { offset, line: low, col: offset - model.lineOffsets[low] };
-  };
-  const position = (span: Span) => ({ start: location(span.from), end: location(span.to) });
   const cache: CachedMetadata = {
     headings: model.anchors.headings.map((heading) => ({
       ...heading,
-      position: position(heading),
+      position: position(model, heading),
     })),
     blocks: Object.fromEntries(
       Object.entries(model.anchors.blocks).map(([id, span]) => [
         id,
-        { id, position: position(span) },
+        { id, position: position(model, span) },
       ]),
     ),
   };
   const section = resolveSubpath(cache, subpath);
-  if (!section) return;
+  if (!section) {
+    const quoted = subpath.startsWith('#^') && model.anchors.quoted[subpath.slice(2).toLowerCase()];
+    return quoted ? { ...quoted, to: throughId(model, quoted.to) } : undefined;
+  }
   const to = section.end?.offset;
   return {
     from: section.start.offset,

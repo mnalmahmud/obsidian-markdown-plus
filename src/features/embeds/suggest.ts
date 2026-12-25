@@ -19,7 +19,7 @@ const unfinishedRange = /\[\[([^[\]|#]*)#\^([\w-]+)\.\.(\^?[\w-]*)$/;
  */
 class ValueSuggestions extends EditorSuggest<Item> {
   constructor(
-    host: FeatureHost,
+    private readonly host: FeatureHost,
     private readonly tables: Tables,
   ) {
     super(host.app);
@@ -43,13 +43,19 @@ class ValueSuggestions extends EditorSuggest<Item> {
     if (!target) return [];
     if (range) {
       const source = await this.app.vault.cachedRead(target),
-        [, , first, typed] = range;
-      return Object.values(this.app.metadataCache.getFileCache(target)?.blocks ?? {})
-        .filter(({ id }) => id !== first && `^${id}`.includes(typed))
-        .sort((a, b) => a.position.start.offset - b.position.start.offset)
-        .map(({ id, position: { start, end } }) => ({
+        [, , first, typed] = range,
+        { blocks, quoted } = (await this.host.documents.prepare(source)).anchors;
+      return Object.entries({ ...quoted, ...blocks })
+        .filter(([id]) => id !== first.toLowerCase() && `^${id}`.includes(typed.toLowerCase()))
+        .sort(([, a], [, b]) => a.from - b.from)
+        .map(([id, { from, to }]) => ({
           name: `^${id}`,
-          text: source.slice(start.offset, end.offset).replace(/\s+/g, ' ').slice(0, 80),
+          text: source
+            .slice(from, to)
+            .replace(/^(?:[ \t]*>)+/gm, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 80),
         }));
     }
     const grid = match[2] ? await this.tables.current(target.path, match[2]) : undefined,

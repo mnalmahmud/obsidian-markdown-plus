@@ -261,7 +261,8 @@ ${log}`);
       });
     const evaluate = async (expression, timeoutMs = 30000) => {
       lastEvaluation = expression.slice(0, 160);
-      const guarded = `(async()=>{const expected=${JSON.stringify(session.vault)};if(!window.app||app.vault.adapter.getBasePath()!==expected)throw Error('Not the isolated test vault');return (${expression});})()`;
+      // Unless the page keeps the promise, Chromium can drop it and lose the result.
+      const guarded = `window.__evaluation=(async()=>{const expected=${JSON.stringify(session.vault)};if(!window.app||app.vault.adapter.getBasePath()!==expected)throw Error('Not the isolated test vault');return (${expression});})()`;
       const response = await send(
         'Runtime.evaluate',
         {
