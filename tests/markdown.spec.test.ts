@@ -325,6 +325,24 @@ test('removed syntax stays visible as it was written', () => {
   }
 });
 
+test('an embedded block inside a sentence is marked, and an embed on its own line is not', () => {
+  for (const [source, expected] of [
+    ['The limit is ![[R#^max]] per day.', 1],
+    ['x **![[R#^max]]** y', 1],
+    ['- Rule: ![[R#^max]]', 1],
+    ['a ![[R#^max]]{.big} b', 1],
+    ['![[R#^max]]', 0],
+    ['text\n![[R#^max]]\nmore', 0],
+    ['![[R#^a]] ![[R#^b]] ^id', 0],
+    ['The section ![[R#Heading]] here', 0],
+  ] as const) {
+    const root = renderSpec(source, true);
+    assert.equal(root.querySelectorAll('.extended-markdown-inline-embed').length, expected, source);
+    root.ownerDocument.defaultView?.close();
+  }
+  assert.equal(renderSpec('Forty ^max', true).querySelector('p')!.textContent, 'Forty');
+});
+
 test('Obsidian block IDs number figures, tables, code, equations and callouts', () => {
   const diagram = '```mermaid\ngraph TD\n```',
     table = '| a |\n|---|\n| 1 |',

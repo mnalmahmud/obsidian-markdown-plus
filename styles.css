@@ -374,3 +374,38 @@ pre.extended-markdown-numbered-code {
 [data-extended-markdown-image-width] img {
   width: 100%;
 }
+
+/* A paragraph embedded in a sentence continues that sentence. Lists, tables and other blocks don't. */
+.extended-markdown-inline-embed:not(
+  :has(ul, ol, table, pre, blockquote, img, .math-block, .callout, .internal-embed, p ~ p)
+),
+.extended-markdown-inline-embed:not(
+    :has(ul, ol, table, pre, blockquote, img, .math-block, .callout, .internal-embed, p ~ p)
+  )
+  :is(.markdown-embed-content, .markdown-preview-view, .markdown-rendered, p) {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-style: inherit;
+}
+.extended-markdown-inline-embed > .markdown-embed-title {
+  display: none;
+}
+.extended-markdown-inline-embed:not(
+    :has(ul, ol, table, pre, blockquote, img, .math-block, .callout, .internal-embed, p ~ p)
+  )
+  > .markdown-embed-link {
+  display: inline-flex;
+  inset: auto;
+  padding: 0;
+  background: var(--background-primary);
+  opacity: 0;
+}
+.extended-markdown-inline-embed:not(
+    :has(ul, ol, table, pre, blockquote, img, .math-block, .callout, .internal-embed, p ~ p)
+  ):hover
+  > .markdown-embed-link {
+  opacity: 1;
+}

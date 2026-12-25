@@ -33,6 +33,14 @@ Put the ID after an image on the same line, or on its own line below any block. 
 
 When you embed one block from another note, as in `![[Note#^tbl-results]]`, its number shows only if the ID is on the same line as the block.
 
+## Embeds inside a sentence
+
+```md
+The limit is ![[Rules#^max]] per day.
+```
+
+A paragraph that you embed by its block ID inside other text reads as part of that text. Write a value once, and use it in any sentence. Hover the text to open its source. An embed on a line of its own keeps Obsidian's look, and so does an embedded list, table, image, equation, heading or whole note.
+
 ## Labels in attributes
 
 ```md

@@ -18,6 +18,7 @@ export const viewCases = [
   ['Live Preview attribute edits', attributes, checkAttributes],
   ['Smart list commands keep fancy-list items intact', fancyListEditing],
   ['Obsidian block IDs number figures and their links', blockFigures],
+  ['Embeds inside a sentence continue the sentence', inlineEmbeds],
   ['Captions retain native table, image and code controls', nativeCaptions],
   ['Footnote clipboard and rename preserve definitions and resolve collisions', copyFootnotes],
   ['Pandoc headings, equations and links work in both views', pandocForms, checkPandocForms],
@@ -672,6 +673,50 @@ async function blockFigures(client) {
   );
 }
 
+async function inlineEmbeds(client) {
+  const state = await client.run(async () => {
+    await app.vault.create('rules.md', '**40** things ^max\n\n- One item ^item');
+    const file = await app.vault.create(
+      'inline-embeds.md',
+      [
+        'Start',
+        'The limit is ![[rules#^max]], per day.',
+        '![[rules#^max]]',
+        'A list ![[rules#^item]] here.',
+      ].join('\n\n'),
+    );
+    const shown = {};
+    for (const mode of ['reading', 'live']) {
+      const view = await nativeTest.open(file.path, mode);
+      const root = mode === 'live' ? view.editor.cm.contentDOM : view.previewMode.containerEl;
+      const embeds = await nativeTest.wait('the embeds', () => {
+        const found = [...root.querySelectorAll('.internal-embed')];
+        return (
+          found.length === 3 &&
+          found.every((embed) => embed.querySelector('p, li')) &&
+          found[0].matches('.extended-markdown-inline-embed') &&
+          found
+        );
+      });
+      const line = embeds[0].closest('p, .cm-line');
+      shown[mode] = {
+        display: embeds.map((embed) => getComputedStyle(embed).display),
+        // One line of text, without the gap that the block ID leaves behind.
+        text: line.textContent.trim(),
+        lines: Math.round(
+          line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight),
+        ),
+      };
+    }
+    return shown;
+  });
+  const expected = {
+    display: ['inline', 'block', 'block'],
+    text: 'The limit is 40 things, per day.',
+    lines: 1,
+  };
+  assert.deepEqual(state, { reading: expected, live: expected });
+}
 async function nativeCaptions(client) {
   const result = await client.run(async () => {
     const { open, wait } = nativeTest;

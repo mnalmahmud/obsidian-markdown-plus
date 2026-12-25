@@ -25,6 +25,7 @@ Compatibility with other Markdown apps is not a goal. Other specs are a source o
 | Lists               | Fancy lists, example lists                                                                           |
 | Tables              | Multiline and grid tables, captions                                                                  |
 | Inline              | Superscript, subscript, escaped spaces, smart punctuation, inline notes                              |
+| Embeds              | Embedded paragraphs inside a sentence                                                                |
 | Citations           | Bibliographies, CSL styles                                                                           |
 | Document references | Figures, tables, equations, listings, sections, subfigures, theorems, section numbers, caption lists |
 | Placement           | Contents list, footnotes, bibliography                                                               |

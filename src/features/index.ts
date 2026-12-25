@@ -3,6 +3,7 @@ import { revisions } from './revisions/syntax';
 import { containers } from './containers/syntax';
 import { tables } from './tables/syntax';
 import { code } from './code/syntax';
+import { embeds } from './embeds/syntax';
 import { headings } from './headings/syntax';
 import { references } from './references/syntax';
 import { contents } from './contents/syntax';
@@ -23,6 +24,7 @@ export const syntaxFeatures: readonly SyntaxFeature[] = [
   containers,
   tables,
   code,
+  embeds,
   headings,
   references,
   contents,
