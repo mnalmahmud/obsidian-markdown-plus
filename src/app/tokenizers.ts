@@ -97,8 +97,8 @@ function extend(native: BlockParser, features: readonly SyntaxFeature[]): BlockP
 /** The parser prepares its own tables from these, so the same input must give the same objects. */
 const prepared = new WeakMap<object, { from: unknown[]; parts: BlockParser }[]>();
 function extended(parser: BlockParser, features: readonly SyntaxFeature[]): BlockParser {
-  let known = prepared.get(parser);
-  if (!known) prepared.set(parser, (known = []));
+  let known = prepared.get(parser.blockTokenizers);
+  if (!known) prepared.set(parser.blockTokenizers, (known = []));
   const from = [features, ...keys.map((key) => parser[key])];
   let found = known.find((entry) => entry.from.every((part, index) => part === from[index]));
   if (!found) {

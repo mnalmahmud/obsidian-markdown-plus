@@ -38,15 +38,6 @@ export function installNativeDriver(
   let current: NativeCompilation | undefined;
   let provided: NativeNode | undefined;
   const restore = adapter.hook((parser, parse) => {
-    const currentRegistration = adapter.registration(parser);
-    if (
-      currentRegistration.length !== registration.length ||
-      currentRegistration.some((value, i) => value !== registration[i])
-    ) {
-      tokens.clear();
-      tokenBytes = 0;
-      registration = currentRegistration;
-    }
     const supplied = provided;
     provided = undefined;
     // The native invocation may replace global options before entering this
@@ -57,6 +48,15 @@ export function installNativeDriver(
         : JSON.stringify([sourceKey, parser.options ?? adapter.options, grammar()]);
     const tokenize = () => {
       if (key === undefined) return parse();
+      const currentRegistration = adapter.registration(parser);
+      if (
+        currentRegistration.length !== registration.length ||
+        currentRegistration.some((value, i) => value !== registration[i])
+      ) {
+        tokens.clear();
+        tokenBytes = 0;
+        registration = currentRegistration;
+      }
       const known = tokens.get(key);
       if (known) {
         tokens.delete(key);

@@ -149,13 +149,13 @@ class Bridge {
   blockTokenizers: Record<string, Tokenizer>;
   inlineTokenizers: Record<string, Tokenizer>;
   interruptParagraph: string[][];
-  offset: Parser['offset'];
+  offset!: Parser['offset'];
   constructor(
-    readonly actual: Parser,
+    public actual: Parser,
     private readonly registry: Registration,
   ) {
     const { blocks, inlines, blockNames, inlineNames } = registry;
-    this.offset = actual.offset;
+    this.use(actual);
     this.blockMethods = blocks.map((item) => blockNames.get(item)!);
     this.inlineMethods = inlines.map((item) => inlineNames.get(item)!);
     this.blockTokenizers = Object.fromEntries(
@@ -177,6 +177,13 @@ class Bridge {
       'blockquote',
       'html',
     ].map((name) => [name]);
+  }
+  /** The setup costs more than parsing a heading, and Obsidian parses each one in the Outline. */
+  use(actual: Parser): this {
+    this.actual = actual;
+    this.offset = actual.offset;
+    this.listDepth = 0;
+    return this;
   }
   private native(descriptor: Descriptor, list = false): Tokenizer {
     if (!list)
@@ -364,11 +371,12 @@ export function discoverDescriptorAdapter(invoke: () => void): NativeAdapter {
     },
     hook(transform) {
       let depth = 0,
-        active = true;
+        active = true,
+        shared: Bridge | undefined;
       const hooked: Parser['tokenizeBlock'] = function (this: Parser, source, point) {
         if (!active || depth) return Reflect.apply(block, this, [source, point]);
         depth++;
-        const bridge = new Bridge(this, registry);
+        const bridge = (shared = shared?.use(this) ?? new Bridge(this, registry));
         let restoreInline = () => {};
         try {
           restoreInline = replaceMethod(this, 'tokenizeInline', (source, point) =>

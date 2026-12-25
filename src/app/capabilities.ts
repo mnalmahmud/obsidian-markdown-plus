@@ -23,16 +23,17 @@ export class RenderingCapabilities {
         style.remove();
       }
     }
-    if (!document.fonts) return;
-    if (document.fonts.status === 'loading') await document.fonts.ready;
-    const computed = document.defaultView?.getComputedStyle(root);
-    if (!computed?.fontSize || !computed.fontFamily) return;
-    const font = `${computed.fontSize} ${computed.fontFamily}`;
     const systems = new Set(
       [root, ...root.querySelectorAll<HTMLElement>('[data-extended-markdown-system]')]
         .map((node) => node.dataset.extendedMarkdownSystem)
         .filter((value): value is string => !!value),
     );
+    // Reading the style forces a layout, and most sections have no such numerals.
+    if (!systems.size || !document.fonts) return;
+    if (document.fonts.status === 'loading') await document.fonts.ready;
+    const computed = document.defaultView?.getComputedStyle(root);
+    if (!computed?.fontSize || !computed.fontFamily) return;
+    const font = `${computed.fontSize} ${computed.fontFamily}`;
     for (const system of systems) {
       try {
         if (!document.fonts.check(font, this.registry.preview(12, system).text))
