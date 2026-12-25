@@ -902,9 +902,22 @@ async function continuedNumbering(client) {
           shows('live links', panes[3].view, `part-3 > Figure ${number + 1}`, `${section} Three`),
         ]);
       await all(3, 3);
+      const outline = app.workspace.getLeaf('split');
+      panes.push(outline);
+      await outline.setViewState({ type: 'outline' });
+      // It shows the active note.
+      app.workspace.setActiveLeaf(panes[0], { focus: true });
+      const outlined = (number) =>
+        wait(`Outline number ${number}`, () =>
+          outline.view.containerEl.querySelector(
+            `[data-extended-markdown-outline-number="${number}"]`,
+          ),
+        );
+      await outlined(2);
       const { editor } = first;
       editor.replaceRange(`\n# More\n\n${figure('x')}\n`, { line: editor.lastLine(), ch: 0 });
       await all(4, 4);
+      await outlined(3);
       // A new name keeps the numbers, and a loop starts at 1 instead of hanging.
       await first.save();
       app.vault.setConfig('alwaysUpdateLinks', true);
