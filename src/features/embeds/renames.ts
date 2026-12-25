@@ -1,8 +1,8 @@
 import type { ChangeSet, Text } from '@codemirror/state';
 import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view';
-import { Notice, editorInfoField, type EmbedCache } from 'obsidian';
+import { Notice, editorInfoField, type EmbedCache, type TFile } from 'obsidian';
 import type { FeatureHost } from '../../view/feature';
-import { valueLink } from './property';
+import { renamedProperty, valueLink, type ValueLink } from './property';
 import { renamedCell } from './table';
 import type { Tables } from './tables';
 import { valueFile } from './values';
@@ -38,35 +38,37 @@ function edits(source: string, renames: readonly { embed: EmbedCache; text: stri
   });
 }
 
-/** Give the embeds that show a cell of this note the new name of its row or column. */
-async function follow(
+/**
+ * Give the embeds that show a value of this note their new names. Returns false when an embed has
+ * other text than Obsidian last read, because its note is not saved yet.
+ */
+async function rename(
   host: FeatureHost,
-  tables: Tables,
   path: string,
-  before: string,
-  after: string,
+  newName: (link: ValueLink) => string | undefined | Promise<string | undefined>,
 ): Promise<boolean> {
   const { metadataCache, vault } = host.app;
-  let settled = true,
+  let complete = true,
     count = 0,
     notes = 0;
   for (const [source, targets] of Object.entries(metadataCache.resolvedLinks)) {
     const file = targets[path] ? vault.getFileByPath(source) : null,
       embeds = file && metadataCache.getFileCache(file)?.embeds;
+    const editor = host.vault.view(source)?.editor,
+      current = embeds?.length ? editor?.getValue() : undefined;
     const renames: { embed: EmbedCache; text: string }[] = [];
     for (const embed of embeds ?? []) {
       const link = valueLink(embed.link);
-      if (!link?.block || valueFile(host.app, link.path, source)?.path !== path) continue;
-      const old = await tables.read(path, before, link.block),
-        now = await tables.read(path, after, link.block);
-      if (!old || !now) continue;
-      const name = renamedCell(old, now, link.name);
-      if (name === undefined) settled = false;
-      else if (name !== link.name)
+      if (!link || valueFile(host.app, link.path, source)?.path !== path) continue;
+      if (current !== undefined && !current.includes(embed.original)) {
+        complete = false;
+        continue;
+      }
+      const name = await newName(link);
+      if (name !== undefined && name !== link.name)
         renames.push({ embed, text: embed.original.replace(`:${link.name}`, () => `:${name}`) });
     }
     if (!file || !renames.length) continue;
-    const editor = host.vault.view(source)?.editor;
     if (editor)
       editor.transaction({
         changes: edits(editor.getValue(), renames).map(({ from, to, text }) => ({
@@ -88,9 +90,75 @@ async function follow(
   }
   if (count)
     new Notice(
-      `Updated ${count} table ${count === 1 ? 'value' : 'values'} in ${notes} ${notes === 1 ? 'note' : 'notes'}.`,
+      `Updated ${count} ${count === 1 ? 'embed' : 'embeds'} in ${notes} ${notes === 1 ? 'note' : 'notes'}.`,
     );
-  return settled;
+  return complete;
+}
+
+/** Returns false while a name in the table cannot be used in a link yet. */
+async function renameCells(
+  host: FeatureHost,
+  tables: Tables,
+  path: string,
+  before: string,
+  after: string,
+): Promise<boolean> {
+  let settled = true;
+  const complete = await rename(host, path, async ({ block, name }) => {
+    if (!block) return;
+    const old = await tables.read(path, before, block),
+      now = await tables.read(path, after, block);
+    if (!old || !now) return;
+    const renamed = renamedCell(old, now, name);
+    if (renamed === undefined) settled = false;
+    return renamed;
+  });
+  return settled && complete;
+}
+
+/**
+ * A property can get a new name in the Properties panel, in the source, or from Obsidian's list of
+ * all properties. All of them save the note.
+ */
+export function followProperties(host: FeatureHost): void {
+  const { metadataCache, vault, workspace } = host.app;
+  /** The Properties that embeds show, as last seen. */
+  const known = new WeakMap<TFile, unknown>();
+  const watch = (file: TFile) => {
+    for (const { link } of metadataCache.getFileCache(file)?.embeds ?? []) {
+      const value = valueLink(link),
+        target = value && !value.block && valueFile(host.app, value.path, file.path);
+      if (target && !known.has(target))
+        known.set(target, metadataCache.getFileCache(target)?.frontmatter);
+    }
+  };
+  const unfinished = new Set<TFile>();
+  const update = async (file: TFile) => {
+    const before = known.get(file),
+      after = metadataCache.getFileCache(file)?.frontmatter;
+    let settled = true;
+    const complete = await rename(host, file.path, ({ block, name }) => {
+      if (block) return;
+      const renamed = renamedProperty(before, after, name);
+      if (renamed === null) settled = false;
+      return renamed ?? undefined;
+    });
+    if (settled && complete) {
+      known.set(file, after);
+      unfinished.delete(file);
+    } else unfinished.add(file);
+  };
+  let queue = Promise.resolve();
+  const changed = (file: TFile) => {
+    for (const target of new Set([file, ...unfinished]))
+      if (known.has(target))
+        queue = queue.then(() => update(target)).catch((error) => host.reportAnalysisError(error));
+    watch(file);
+  };
+  workspace.onLayoutReady(() => {
+    vault.getMarkdownFiles().forEach(watch);
+    host.registerEvent(metadataCache.on('changed', changed));
+  });
 }
 
 /** Obsidian updates links when a note gets a new name. This does it for rows and columns. */
@@ -98,7 +166,7 @@ export function followRenames(host: FeatureHost, tables: Tables) {
   let queue = Promise.resolve(true);
   const run = (path: string, before: Text, after: Text) =>
     (queue = queue
-      .then(() => follow(host, tables, path, before.toString(), after.toString()))
+      .then(() => renameCells(host, tables, path, before.toString(), after.toString()))
       .catch((error) => {
         host.reportAnalysisError(error);
         return true;

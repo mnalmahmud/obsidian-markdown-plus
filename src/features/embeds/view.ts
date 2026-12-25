@@ -1,5 +1,5 @@
 import type { FeatureHost, ViewFeature } from '../../view/feature';
-import { followRenames } from './renames';
+import { followProperties, followRenames } from './renames';
 import { suggestValues } from './suggest';
 import { Tables } from './tables';
 import { editorValues, readingValues } from './values';
@@ -17,5 +17,6 @@ export const embedsView: ViewFeature = {
   load: (host) => {
     readingValues(host, tables(host));
     suggestValues(host, tables(host));
+    followProperties(host);
   },
 };

@@ -36,9 +36,11 @@ Write `#:` and a property name in an embed to show its value as part of the sent
 - A value that is a link or a web address can be clicked. Other Markdown in a value shows as written.
 - A missing, empty or nested property shows **No value for** and its name.
 
+When you rename a property, the embeds that show it change with it, in every note. It does not matter whether you rename it in the Properties panel, in the source, or in Obsidian's list of all properties. If you change the name and the value in the same moment, the embeds show **No value for**.
+
 Hover the value and click its icon to open the note at its Properties, where you change it.
 
-The note is linked like in any other embed, so the value counts as a backlink and still works after you rename the note. Renaming the property itself does not update the embed. In a heading, the Outline and heading links show the embed as written. `[[Prices#:adult]]` without `!` stays an ordinary link to the note. Without this plugin, such as on Obsidian Publish, the value does not show.
+The note is linked like in any other embed, so the value counts as a backlink and still works after you rename the note. In a heading, the Outline and heading links show the embed as written. `[[Prices#:adult]]` without `!` stays an ordinary link to the note. Without this plugin, such as on Obsidian Publish, the value does not show.
 
 ## Editor completion
 

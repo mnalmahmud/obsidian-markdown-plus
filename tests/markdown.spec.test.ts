@@ -2,7 +2,12 @@ import { test } from 'node:test';
 import { EditorState } from '@codemirror/state';
 import { cellNames, findCells, renamedCell, tableGrid } from '../src/features/embeds/table';
 import { isRearranged } from '../src/features/embeds/renames';
-import { propertyNames, propertyText, propertyValue } from '../src/features/embeds/property';
+import {
+  propertyNames,
+  propertyText,
+  propertyValue,
+  renamedProperty,
+} from '../src/features/embeds/property';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { nativeHtml, analyze } from './native-source';
@@ -385,6 +390,26 @@ test('a property embed leaves a place for the value and reads nested names', () 
     propertyNames(properties).map(({ name }) => name),
     ['Price', 'a.b', 'a.b', 'a.c', 'empty', 'done', 'rows.0.id'],
   );
+});
+
+test('a renamed property is the one new key with the same value', () => {
+  const before = { price: 40, limits: { daily: 7, weekly: 9 }, note: 'x' };
+  for (const [after, name, expected] of [
+    [{ cost: 40, limits: before.limits, note: 'x' }, 'price', 'cost'],
+    [{ ...before, limits: { day: 7, weekly: 9 } }, 'limits.daily', 'limits.day'],
+    [{ price: 40, caps: before.limits, note: 'x' }, 'limits.daily', 'caps.daily'],
+    [{ ...before, price: 41 }, 'price', 'price'],
+    // Deleted, or replaced by something else.
+    [{ limits: before.limits, note: 'x' }, 'price', undefined],
+    [{ size: 5, limits: before.limits, note: 'x' }, 'price', undefined],
+    [{ a: 40, b: 40, limits: before.limits, note: 'x' }, 'price', undefined],
+    // Still being typed.
+    [{ '': 40, limits: before.limits, note: 'x' }, 'price', null],
+    [{ ...before, limits: { '': 7, weekly: 9 } }, 'limits.daily', null],
+    [undefined, 'price', null],
+    [{ ...before, extra: 1 }, 'missing', 'missing'],
+  ] as const)
+    assert.equal(renamedProperty(before, after, name), expected, JSON.stringify(after));
 });
 
 test('a table value is found by the names of its row and column, and keeps its place', () => {

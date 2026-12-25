@@ -20,6 +20,7 @@ export const viewCases = [
   ['Obsidian block IDs number figures and their links', blockFigures],
   ['Embeds inside a sentence continue the sentence', inlineEmbeds],
   ['Property values show in the text and follow the Properties', propertyValues],
+  ['Property embeds follow a renamed property', propertyRenames],
   ['Table cells merge, and come apart while the table is edited', mergedCells],
   // Leaves a table cell by script, so scripts cannot enter the next one with the cursor.
   ['Table values show in the text and follow renamed rows and columns', tableValues],
@@ -815,6 +816,39 @@ async function propertyValues(client) {
     suggested: [[{ name: 'limits.daily', text: '7' }], '![[prices#:limits.daily]]', 25],
   });
 }
+async function propertyRenames(client) {
+  const state = await client.run(async () => {
+    const source = await app.vault.create('fees.md', '---\nprice: 40\n---\nOwn ![[#:price]].');
+    const file = await app.vault.create('uses-fees.md', 'A ![[fees#:price|x]] `![[fees#:price]]`');
+    await nativeTest.wait('the embeds', () => app.metadataCache.getFileCache(file)?.embeds);
+    const view = await nativeTest.open(source.path, 'live');
+    const key = await nativeTest.wait('the Properties panel', () =>
+      view.containerEl.querySelector('.metadata-property-key-input'),
+    );
+    key.focus();
+    key.value = 'cost';
+    key.dispatchEvent(new Event('input', { bubbles: true }));
+    key.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    key.blur();
+    const until = (name) =>
+      nativeTest.wait(
+        name,
+        async () =>
+          (await app.vault.read(file)) === `A ![[fees#:${name}|x]] \`![[fees#:price]]\`` &&
+          view.editor.getValue() === `---\n${name}: 40\n---\nOwn ![[#:${name}]].`,
+      );
+    await until('cost');
+    // Obsidian's list of all properties, and other plugins, change the file.
+    await app.fileManager.processFrontMatter(source, (properties) => {
+      properties.total = properties.cost;
+      delete properties.cost;
+    });
+    return until('total');
+  });
+  assert.equal(state, true);
+}
 async function tableValues(client) {
   const setup = await client.run(async () => {
     const pipe = '| Region | Count |\n| --- | --- |\n| North | **11** |\n| Total | 23 |\n\n^pipe';
@@ -1392,7 +1426,11 @@ async function checkNativeFootnoteHover(client) {
         if (view.file?.path !== file || view.editor.getValue() === source) return;
         view.editor.undo();
         if (view.editor.getValue() !== source) view.editor.setValue(source);
-        await view.save();
+        // An automatic save that already runs can write the old text after this one.
+        await nativeTest.wait('the restored note on disk', async () => {
+          await view.save();
+          return (await app.vault.adapter.read(file)) === source;
+        });
       },
       file,
       source,
