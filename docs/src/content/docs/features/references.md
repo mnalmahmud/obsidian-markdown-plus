@@ -2,7 +2,38 @@
 title: Document references and contents
 ---
 
-## Cross-references
+## Numbered figures, tables, equations and more
+
+````md
+![[diagram.png|How it works]] ^fig-diagram
+
+```mermaid
+graph TD
+A --> B
+```
+
+Figure: The review steps
+
+^fig-review
+
+See [[#^fig-diagram]], [[#^fig-review]] and [[Other note#^tbl-results]].
+````
+
+Give a block an Obsidian block ID that starts with one of these prefixes. The block gets a number, and links to it show that number. They stay normal Obsidian links, so suggestions after `[[#^`, hover previews, backlinks and links from other notes keep working. A link with its own text, such as `[[#^fig-diagram|this diagram]]`, keeps that text.
+
+| Block ID                                                                       | What it numbers                                                       | Caption                                                   |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------- |
+| `^fig-…`                                                                       | An image, embed, diagram, code block, table, equation, callout or Div | The image's alias, or a `Figure: …` line beside the block |
+| `^tbl-…`                                                                       | A table                                                               | A `Table: …` line beside the table                        |
+| `^lst-…`                                                                       | A code block                                                          | A `Listing: …` line beside the code, or its `caption`     |
+| `^eq-…`                                                                        | A `$$` equation                                                       | None                                                      |
+| `^thm-…`, `^lem-…`, `^cor-…`, `^prp-…`, `^cnj-…`, `^def-…`, `^exm-…`, `^exr-…` | A callout or Div                                                      | The callout's title, as in `> [!theorem] Pythagoras`      |
+
+Put the ID after an image on the same line, or on its own line below any block. It can also end the caption line. Without such an ID, a `Figure: …` or `Listing: …` line is normal text. Each kind has its own sequence.
+
+When you embed one block from another note, as in `![[Note#^tbl-results]]`, its number shows only if the ID is on the same line as the block.
+
+## Labels in attributes
 
 ```md
 ## Methods {#sec:methods}
@@ -12,7 +43,7 @@ title: Document references and contents
 See [@sec:methods] and [@fig:diagram].
 ```
 
-Use `fig:`, `tbl:`, `eq:`, `lst:` or `sec:` aliases in an attribute list. Forward references work within the note. A section alias can go at the end of the heading or on the line above it. Table aliases can go on captions. Each target kind has its own sequence. The target's context determines its displayed numerals.
+Labels in an attribute list use a colon and `[@…]` references. Use them for what a block ID cannot do: number a section, group references such as `[@fig:a; @fig:b]`, or set your own `label` or `number`. These references work within one note. A section label can go at the end of the heading or on the line above it.
 
 Place the cursor on a cross-reference ID or its directly written target ID and choose **Rename cross-reference**. Keep the existing prefix. The command updates the target and references in the current note in one undo step.
 
@@ -20,34 +51,26 @@ In Live Preview, references to unique headings and Obsidian block IDs use native
 
 Use `[-@fig:diagram]` to omit the kind prefix. A prefix you write replaces the default one, so `[Plate @fig:diagram]` shows “Plate 1”. `@Fig:diagram` capitalizes the prefix, for the start of a sentence. Consecutive plain references of the same kind can share a prefix. Runs of three or more consecutive ordinals can become linked ranges. Ranges stop at chapter, subfigure and numeral-system boundaries. A group with both bibliography and document references remains literal. Unknown or ambiguous targets also remain visible. [pandoc-crossref labels and references](https://lierdakil.github.io/pandoc-crossref/#syntax)
 
-## Links to headings
-
-```md
-See [Methods] or [the methods][Methods].
-
-## Methods
-```
-
-A heading's name in brackets links to that heading. A link definition with the same name wins, and a name that matches no heading stays as written. The first of several equal headings is used. [Pandoc heading references](https://pandoc.org/MANUAL.html#extension-implicit_header_references)
-
 ## Chapters, panels and custom labels
 
 Set `chapters: true` in note Properties to restart figure, table, equation and listing sequences at each chapter and prefix them with its number. `chaptersDepth` selects a heading level from 1 to 6 and defaults to 1. Set `figPrefix`, `tblPrefix`, `eqnPrefix`, `lstPrefix`, `secPrefix` or a theorem kind such as `thmPrefix` to customize a kind label. Each accepts a string or an array indexed by group size, using the last value for larger groups.
 
-A figure-labelled Div can contain multiple standalone images followed by a caption paragraph. The group has one number. The panels use alphabetic suffixes, and an explicit panel alias makes that panel referenceable.
+A figure-labelled Div can contain any blocks, followed by a caption paragraph. Several standalone images in it become panels. The group has one number. The panels use alphabetic suffixes, and a label on a panel lets you link to it.
 
 ```md
-::: {#fig:comparison}
+::: {layout-ncol=2}
 
-![Before](before.png){#fig:before}
+![[before.png|Before]] ^fig-before
 
-![After](after.png){#fig:after}
+![[after.png|After]] ^fig-after
 
 Comparison of the two results.
 
 :::
 
-See [@fig:comparison] and [@fig:before; @fig:after].
+^fig-comparison
+
+See [[#^fig-comparison]] and [[#^fig-before]].
 ```
 
 On a target, `number="10"` sets the sequence counter and `label="A"` sets a literal display label. The next ordinal is 11. A custom label prevents compression into a range. A section's custom label also supplies its chapter prefix. [pandoc-crossref subfigures](https://lierdakil.github.io/pandoc-crossref/#subfigures) · [Manual numbering](https://lierdakil.github.io/pandoc-crossref/#manual-numbering-adjustment)
@@ -81,7 +104,7 @@ The block shows “Theorem 1 (Pythagoras)”. The first heading is its name, and
 | `cor:` | Corollary   | `exm:` | Example    |
 | `prp:` | Proposition | `exr:` | Exercise   |
 
-Each kind has its own sequence. A `.proof` has no number. Quarto writes these labels with a hyphen, as in `#thm-pythagoras`. Here they use a colon, like every other label. [Quarto theorems](https://quarto.org/docs/authoring/cross-references.html#theorems-and-proofs)
+Each kind has its own sequence. A `.proof` has no number. A callout works too, as in `> [!theorem] Pythagoras` with `^thm-pythagoras` below it, and shows “Theorem 1: Pythagoras”. [Quarto theorems](https://quarto.org/docs/authoring/cross-references.html#theorems-and-proofs)
 
 ## Equation numbers
 

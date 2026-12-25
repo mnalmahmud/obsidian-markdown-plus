@@ -1,4 +1,11 @@
-import type { CitationItem, ReferenceKind, ReferenceOptions, TheoremKind } from '../core/types';
+import type { NumberingRegistry } from '../core/registry';
+import type {
+  CitationItem,
+  DocumentModel,
+  ReferenceKind,
+  ReferenceOptions,
+  TheoremKind,
+} from '../core/types';
 export type { ReferenceKind, ReferenceOptions } from '../core/types';
 export function advanceSection(
   counters: number[],
@@ -34,6 +41,11 @@ export const referenceKinds: Record<ReferenceKind, string> = {
 export const referenceKind = (id: string) => {
   const kind = /^([a-z]+):./.exec(id)?.[1];
   return kind && Object.hasOwn(referenceKinds, kind) ? (kind as ReferenceKind) : undefined;
+};
+/** `^fig-flow` on a block numbers it. Sections keep their own names, so `sec` is not one. */
+export const blockLabelKind = (id: string) => {
+  const kind = /^([a-z]+)-./.exec(id)?.[1];
+  return kind && kind !== 'sec' ? referenceKind(kind + ':' + id) : undefined;
 };
 /** `@Fig:id` refers to `fig:id`. */
 export function referenceItem(item: CitationItem): CitationItem {
@@ -160,3 +172,16 @@ export function referenceParts(
   }
   return result;
 }
+
+/** The name and number of one labelled block, such as "Figure 1". */
+export const targetName = (
+  id: string,
+  { targets = new Map(), referenceOptions = {} }: DocumentModel,
+  registry: NumberingRegistry,
+): string | undefined =>
+  referenceParts(
+    [{ id }],
+    targets,
+    referenceOptions,
+    (target, value) => registry.format(value, target.context!.system).text,
+  )[0]?.text;

@@ -325,6 +325,52 @@ test('removed syntax stays visible as it was written', () => {
   }
 });
 
+test('Obsidian block IDs number figures, tables, code, equations and callouts', () => {
+  const diagram = '```mermaid\ngraph TD\n```',
+    table = '| a |\n|---|\n| 1 |',
+    code = '```js\nx\n```';
+  const captions = 'figcaption, caption, .extended-markdown-equation-number, .callout-title-inner';
+  for (const [source, ...expected] of [
+    ['![[a.png|How *it* works]] ^fig-x', 'Figure 1: How it works'],
+    ['![[a.png|Cap|50%]]\n^fig-x', 'Figure 1: Cap'],
+    ['![[a.png|100]] ^fig-x', 'Figure 1'],
+    ['![Cap|100](a.png) ^fig-x', 'Figure 1: Cap'],
+    [`${diagram}\n^fig-x`, 'Figure 1'],
+    [
+      `Figure: A\n\n${diagram}\n\n^fig-a\n\nFigure: B\n\n${diagram}\n\n^fig-b`,
+      'Figure 1: A',
+      'Figure 2: B',
+    ],
+    [`${table}\n\nFigure: Cap ^fig-x`, 'Figure 1: Cap'],
+    [`${table}\n\nTable: Cap\n\n^tbl-x`, 'Table 1: Cap'],
+    [`${table}\n\n^tbl-x`, 'Table 1'],
+    [`${code}\n\nListing: Cap ^lst-x`, 'Listing 1: Cap'],
+    ['$$\nx\n$$\n^eq-x', '(1)'],
+    ['> [!theorem] Pythagoras\n> x\n\n^thm-x', 'Theorem 1: Pythagoras'],
+    ['> [!lemma]\n> x\n\n^lem-x', 'Lemma 1'],
+    [
+      '::: {layout-ncol=2}\n\n![[a.png|A]] ^fig-a\n\n![[b.png|B]] ^fig-b\n\nBoth.\n\n:::\n\n^fig-x',
+      '(a) A',
+      '(b) B',
+      'Figure 1: Both.',
+    ],
+    ['![[a.png|Old form]]{#fig:x}', 'Old form'],
+    // None of these is a figure.
+    ['Text ^fig-x'],
+    [`Figure: hello\n\n${diagram}`],
+    [`${diagram}\n^abc`],
+    ['![[a.png|Cap]] ^abc'],
+  ]) {
+    const root = renderSpec(source, true);
+    assert.deepEqual(
+      [...root.querySelectorAll(captions)].map((node) => node.textContent!.trim()),
+      expected,
+      source,
+    );
+    root.ownerDocument.defaultView?.close();
+  }
+});
+
 test('an unknown attribute is left out and does not break the rest of its list', () => {
   const figure = renderSpec(
     '![Cap](a.png){#fig:x fig-alt="Alt"}\n\nSee [@fig:x].\n\n[a]{.b foo=1} [c]{foo=1} [d]{.b onclick=1}',

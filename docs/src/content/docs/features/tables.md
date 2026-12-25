@@ -2,18 +2,6 @@
 title: Tables
 ---
 
-## Simple tables
-
-```md
-Item     Count
--------  -----
-A        2
-B        3
--------  -----
-```
-
-Align the cells with the dash runs in the header separator. [Pandoc simple tables](https://pandoc.org/MANUAL.html#extension-simple_tables)
-
 ## Multiline tables
 
 ```md
@@ -27,11 +15,11 @@ B        Another row
 ----------------------
 ```
 
-Use outer dashed lines and blank lines between rows. [Pandoc multiline tables](https://pandoc.org/MANUAL.html#extension-multiline_tables)
+Align the cells with the dash runs. Put a blank line between rows, and dashed lines above and below the table. [Pandoc multiline tables](https://pandoc.org/MANUAL.html#extension-multiline_tables)
 
 ## Grid tables and captions
 
-Native pipe tables and Pandoc simple, multiline and grid tables share caption and attribute handling. Grid cells support spans and native blocks such as lists and paragraphs.
+Native pipe tables and Pandoc multiline and grid tables share caption and attribute handling. Grid cells support spans and native blocks such as lists and paragraphs.
 
 ```md
 +-------+-------+

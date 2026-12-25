@@ -2,7 +2,7 @@
   "name": "obsidian-extended-markdown",
   "version": "0.1.0",
   "private": true,
-  "description": "Extend Obsidian Flavored Markdown with features from Pandoc, kramdown, MultiMarkdown, and other Markdown dialects.",
+  "description": "Numbered figures and references, citations, attributes, containers, richer lists and tables, and localized numbers for Obsidian notes.",
   "license": "MIT",
   "scripts": {
     "data": "python3 scripts/data.py && python3 scripts/citations.py",

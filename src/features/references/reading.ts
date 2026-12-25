@@ -1,6 +1,6 @@
 import type { ReadingContext } from '../../view/feature';
 import type { PresentationPatch } from '../../view/patch';
-import { referenceId, referenceParts, referenceLabel } from '../../document/references';
+import { referenceId, referenceParts, referenceLabel, targetName } from '../../document/references';
 import type { CitationItem } from '../../document/citations';
 
 /** Obsidian reads an equation's source from its HTML and then replaces everything in it. */
@@ -48,6 +48,18 @@ export function presentReferences({
     patch.inserted(after);
   }
   if (!targets?.size) return;
+  for (const caption of root.querySelectorAll<HTMLElement>(
+    '[data-extended-markdown-caption-label]',
+  )) {
+    const target = targets.get(caption.dataset.extendedMarkdownCaptionLabel!);
+    // A panel already starts with its letter.
+    if (!target || target.subfigure || caption.closest('.internal-embed') !== embed) continue;
+    const number = caption.ownerDocument.createTextNode(
+      targetName(target.id, binding.document, registry) + (caption.textContent?.trim() ? ': ' : ''),
+    );
+    caption.prepend(number);
+    patch.inserted(number);
+  }
   for (const target of root.querySelectorAll<HTMLElement>(
     '[data-extended-markdown-reference-target]',
   )) {

@@ -17,6 +17,7 @@ export const viewCases = [
   ['Live Preview cross-references follow native destinations', liveReferences],
   ['Live Preview attribute edits', attributes, checkAttributes],
   ['Smart list commands keep fancy-list items intact', fancyListEditing],
+  ['Obsidian block IDs number figures and their links', blockFigures],
   ['Captions retain native table, image and code controls', nativeCaptions],
   ['Footnote clipboard and rename preserve definitions and resolve collisions', copyFootnotes],
   ['Pandoc headings, equations and links work in both views', pandocForms, checkPandocForms],
@@ -470,7 +471,7 @@ async function copyFootnotes(client) {
 async function pandocForms() {
   const source = `# Start
 
-See [Methods now], [[#Methods now {#sec methods}]], [@sec:methods] and [@eq:energy].
+See [[#Methods now {#sec methods}]], [@sec:methods] and [@eq:energy].
 
 $$x$$ {#eq:energy}
 
@@ -528,10 +529,8 @@ End.
   const live = await open(file.path, 'live');
   live.editor.setCursor({ line: 1, ch: 0 });
   const content = live.containerEl.querySelector('.cm-content');
-  await wait('the Live Preview heading link', () =>
-    [...content.querySelectorAll('a.extended-markdown-text')].some(
-      (node) => node.textContent === 'Methods now',
-    ),
+  await wait('the Live Preview references', () =>
+    [...content.querySelectorAll('a')].some((node) => node.textContent === 'Equation 1'),
   );
   const line = (text) =>
     [...content.querySelectorAll('.cm-line')].find((node) => node.textContent.includes(text))
@@ -695,6 +694,101 @@ function checkCommands(value) {
     contents: source.replace('.\n\n', '.\n\n{{TOC}}\n\n'),
   });
 }
+async function blockFigures(client) {
+  const state = await client.run(async () => {
+    const { all, open, wait } = nativeTest;
+    const other = await app.vault.create('figures-other.md', '![[sample.svg|Far]] ^fig-far');
+    const file = await app.vault.create(
+      'figures.md',
+      [
+        'Start',
+        'See [[#^fig-flow]], [[figures-other#^fig-far]], [[#^fig-flow|this]] and [[#^thm-p]].',
+        '![[sample.svg|First]] ^fig-first',
+        '```mermaid\ngraph TD\nA --> B\n```\n\nFigure: The *flow*\n\n^fig-flow',
+        '> [!theorem] Pythagoras\n> Text\n\n^thm-p',
+        '> [!lemma]\n> Text\n\n^lem-q',
+        'End',
+      ].join('\n\n'),
+    );
+    const read = (root, selector) =>
+      all(root, selector)
+        .filter((node) => !node.closest('.internal-embed'))
+        .map((node) => node.textContent.trim());
+    let view = await open(file.path);
+    const page = view.previewMode.containerEl;
+    const reading = {
+      links: read(page, 'a.internal-link'),
+      captions: read(page, 'figcaption, .callout-title-inner'),
+    };
+    await app.vault.modify(other, '![[sample.svg|New]] ^fig-new\n\n![[sample.svg|Far]] ^fig-far');
+    await wait('the other note’s new number', () =>
+      read(page, 'a.internal-link').includes('figures-other > Figure 2'),
+    );
+    view = await open(file.path, 'live');
+    const editor = view.editor.cm.contentDOM;
+    const titles = () => read(editor, '.extended-markdown-editor-caption, .callout-title-inner');
+    const links = () => read(editor, 'a.extended-markdown-text');
+    await wait(
+      'live numbers',
+      () => links()[1] === 'figures-other > Figure 2' && titles()[2]?.includes('1:'),
+    );
+    const live = { links: links(), captions: titles() };
+    view.editor.replaceRange('![[sample.svg|Zero]] ^fig-zero\n\n', { line: 0, ch: 0 });
+    await wait('renumbered figures', () => links()[0] === 'Figure 3' && titles().length === 5);
+    const renumbered = titles();
+    view.editor.focus();
+    view.editor.setCursor({ line: 4, ch: 8 });
+    await wait('the link source at the cursor', () =>
+      editor.textContent.includes('[[#^fig-flow]]'),
+    );
+    view.editor.setCursor({ line: 2, ch: 0 });
+    const link = await wait('the link to the other note', () =>
+      [...editor.querySelectorAll('a.extended-markdown-text')].find((node) =>
+        node.textContent.startsWith('figures-other'),
+      ),
+    );
+    // Images above the link move it while they load.
+    let box;
+    await wait('the link to stop moving', async () => {
+      link.scrollIntoView({ block: 'center' });
+      const before = link.getBoundingClientRect();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      box = link.getBoundingClientRect();
+      return link.isConnected && box.y === before.y;
+    });
+    return { reading, live, renumbered, x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  });
+  const captions = ['Figure 1: First', 'Figure 2: The flow', 'Theorem 1: Pythagoras', 'Lemma 1'];
+  assert.deepEqual(state.reading, {
+    links: ['Figure 2', 'figures-other > Figure 1', 'this', 'Theorem 1'],
+    captions,
+  });
+  assert.deepEqual(state.live, {
+    links: ['Figure 2', 'figures-other > Figure 2', 'Theorem 1'],
+    captions,
+  });
+  assert.deepEqual(state.renumbered, [
+    'Figure 1: Zero',
+    'Figure 2: First',
+    'Figure 3: The flow',
+    ...captions.slice(2),
+  ]);
+  for (const type of ['mousePressed', 'mouseReleased'])
+    await client.send('Input.dispatchMouseEvent', {
+      type,
+      x: state.x,
+      y: state.y,
+      button: 'left',
+      clickCount: 1,
+    });
+  await client.run(() =>
+    nativeTest.wait(
+      'the other note to open',
+      () => app.workspace.activeLeaf.view.file?.path === 'figures-other.md',
+    ),
+  );
+}
+
 async function nativeCaptions(client) {
   const result = await client.run(async () => {
     const { open, wait } = nativeTest;
@@ -1331,6 +1425,9 @@ async function syntax() {
       if (editor.getValue() !== resetSource)
         throw Error('Reset size did not preserve the alias and target: ' + editor.getValue());
     } finally {
+      // The second image click opens Obsidian's full-screen viewer over every later test.
+      document.querySelector('.lightbox .modal-close-button')?.click();
+      await wait('the image viewer to close', () => !document.querySelector('.lightbox'));
       await open('syntax.md', 'live', imageView.leaf);
       await app.vault.delete(scratch);
     }
@@ -1877,4 +1974,26 @@ async function completeCitation(client) {
     });
   const current = await client.run(() => app.workspace.activeLeaf.view.editor.getValue());
   assert.ok(current.endsWith('@smith2024'), 'Selecting the suggestion did not insert its key');
+  // A table cell has an editor of its own, which holds only the text of the cell.
+  await client.run(async () => {
+    const view = app.workspace.activeLeaf.view,
+      { editor } = view;
+    editor.replaceRange(
+      '\n\n| Cell |\n| ---- |\n| Here |\n\nEnd',
+      editor.offsetToPos(editor.getValue().length),
+    );
+    await nativeTest.wait('the table', () => view.containerEl.querySelector('.cm-table-widget'));
+    editor.setCursor(editor.offsetToPos(editor.getValue().lastIndexOf('Here') + 4));
+    await nativeTest.wait('the cell editor', () =>
+      view.containerEl.querySelector('.cm-table-widget .cm-content'),
+    );
+  });
+  await client.send('Input.insertText', { text: ' @' + query });
+  await client.run(() =>
+    nativeTest.wait('the Smith citation suggestion in a table cell', () =>
+      [...document.querySelectorAll('.suggestion-container .suggestion-item')].some(
+        (item) => item.getBoundingClientRect().height && item.textContent.includes('smith2024'),
+      ),
+    ),
+  );
 }

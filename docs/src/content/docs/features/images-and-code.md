@@ -19,12 +19,14 @@ On Obsidian versions with native image resize controls, dragging the handle or p
 ## Figures
 
 ```md
-![A **caption**](diagram.png){#fig:diagram}
+![[diagram.png|How it works]] ^fig-diagram
 
-See [@fig:diagram].
+See [[#^fig-diagram]].
 ```
 
-A standalone Markdown image with alternative text becomes a figure with a caption. Wikilink aliases stay native. Add an escaped space after a Markdown image to keep it inline, as in `![Diagram](diagram.png)\ `. [Pandoc implicit figures](https://pandoc.org/MANUAL.html#extension-implicit_figures) · [pandoc-crossref figure labels](https://lierdakil.github.io/pandoc-crossref/#image-labels)
+A block ID that starts with `fig-` turns an image into a numbered figure, “Figure 1: How it works”, and the link shows “Figure 1”. The image's alias is the caption. A size such as `|300` or `|50%` can follow it. [Document references](../references/) lists what else you can number.
+
+A Markdown image that stands alone and has alternative text gets a caption without a label. Add an escaped space after it to keep it inline, as in `![Diagram](diagram.png)\ `. [Pandoc implicit figures](https://pandoc.org/MANUAL.html#extension-implicit_figures)
 
 Live Preview shows figure captions beside Obsidian's native image widget, with the image controls available.
 
@@ -50,19 +52,3 @@ print(sys.argv)
 ````
 
 `filename` appears above the code. `emphasize-lines` marks lines and ranges, counted from the first line of the block even with `startFrom`. In a block with emphasized lines, long lines scroll instead of wrapping in Reading View. [Quarto file names](https://quarto.org/docs/output-formats/html-code.html#code-filename) · [MyST line emphasis](https://mystmd.org/guide/code)
-
-## Raw HTML and other formats
-
-````md
-Press `<kbd>Ctrl</kbd>`{=html} now.
-
-```{=html}
-<details><summary>More</summary>Text</details>
-```
-
-```{=latex}
-\newpage
-```
-````
-
-Raw HTML is shown, with the same safety cleaning Obsidian applies to HTML in a note. Text for another format, such as LaTeX, stays in the source and is left out of the rendered note. [Pandoc raw attributes](https://pandoc.org/MANUAL.html#extension-raw_attribute)

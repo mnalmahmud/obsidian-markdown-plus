@@ -23,13 +23,3 @@ Use paired scripts so Obsidian's single-caret block IDs keep their meaning. Insi
 ```
 
 Reading View and PDF show the marks, including both sides of a substitution. Live Preview reveals delimiters on selection. Standalone marks can cover multiple paragraphs. Use the **Accept** or **Reject** revision commands for the cursor, selection or entire note. A selection affects fully enclosed marks. Each command can be undone. Both decisions remove review notes and unwrap highlights. [CriticMarkup syntax](https://github.com/CriticMarkup/CriticMarkup-toolkit#the-basic-syntax)
-
-## Title block
-
-```md
-% The title
-% First Author; Second Author
-% June 2026
-```
-
-Up to three lines that start with `%` at the very top of a note show its title, authors and date. Continue a field by indenting the next line. A title block does not set Obsidian Properties. [Pandoc title blocks](https://pandoc.org/MANUAL.html#extension-pandoc_title_block)

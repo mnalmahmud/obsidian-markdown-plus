@@ -35,7 +35,7 @@ Add classes and other attributes to text. Use your theme or CSS snippets to styl
 This is [important]{.highlight title="Important"}.
 ```
 
-Use `{{TOC}}` for a table of contents, `[@fig:diagram]` for a figure reference, or `![[image.png|50%]]` for a responsive image. Type `@` for citation and document-reference suggestions. In Live Preview, use the native **Add property** button and select **Nested** from the property type menu to create an object or list.
+Use `{{TOC}}` for a table of contents or `![[image.png|50%]]` for a responsive image. Write `![[image.png|Caption]] ^fig-diagram` for a numbered figure, and link to it with `[[#^fig-diagram]]`, which shows “Figure 1”. Type `@` for citation and document-reference suggestions. In Live Preview, use the native **Add property** button and select **Nested** from the property type menu to create an object or list.
 
 ## Documentation
 

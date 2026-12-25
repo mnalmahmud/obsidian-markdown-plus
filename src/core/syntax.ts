@@ -17,7 +17,10 @@ export interface NativeNode {
   renderNode?: NativeNode;
   sourceType?: string;
   alt?: string;
+  href?: string;
   figure?: boolean;
+  /** An Obsidian block ID, such as `fig-flow`, that numbers this block. */
+  blockLabel?: string;
   listing?: boolean;
   subfigures?: boolean;
   /** The heading that names a theorem. It is not a section of the note. */

@@ -43,3 +43,5 @@ export {
   unavailable as setIcon,
   unavailable as setTooltip,
 };
+export const Keymap = { isModEvent: () => false };
+export const parseLinktext = (text: string) => ({ path: text, subpath: '' });

@@ -1,12 +1,15 @@
 import { plainLabel } from '../../core/labels';
 import type { NativeNode } from '../../core/syntax';
-import type { SourcePoint } from '../../core/positions';
+import { advancePoint, type SourcePoint } from '../../core/positions';
+import { parseAttributes } from '../../document/attributes';
 
 import {
   referenceParts,
   readReferenceOptions,
   alphabetic,
+  blockLabelKind,
   referenceItem,
+  referenceLabel,
   referenceKind,
   referenceKinds,
   theoremKinds,
@@ -29,6 +32,14 @@ function captionAfter(
     presentation: { feature, tag: 'div', attributes: {}, hidden: [] },
   };
 }
+
+const labelKind = (node: NativeNode) => {
+  if (node.blockLabel) return blockLabelKind(node.blockLabel);
+  const id = node.presentation?.attributes.id ?? node.attributeId ?? node.div?.id;
+  return id ? referenceKind(id) : undefined;
+};
+/** The page shows the number of the labelled block in front of this element's text. */
+const numbered = (id: string) => ({ 'data-extended-markdown-caption-label': id });
 
 /** The caption attribute belongs to an explicitly labelled pandoc-crossref listing. */
 function prepareListings(root: NativeNode): void {
@@ -63,45 +74,179 @@ function prepareListings(root: NativeNode): void {
   visit(root);
 }
 
-/** Figure captions delegate to the native inline parser before attributes and citations resolve. */
+const length = String.raw`(?:\d+(?:\.\d+)?|\.\d+)(?:%|px|rem|em|ch|ex|[sld]?v[wh]|vmin|vmax)?`;
+const imageSize = new RegExp(String.raw`(?:^|\|)\s*${length}(?:x${length})?\s*$`);
+const captionLine: Partial<Record<ReferenceKind, RegExp>> = {
+  fig: /^Figure:[ \t]+/,
+  lst: /^Listing:[ \t]+/,
+};
+
+/** An image or embed that is alone in its paragraph, apart from its label and attributes. */
+function loneEmbed(node: NativeNode) {
+  if (node.type !== 'paragraph' || node.data?.hName) return;
+  const [embed, ...rest] = (node.children ?? []).filter(
+    (child) =>
+      child.type !== 'break' && (child.type !== 'text' || /[^ \t\r\n]/.test(child.value ?? '')),
+  );
+  if (
+    ['image', 'imageReference', 'iembed'].includes(embed?.type) &&
+    rest.every((child) => ['extendedAttributes', 'blockid'].includes(child.type))
+  )
+    return { embed, rest };
+}
+/** The text that captions an embed: `![text](a.png)` or `![[a.png|text]]`, without a size. */
+function embedCaption(embed: NativeNode) {
+  const { start, end } = embed.position!;
+  if (embed.type !== 'iembed')
+    return { text: (embed.alt ?? '').replace(imageSize, ''), point: advancePoint(start, '![') };
+  const opening = `![[${embed.href}`;
+  const plain = end.offset - start.offset === opening.length + 2;
+  return {
+    text: plain ? '' : (embed.title ?? '').replace(imageSize, ''),
+    point: advancePoint(start, opening + '|'),
+  };
+}
+const isCode = (node: NativeNode) =>
+  node.type === 'code' || (node.data?.hName === 'div' && node.children?.[0]?.type === 'code');
+const isTable = (node: NativeNode) => node.type === 'table' || !!node.table;
+
+function acceptsLabel(node: NativeNode, kind: ReferenceKind): boolean {
+  if (kind === 'fig')
+    return (
+      !!loneEmbed(node) ||
+      isCode(node) ||
+      isTable(node) ||
+      !!node.div ||
+      ['math', 'blockquote', 'html'].includes(node.type)
+    );
+  if (kind === 'tbl') return isTable(node);
+  if (kind === 'lst') return isCode(node);
+  if (kind === 'eq') return node.type === 'math';
+  return !!node.div || node.type === 'blockquote';
+}
+
+/**
+ * Number the blocks that have a label, and give every figure its caption.
+ * shortcut: `![[Note#^tbl-x]]` shows no number when the ID is on its own line, because Obsidian
+ * renders only the block. Take the label from the note's targets if people embed such blocks.
+ */
 function prepareFigures(
   root: NativeNode,
   inline: (source: string, point: SourcePoint) => NativeNode[],
 ) {
-  const visit = (node: NativeNode) => {
-    if (node.type === 'paragraph' && !node.data?.hName) {
-      const children = (node.children ?? []).filter(
-        (child) => child.type !== 'text' || /[^ \t\r\n]/.test(child.value ?? ''),
-      );
-      const image = ['image', 'imageReference'].includes(children[0]?.type)
-        ? children[0]
-        : undefined;
-      if (
-        image?.alt &&
-        children.every((child) => child === image || child.type === 'extendedAttributes')
-      ) {
-        node.figure = true;
-        node.data = { hName: 'figure' };
-        node.presentation = { feature: 'figures', attributes: {}, hidden: [] };
-        const start = image.position!.start;
-        node.children!.push(
-          captionAfter(
-            node,
-            {
-              type: 'paragraph',
-              data: { hName: 'figcaption' },
-              children: inline(image.alt, {
-                ...start,
-                column: start.column + 2,
-                offset: start.offset + 2,
-              }),
-            },
-            'figures',
-          ),
-        );
-      }
+  const caption = (children: NativeNode[], label?: string): NativeNode => ({
+    type: 'paragraph',
+    data: { hName: 'figcaption', ...(label ? { hProperties: numbered(label) } : {}) },
+    children,
+  });
+  /** `Figure: text` beside a block. It becomes the caption only when the block has a label. */
+  const written = (node: NativeNode | undefined, beside: NativeNode) => {
+    const text = node?.type === 'paragraph' && !node.data?.hName ? node.children?.[0] : undefined;
+    if (text?.type !== 'text' || !node!.position || !beside.position) return;
+    const [first, second] =
+      node!.position.start.line < beside.position.start.line ? [node!, beside] : [beside, node!];
+    if (second.position!.start.line - first.position!.end.line > 2) return;
+    for (const [kind, prefix] of Object.entries(captionLine)) {
+      const match = prefix.exec(text.value ?? '')?.[0];
+      if (match) return { node: node!, text, kind, prefix: match };
     }
-    if (!literal.has(node.type)) node.children?.forEach(visit);
+  };
+  const idIn = (node?: NativeNode) =>
+    (node?.type === 'blockid' ? node : node?.children?.find((child) => child.type === 'blockid'))
+      ?.id;
+  const visit = (parent: NativeNode) => {
+    if (literal.has(parent.type) || !parent.children) return;
+    parent.children.forEach(visit);
+    const children = parent.children;
+    for (let at = 0; at < children.length; at++) {
+      const node = children[at],
+        media = loneEmbed(node),
+        next = children[at + 1];
+      if (node.type === 'blockid' || !node.position) continue;
+      const line = written(next, node) ?? written(children[at - 1], node);
+      const own = node.table ? idIn(node.children?.[0]) : media && idIn(node);
+      const label =
+        own ??
+        (next?.type === 'blockid' ? next.id : undefined) ??
+        idIn(line?.node) ??
+        (line?.node === next && children[at + 2]?.type === 'blockid'
+          ? children[at + 2].id
+          : undefined);
+      const kind = label ? blockLabelKind(label) : undefined;
+      if (label && kind && acceptsLabel(node, kind)) {
+        const tableCaption = node.table && node.children?.find((child) => child.caption);
+        if (tableCaption || node.div || !['fig', 'tbl', 'lst'].includes(kind)) {
+          node.blockLabel = label;
+          if (tableCaption)
+            tableCaption.data = {
+              ...tableCaption.data,
+              hProperties: { ...tableCaption.data?.hProperties, ...numbered(label) },
+            };
+          continue;
+        }
+        const figure: NativeNode = media
+          ? node
+          : { type: 'paragraph', content: 'blocks', position: node.position, children: [node] };
+        figure.blockLabel = label;
+        figure.figure = true;
+        figure.data = { hName: 'figure' };
+        figure.presentation = { feature: 'figures', attributes: {}, hidden: [] };
+        const { text, point } = media ? embedCaption(media.embed) : { text: '', point: undefined };
+        if (!text && line?.kind === kind) {
+          const first = line.text,
+            before = line.node !== next;
+          Object.assign(line.node, caption(line.node.children!, label), {
+            editorCaption: 'replace',
+            presentation: { feature: 'figures', attributes: {}, hidden: [] },
+          });
+          first.value = first.value!.slice(line.prefix.length);
+          if (first.position)
+            first.position = {
+              ...first.position,
+              start: advancePoint(first.position.start, line.prefix),
+            };
+          figure.position = {
+            start: (before ? line.node : node).position!.start,
+            end: (before ? node : line.node).position!.end,
+          };
+          figure.children = before
+            ? [line.node, ...(media ? node.children! : [node])]
+            : [...figure.children!, line.node];
+          children.splice(before ? at - 1 : at, 2, figure);
+          if (before) at--;
+        } else {
+          const attribute = node.attributeSources?.map(
+            (source) => parseAttributes(source)?.caption,
+          );
+          const words = attribute?.find(Boolean);
+          figure.children!.push(
+            captionAfter(
+              figure,
+              caption(
+                text ? inline(text, point!) : words ? [{ type: 'text', value: words }] : [],
+                label,
+              ),
+              'figures',
+            ),
+          );
+          children[at] = figure;
+        }
+        continue;
+      }
+      if (!media || media.rest.some((child) => child.type === 'blockid')) continue;
+      const { text, point } = embedCaption(media.embed);
+      // The alias of `![[a.png|text]]` is a caption only when the image has a figure label.
+      if (
+        !text ||
+        (media.embed.type === 'iembed' &&
+          !media.rest.some((child) => parseAttributes(child.value!)?.id?.startsWith('fig:')))
+      )
+        continue;
+      node.figure = true;
+      node.data = { hName: 'figure' };
+      node.presentation = { feature: 'figures', attributes: {}, hidden: [] };
+      node.children!.push(captionAfter(node, caption(inline(text, point)), 'figures'));
+    }
   };
   visit(root);
 }
@@ -148,8 +293,9 @@ function enhanceReferences(
           ...marker?.presentation?.attributes,
         };
     }
-    let id = node.presentation?.attributes.id ?? node.attributeId ?? node.div?.id;
-    let kind = id && referenceKind(id);
+    let id =
+      node.blockLabel ?? node.presentation?.attributes.id ?? node.attributeId ?? node.div?.id;
+    let kind = labelKind(node);
     if (!id && node.type === 'math' && properties?.autoEqnLabels === true) {
       kind = 'eq';
       id = `extended-markdown-auto-eq-${node.position?.start.offset ?? targets.size}`;
@@ -164,7 +310,8 @@ function enhanceReferences(
     }
     if (id && kind) {
       const compatible =
-        kind === 'fig'
+        !!node.blockLabel ||
+        (kind === 'fig'
           ? !!node.figure || (node.presentation?.element === 'embed' && id !== owner)
           : kind === 'tbl'
             ? !!node.table || node.type === 'table'
@@ -174,7 +321,7 @@ function enhanceReferences(
                 ? !!node.outline
                 : kind in theoremKinds
                   ? !!node.div
-                  : node.children?.[0]?.type === 'code';
+                  : node.children?.[0]?.type === 'code');
       if (compatible) {
         const attributes = node.presentation?.attributes;
         const section = kind === 'sec' ? node.outline : undefined;
@@ -194,7 +341,9 @@ function enhanceReferences(
               child.theoremTitle || ['figcaption', 'caption'].includes(child.data?.hName ?? ''),
           );
           node.documentTarget = {
-            ...(caption ? { caption: plainLabel(caption) } : {}),
+            ...(caption && (!node.blockLabel || plainLabel(caption).trim())
+              ? { caption: plainLabel(caption).trim() }
+              : {}),
             id,
             kind,
             ordinal,
@@ -212,6 +361,11 @@ function enhanceReferences(
                   : {}),
             ...(panel ? { subfigure: panel } : {}),
           };
+          // The editor draws a caption again when its number changes.
+          if (node.blockLabel && caption?.presentation)
+            caption.presentation.attributes = {
+              number: referenceLabel(node.documentTarget, String),
+            };
           const marker = section
             ? node.children?.find(
                 (child) =>
@@ -332,26 +486,43 @@ function enhanceReferences(
   references(root);
 }
 
-/** A figure-labelled Div owns its panels and trailing caption, following pandoc-crossref. */
+/** A figure-labelled Div owns its content and its last paragraph, which is the caption. */
 function prepareSubfigures(root: NativeNode): void {
   const visit = (node: NativeNode) => {
     if (literal.has(node.type)) return;
     node.children?.forEach(visit);
-    const id = node.presentation?.attributes.id ?? node.attributeId ?? node.div?.id;
-    if (!node.div || !id?.startsWith('fig:')) return;
+    if (!node.div || labelKind(node) !== 'fig') return;
     const nonContent = (child: NativeNode): boolean =>
       child.type === 'comment' ||
       (child.type === 'paragraph' && !!child.children?.every(nonContent));
     const children = (node.children ?? []).filter((child) => !nonContent(child));
-    if (
-      children.length < 2 ||
-      !children.slice(0, -1).every((child) => child.figure && !child.subfigures)
-    )
-      return;
-    const caption = children.at(-1)!;
-    if (caption.type !== 'paragraph' || caption.figure || caption.data?.hName) return;
-    caption.data = { ...caption.data, hName: 'figcaption' };
-    children.slice(0, -1).forEach((panel, index) => {
+    const last = children.at(-1);
+    let caption =
+      children.length > 1 && last?.type === 'paragraph' && !last.figure && !last.data?.hName
+        ? last
+        : undefined;
+    if (!caption) {
+      if (!node.blockLabel || !children.length) return;
+      caption = { type: 'paragraph', children: [] };
+      node.children!.push(caption);
+      children.push(caption);
+    }
+    caption.data = {
+      hName: 'figcaption',
+      ...(node.blockLabel ? { hProperties: numbered(node.blockLabel) } : {}),
+    };
+    node.figure = true;
+    node.data = { ...node.data, hName: 'figure' };
+    node.presentation = {
+      ...node.presentation,
+      feature: 'figures',
+      attributes: node.presentation?.attributes ?? {},
+      hidden: node.presentation?.hidden ?? [],
+    };
+    const panels = children.slice(0, -1);
+    // Panels are lettered. Any other content is one figure.
+    if (!panels.every((child) => child.figure && !child.subfigures)) return;
+    panels.forEach((panel, index) => {
       const caption = panel.children?.find((child) => child.data?.hName === 'figcaption');
       caption?.children?.unshift({
         type: 'text',
@@ -359,18 +530,10 @@ function prepareSubfigures(root: NativeNode): void {
         value: '(' + alphabetic(index + 1) + ') ',
       });
     });
-    node.figure = true;
     node.subfigures = true;
-    node.data = {
-      ...node.data,
-      hName: 'figure',
-      hProperties: { ...node.data?.hProperties, className: 'extended-markdown-subfigures' },
-    };
-    node.presentation = {
-      ...node.presentation,
-      feature: 'figures',
-      attributes: node.presentation?.attributes ?? {},
-      hidden: node.presentation?.hidden ?? [],
+    node.data.hProperties = {
+      ...node.data.hProperties,
+      className: 'extended-markdown-subfigures',
     };
   };
   visit(root);
@@ -381,9 +544,24 @@ function prepareTheorems(root: NativeNode): void {
   const visit = (node: NativeNode) => {
     if (literal.has(node.type)) return;
     node.children?.forEach(visit);
+    const kind = labelKind(node);
+    if (node.type === 'blockquote' && node.blockLabel && kind && kind in theoremKinds) {
+      // Obsidian uses a paragraph on the first line as the title, and the callout type without one.
+      const { start } = node.position!,
+        first = node.children?.[0],
+        titled = first?.type === 'paragraph' && first.position?.start.line === start.line,
+        title = titled ? first : { type: 'paragraph', position: { start, end: start } },
+        line = title.children?.findIndex((child) => child.type === 'break') ?? -1,
+        words = title.children?.splice(0, line < 0 ? title.children.length : line) ?? [];
+      (title.children ??= []).unshift({
+        type: 'paragraph',
+        data: { hName: 'span', hProperties: numbered(node.blockLabel) },
+        position: title.position,
+        children: words,
+      });
+      if (!titled) (node.children ??= []).unshift(title);
+    }
     if (!node.div) return;
-    const id = node.presentation?.attributes.id ?? node.attributeId ?? node.div.id,
-      kind = id && referenceKind(id);
     const name =
       kind && kind in theoremKinds
         ? referenceKinds[kind]

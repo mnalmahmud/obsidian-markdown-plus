@@ -1,6 +1,6 @@
 import type { DocumentModel } from '../../core/types';
 import { textAttributes } from '../../document/attributes';
-import { referenceKinds } from '../../document/references';
+import { referenceKind, referenceKinds } from '../../document/references';
 
 export interface CompletionTrigger {
   family: 'references' | 'examples' | 'attributes';
@@ -136,7 +136,8 @@ export function completionCandidates(
   const add = (label: string, description: string, insert = label) =>
     result.push({ family: trigger.family, label, description, insert });
   if (trigger.family === 'references') {
-    for (const target of model.targets?.values() ?? [])
+    // Obsidian itself suggests block IDs, after `[[#^`.
+    for (const target of [...(model.targets?.values() ?? [])].filter(({ id }) => referenceKind(id)))
       add(target.id, [referenceKinds[target.kind], target.caption].filter(Boolean).join(' · '));
     for (const item of bibliography)
       if (!model.targets?.has(String(item.id)))
