@@ -13,6 +13,7 @@ const cache = join(root, 'node_modules/.cache/markdown-plus');
 const generated = join(root, 'src/generated');
 const cldrVersion = '49';
 const unicodeVersion = '18.0.0';
+const emojiVersion = '4.1.0';
 const citations = JSON.parse(readFileSync(join(import.meta.dirname, 'citations.json'), 'utf8'));
 
 /** The path in the cache holds the version, so a new version is downloaded again. */
@@ -67,6 +68,7 @@ const styles = {
   chicago: 'chicago-notes-bibliography.csl',
 };
 const [
+  emojiText,
   systemsXml,
   likelyXml,
   metadataText,
@@ -76,6 +78,10 @@ const [
   styleXml,
   localeXml,
 ] = await Promise.all([
+  pinned(
+    `gemoji-${emojiVersion}.json`,
+    `https://raw.githubusercontent.com/github/gemoji/v${emojiVersion}/db/emoji.json`,
+  ),
   cldr('supplemental/numberingSystems.xml'),
   cldr('supplemental/likelySubtags.xml'),
   cldr('properties/scriptMetadata.txt'),
@@ -85,6 +91,13 @@ const [
   Promise.all(Object.values(styles).map((name) => csl('styles', citations.stylesCommit, name))),
   Promise.all(citations.locales.map((name) => csl('locales', citations.localesCommit, name))),
 ]);
+
+write(
+  'emoji.json',
+  Object.fromEntries(
+    JSON.parse(emojiText).flatMap(({ emoji, aliases }) => aliases.map((name) => [name, emoji])),
+  ),
+);
 
 const numbers = join(
   dirname(createRequire(import.meta.url).resolve('cldr-numbers-full/package.json')),

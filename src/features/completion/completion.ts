@@ -1,9 +1,10 @@
 import type { DocumentModel } from '../../core/types';
 import { textAttributes } from '../../document/attributes';
+import { emoji } from '../../document/emoji';
 import { referenceKind, referenceKinds } from '../../document/references';
 
 export interface CompletionTrigger {
-  family: 'references' | 'examples' | 'attributes';
+  family: 'references' | 'examples' | 'attributes' | 'emoji';
   from: number;
   query: string;
   attribute?: string;
@@ -22,6 +23,15 @@ const classes = [
   'align-right',
   'align-center',
   'align-justify',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'cyan',
+  'blue',
+  'purple',
+  'pink',
+  'spoiler',
   'underline',
   'smallcaps',
   'columns',
@@ -30,6 +40,7 @@ const classes = [
   'unnumbered',
   'unlisted',
   'no_toc',
+  'fold',
   'numberLines',
   'lineAnchors',
 ];
@@ -56,6 +67,9 @@ export function completionTrigger(line: string): CompletionTrigger | undefined {
   const example = /\(@([\p{L}\p{N}_-]*)$/u.exec(line);
   if (example && !escaped(line, example.index))
     return { family: 'examples', query: example[1], from: line.length - example[1].length };
+  const emojiName = /(?:^|[^\p{L}\p{N}:{\\]):([a-z\d_+-]{2,})$/u.exec(line);
+  if (emojiName)
+    return { family: 'emoji', query: emojiName[1], from: line.length - emojiName[1].length };
   const reference = /(-?@)(\{[^{}\r\n]*|[\p{L}\p{N}_:.#$%&+?<>~/-]*)$/u.exec(line);
   if (
     reference &&
@@ -142,6 +156,8 @@ export function completionCandidates(
     for (const item of bibliography)
       if (!model.targets?.has(String(item.id)))
         add(String(item.id), String(item.title ?? 'Citation'));
+  } else if (trigger.family === 'emoji') {
+    for (const [name, text] of Object.entries(emoji)) add(name, text, name + ':');
   } else if (trigger.family === 'examples') {
     for (const [name, example] of model.examples) add(name, `Example ${example.ordinal}`);
   } else {
@@ -222,7 +238,8 @@ export function completionEdit(
       caret = trigger.from + text.length;
       text += ']';
     }
-  } else if (trigger.family !== 'attributes') {
+  } else if (trigger.family === 'emoji') to += /^[a-z\d_+-]*:?/.exec(tail)![0].length;
+  else if (trigger.family !== 'attributes') {
     const at = tail.indexOf(')');
     to += at >= 0 ? at : /^[\p{L}\p{M}\p{N}_-]*/u.exec(tail)![0].length;
     if (at < 0) text += ')';

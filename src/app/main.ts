@@ -29,6 +29,7 @@ import { FootnotePreviews } from '../features/footnotes/previews';
 import { createBlockExtension } from './blocks';
 import type { DocumentModel, BlockPlan } from '../core/types';
 import { renderBlock } from './block-renderer';
+import { defineMacros } from '../view/macros';
 import { viewFeatures } from '../features/views';
 import { numbersChanged, type FeatureHost, type ViewFeature } from '../view/feature';
 import { presentCitations } from '../features/citations/reading';
@@ -227,6 +228,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
   }
   async onload(): Promise<void> {
     this.settings = readSettings(await this.loadData());
+    void this.defineMacros();
     this.addSettingTab(new ExtensionSettings(this.app, this));
     this.running = true;
     this.loadFeatures(viewFeatures.filter((feature) => feature.standalone));
@@ -361,8 +363,15 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
       events,
     );
   }
+  /** Equations are drawn after this, as Obsidian waits for the same library. */
+  private defineMacros(): Promise<void> {
+    return defineMacros(this.settings.macros).catch((error) => {
+      this.registry.diagnostics.add(`Math macros: ${String(error)}`);
+    });
+  }
   async applySettings(): Promise<void> {
     await this.saveData(this.settings);
+    await this.defineMacros();
     this.citations.invalidate();
     this.previews.clear();
     this.native?.refresh();

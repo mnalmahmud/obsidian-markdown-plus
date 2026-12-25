@@ -31,6 +31,9 @@ async function changeSettings() {
     await change('Bibliography files', '', { bibliography: [], style: 'apa' });
     await change('Callout types', 'recipe: orange', { bibliography: [], style: 'apa' });
     await wait('the callout type', () => plugin.settings.callouts === 'recipe: orange');
+    await change('Math macros', '\\newcommand{\\R}{x}', { bibliography: [], style: 'apa' });
+    await wait('the macro', () => plugin.settings.macros === '\\newcommand{\\R}{x}');
+    await change('Math macros', '', { bibliography: [], style: 'apa' });
     await change('Callout types', '', { bibliography: [], style: 'apa' });
     const toggle = row('Smart punctuation').querySelector('.checkbox-container'),
       before = plugin.settings.smartPunctuation;

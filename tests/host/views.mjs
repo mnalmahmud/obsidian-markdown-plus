@@ -41,7 +41,7 @@ import {
   repeatedSource,
 } from './views/citations.mjs';
 import { properties, checkProperties } from './views/properties.mjs';
-import { callouts, codeForms, tableCells } from './views/writing.mjs';
+import { callouts, codeForms, textForms, tableCells } from './views/writing.mjs';
 import { settings } from './views/settings.mjs';
 import { stoppedWorker } from './views/worker.mjs';
 
@@ -90,6 +90,7 @@ export const viewCases = [
   ['Own callout types and list callouts look like callouts in both views', callouts],
   ['Table totals, colors and widths show in both views and follow edits', tableCells],
   ['Code folds, marks words and has colors in a sentence', codeForms],
+  ['Colors, spoilers, arrows, emoji, readings and math macros show in both views', textForms],
   ['Changes on the settings page are stored', settings],
   ['Native Outline displays the note’s section numbers', outlineNumbers],
 ].map(([name, probe, verify]) => ({

@@ -24,6 +24,7 @@ class TextPresentation extends WidgetType {
     readonly target?: number,
     readonly links?: Markup['links'],
     readonly resolveReference?: ResolveReference,
+    readonly ruby?: Markup['ruby'],
   ) {
     super();
   }
@@ -31,7 +32,7 @@ class TextPresentation extends WidgetType {
     return (
       this.text === other.text &&
       this.target === other.target &&
-      JSON.stringify(this.links) === JSON.stringify(other.links)
+      JSON.stringify([this.links, this.ruby]) === JSON.stringify([other.links, other.ruby])
     );
   }
   toDOM(view: EditorView) {
@@ -83,7 +84,14 @@ class TextPresentation extends WidgetType {
       return el;
     }
     if (this.target !== undefined) return reference(this.text, this.target, 'markdown-plus-text');
-    el.textContent = this.text;
+    if (this.ruby)
+      el.createEl('ruby', {}, (ruby) => {
+        for (const [base, reading] of this.ruby!) {
+          ruby.append(base);
+          ruby.createEl('rt', { text: reading });
+        }
+      });
+    else el.textContent = this.text;
     el.className = 'markdown-plus-text';
     return el;
   }
@@ -231,6 +239,7 @@ export function createMarkupExtension(host: Host, report: (message: string) => v
                     markup.target,
                     markup.links,
                     resolveReference,
+                    markup.ruby,
                   ),
                 }).range(markup.from, markup.to),
               );

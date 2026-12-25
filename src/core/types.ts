@@ -126,6 +126,7 @@ interface PresentationData extends Span {
   readonly feature: string;
   readonly tag?: string;
   readonly text?: string;
+  readonly ruby?: readonly (readonly [string, string])[];
   readonly links?: readonly {
     text: string;
     target: number;

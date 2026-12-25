@@ -81,6 +81,26 @@ const cases: Rule[] = [
     text: { 'code.language-js': ['a = 1'], 'code:not([class])': ['b'] },
   },
   {
+    spec: 'https://github.com/github/gemoji',
+    name: 'emoji names show emoji, except in code, after a letter or digit, or when unknown',
+    source: '*:smile:*:+1: at 1:100:2, a:smile:, :nope:, `:smile:`, \\:smile:.\n\n| :tada: |\n|-|',
+    text: {
+      p: ['😄👍 at 1:100:2, a:smile:, :nope:, :smile:, :smile:.'],
+      th: ['🎉'],
+    },
+  },
+  {
+    spec: 'https://www.w3.org/TR/ruby/',
+    name: 'a word or each of its characters can have a reading',
+    source: '{漢字|かんじ} {食べる|た||} {漢字|a|b|c} {word|x} {漢字}\n\n| {漢\\|かん} |\n|-|',
+    text: {
+      'p > ruby > rt': ['かんじ', 'た', '', ''],
+      'p > ruby': ['漢字かんじ', '食たべる'],
+      p: ['漢字かんじ 食たべる {漢字|a|b|c} {word|x} {漢字}'],
+      'th > ruby > rt': ['かん'],
+    },
+  },
+  {
     spec: 'https://help.obsidian.md/callouts',
     name: 'one list item can be a callout',
     source: '- [!TIP] Use **this**\n  - Nested\n- [!tip]\n- [x] [!bug] Done\n- Plain [!tip] text',

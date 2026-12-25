@@ -112,3 +112,27 @@ export const codeForms = (client) =>
       }
     },
   );
+
+export const textForms = (client) =>
+  inBothViews(
+    client,
+    'Start\n\n[blue]{.blue} [secret]{.spoiler} :tada: a -> b, c->d {漢字|かん|じ} $\\Own$\n',
+    { smartPunctuation: true, macros: '\\newcommand{\\Own}{\\mathbb{R}}' },
+    async ({ root, wait, mode }) => {
+      await wait(`the text forms in the ${mode} view`, () => {
+        const { textContent } = root;
+        return (
+          textContent.includes('🎉 a → b, c->d') &&
+          root.querySelector('ruby')?.innerHTML === '漢<rt>かん</rt>字<rt>じ</rt>'
+        );
+      });
+      const style = (name) => getComputedStyle(root.querySelector(name));
+      if (style('.blue').color === getComputedStyle(root).color)
+        throw Error('The text has no color');
+      if (!style('.spoiler').filter.startsWith('blur')) throw Error('The spoiler shows its text');
+      const math = await wait('the equation', () => root.querySelector('mjx-container'));
+      if (math.querySelector('mjx-merror, [mathcolor=red]')) throw Error('The macro is unknown');
+      // An unknown command would show its name, which has four characters.
+      if (math.querySelectorAll('mjx-c').length !== 1) throw Error(math.innerHTML);
+    },
+  );

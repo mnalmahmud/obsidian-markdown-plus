@@ -22,6 +22,11 @@ const definitions = [
     },
   },
   {
+    name: 'Math macros',
+    desc: 'LaTeX commands for all notes, one per line, such as “\\newcommand{\\R}{\\mathbb{R}}”. A command that you remove works until you restart Obsidian.',
+    control: { type: 'textarea', key: 'macros' },
+  },
+  {
     name: 'Bibliography files',
     desc: 'Paths in your vault, one per line. A note’s bibliography Property replaces this list.',
     control: { type: 'textarea', key: 'bibliography' },
@@ -46,13 +51,13 @@ export class ExtensionSettings extends PluginSettingTab {
   getControlValue(key: string): string | boolean {
     const { smartPunctuation, citations } = this.plugin.settings;
     if (key === 'smartPunctuation') return smartPunctuation;
-    if (key === 'callouts') return this.plugin.settings[key];
+    if (key === 'callouts' || key === 'macros') return this.plugin.settings[key];
     return key === 'style' ? citations.style : citations.bibliography.join('\n');
   }
   async setControlValue(key: string, value: string | boolean) {
     const { settings } = this.plugin;
     if (typeof value === 'boolean') settings.smartPunctuation = value;
-    else if (key === 'callouts') settings[key] = value;
+    else if (key === 'callouts' || key === 'macros') settings[key] = value;
     else if (key === 'style') settings.citations.style = value.trim() || 'apa';
     else
       settings.citations.bibliography = value

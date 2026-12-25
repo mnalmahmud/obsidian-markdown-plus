@@ -322,6 +322,7 @@ test('completion combines semantic sources, preserves surrounding text, and skip
     ['@book', 'book2024'],
     ['See (@li', 'line'],
     ['{dir="r', 'rtl'],
+    ['Well done :tad', 'tada'],
   ]) {
     const trigger = completionTrigger(prefix)!;
     assert.ok(
@@ -348,6 +349,12 @@ test('completion combines semantic sources, preserves surrounding text, and skip
   )[0];
   const edit = completionEdit(line, cursor, ref, item);
   assert.equal(line.slice(0, edit.from) + edit.text + line.slice(edit.to), '[@fig:map, p. 4]');
+  const smile = completionTrigger(':smi')!,
+    [first] = completionCandidates(smile, model, (text) => (text === 'smile' ? 0 : undefined)),
+    { from, to, text } = completionEdit(':smirk: x', 4, smile, first);
+  assert.equal(':smirk: x'.slice(0, from) + text + ':smirk: x'.slice(to), ':smile: x');
+  for (const none of ['at 10:30', 'fig:ab', 'a ::ab', '\\:ab'])
+    assert.equal(completionTrigger(none), undefined);
 });
 
 test('native note positions drive citation order across definitions and inline notes', () => {

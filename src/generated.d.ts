@@ -16,3 +16,7 @@ declare module '*/generated/numbering.json' {
   const systems: Record<string, { type: string; digits?: string; rules?: string }>;
   export default systems;
 }
+declare module '*/generated/emoji.json' {
+  const names: Record<string, string>;
+  export default names;
+}

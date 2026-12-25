@@ -626,3 +626,10 @@ button.markdown-plus-code-fold {
     display: none;
   }
 }
+
+/* `[text]{.spoiler}` shows under the pointer, after a tap, and in the line with the cursor. */
+@media not print {
+  :is(.markdown-rendered, .markdown-source-view) .spoiler:not(:hover, .cm-active *) {
+    filter: blur(0.35em);
+  }
+}

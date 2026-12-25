@@ -112,6 +112,8 @@ export interface NativeNode {
     feature?: string;
     tag?: string;
     text?: string;
+    /** Parts of the text, each with the reading above it. */
+    ruby?: [string, string][];
     attributes: Record<string, string>;
     hidden: NonNullable<NativeNode['position']>[];
   };

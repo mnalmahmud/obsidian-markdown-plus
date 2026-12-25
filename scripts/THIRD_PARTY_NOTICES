@@ -339,3 +339,12 @@ and the reproducible download list are recorded in scripts/citations.json.
 Source repositories:
 https://github.com/citation-style-language/styles
 https://github.com/citation-style-language/locales
+
+Emoji names (gemoji)
+====================
+
+Source: https://github.com/github/gemoji
+
+Copyright (c) 2019 GitHub, Inc.
+
+The names are distributed under the MIT license, whose text is above.

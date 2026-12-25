@@ -83,6 +83,7 @@ export function documentStructure(
           : {}),
         tag: node.presentation.tag,
         text: node.presentation.text,
+        ruby: node.presentation.ruby,
         exampleReference: node.exampleReference,
         from: point(node.position.start),
         to: point(node.position.end),
