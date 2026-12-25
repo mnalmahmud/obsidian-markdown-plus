@@ -42,6 +42,16 @@ const quarto = 'https://quarto.org/docs';
 
 const cases: Rule[] = [
   {
+    spec: 'https://help.obsidian.md/callouts',
+    name: 'one list item can be a callout',
+    source: '- [!TIP] Use **this**\n  - Nested\n- [!tip]\n- [x] [!bug] Done\n- Plain [!tip] text',
+    text: {
+      'li[data-callout="tip"] > .callout-icon + strong': ['this'],
+      'li.is-checked[data-callout="bug"]': [' Done'],
+      'li:not([data-callout])': ['Nested', '[!tip]', 'Plain [!tip] text'],
+    },
+  },
+  {
     spec: pandoc + '#extension-fenced_divs',
     name: 'nested Divs preserve block and inline structure',
     source: ':::: {.outer}\n\n::: {.inner}\n\n**Nested**\n\n:::\n\n::::',

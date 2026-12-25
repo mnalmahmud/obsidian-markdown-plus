@@ -41,6 +41,7 @@ import {
   repeatedSource,
 } from './views/citations.mjs';
 import { properties, checkProperties } from './views/properties.mjs';
+import { callouts } from './views/writing.mjs';
 import { settings } from './views/settings.mjs';
 import { stoppedWorker } from './views/worker.mjs';
 
@@ -86,6 +87,7 @@ export const viewCases = [
   ['Chicago citations share Obsidian’s footnote sequence', citations, checkCitations],
   ['A short text in a cited note does not become the whole note', citedSnippet, checkCitedSnippet],
   ['Native suggestions insert citation IDs', completeCitation],
+  ['Own callout types and list callouts look like callouts in both views', callouts],
   ['Changes on the settings page are stored', settings],
   ['Native Outline displays the note’s section numbers', outlineNumbers],
 ].map(([name, probe, verify]) => ({

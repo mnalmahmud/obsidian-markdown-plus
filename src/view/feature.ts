@@ -28,6 +28,7 @@ export interface ReadingContext {
 }
 /** What the plugin offers to its features. */
 export interface FeatureHost extends Plugin {
+  readonly settings: { readonly callouts: string; readonly macros: string };
   readonly registry: NumberingRegistry;
   readonly documents: DocumentService;
   readonly vault: VaultDocuments;

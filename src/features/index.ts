@@ -1,5 +1,6 @@
 import type { SyntaxFeature } from '../document/feature';
 import { revisions } from './revisions/syntax';
+import { callouts } from './callouts/syntax';
 import { containers } from './containers/syntax';
 import { tables } from './tables/syntax';
 import { code } from './code/syntax';
@@ -31,6 +32,7 @@ export const syntaxFeatures: readonly SyntaxFeature[] = [
   attributes,
   citations,
   blocks,
+  callouts,
   lists,
   typography,
   footnotes,

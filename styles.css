@@ -515,3 +515,19 @@ li[data-markdown-plus-code-note].is-active {
   position: relative;
   pointer-events: none;
 }
+
+/* A list item that looks like a callout. */
+.markdown-plus-list-callout {
+  margin-block: 0;
+  padding-block: 0.1em;
+  padding-inline: 0.3em;
+  overflow: visible;
+  border: 0;
+  border-radius: var(--radius-s);
+  mix-blend-mode: normal;
+}
+.markdown-plus-list-callout .callout-icon {
+  display: inline-flex;
+  margin-inline-end: 0.3em;
+  vertical-align: middle;
+}
