@@ -954,7 +954,7 @@ async function blockRanges(client) {
         [...popover.querySelectorAll('caption')].some((e) => e.textContent === 'Table 2: Two'),
       ),
     );
-    document.querySelectorAll('.hover-popover').forEach((popover) => popover.remove());
+    view.hoverPopover.hide();
     const editor = (await open(path, 'live')).editor;
     const typed = '![[range-source#^a..^tbl';
     editor.setValue(typed);
@@ -1104,6 +1104,34 @@ async function calloutRanges(client) {
       await app.workspace.openLinkText(link, from.path, false);
       lines.push(app.workspace.activeLeaf.view.editor.getCursor().line);
     }
+    // The hover preview shows only the block.
+    const previews = [];
+    for (const id of ['c1', 'i1', 'n2']) {
+      const { view } = app.workspace.activeLeaf,
+        target = view.contentEl.createEl('a', { text: id }),
+        { x, y } = target.getBoundingClientRect(),
+        at = { bubbles: true, ctrlKey: true, metaKey: true, clientX: x + 1, clientY: y + 1 };
+      app.workspace.trigger('hover-link', {
+        event: new MouseEvent('mouseover', at),
+        source: 'preview',
+        hoverParent: view,
+        targetEl: target,
+        linktext: `callout-source#^${id}`,
+        sourcePath: file.path,
+      });
+      let last;
+      await wait(`the preview of ${id}`, () => {
+        const text = document.querySelector('.hover-popover .markdown-preview-view')?.innerText;
+        const settled = text?.trim() && text === last && !text.includes('Unable');
+        last = text;
+        return settled;
+      }).catch((error) => {
+        throw Error(`${error.message}: ${last}`);
+      });
+      previews.push(last.trim());
+      view.hoverPopover.hide();
+      target.remove();
+    }
     const editor = (await open(file.path, 'source')).editor,
       typed = '![[callout-source#^b0..^';
     editor.setValue(typed);
@@ -1114,7 +1142,7 @@ async function calloutRanges(client) {
       editor,
       file,
     });
-    return { embeds, lines, items: items.map(({ name, text }) => `${name} ${text}`) };
+    return { embeds, lines, previews, items: items.map(({ name, text }) => `${name} ${text}`) };
   });
   const inner = '[Inner]|In';
   assert.deepEqual(shown.embeds, [
@@ -1130,6 +1158,7 @@ async function calloutRanges(client) {
     'b',
     'Out',
   ]);
+  assert.deepEqual(shown.previews, ['One', 'b', 'Out']);
   assert.deepEqual(shown.lines, [11, 6, 3]);
   assert.deepEqual(shown.items, [
     '^c2 [!note] Title One ^c1 - a - b ^i1 [!tip] Inner In ^n1 Out ^n2 Last ^c2',
