@@ -41,6 +41,16 @@ The limit is ![[Rules#^max]] per day.
 
 A paragraph that you embed by its block ID inside other text reads as part of that text. Write a value once, and use it in any sentence. Hover the text to open its source. An embed on a line of its own keeps Obsidian's look, and so does an embedded list, table, image, equation, heading or whole note.
 
+## Embed a range of blocks
+
+```md
+![[Rules#^start..^end]]
+```
+
+Write two block IDs with `..` between them to embed both blocks and everything between them. The embed follows changes in the source note, and numbered figures, tables and footnotes keep the numbers they have there. For a range from the same note, leave out the note's name. A normal link such as `[[Rules#^start..^end]]` opens the note at the first block, but its hover preview does not show the range.
+
+Both blocks need an ID. Type `![[Rules#^` and pick a block to let Obsidian add one. If Obsidian cannot find one of the IDs, the embed says so.
+
 ## Labels in attributes
 
 ```md

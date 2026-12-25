@@ -78,11 +78,21 @@ export function projectDocument(
   const attributeStart = attributes.length
     ? Math.min(...attributes.map((part) => part.from))
     : from;
-  let source = prefix + model.source.slice(attributeStart, to);
+  let source = prefix;
   const segments: SourceSegment[] = [
     ...(metadata ? [{ from: 0, to: metadata.length, origin: model.frontmatter!.from }] : []),
-    { from: prefix.length, to: source.length, origin: attributeStart },
   ];
+  const body = model.source.slice(attributeStart, to),
+    // Without its parent, a nested list item would be read as code.
+    indent = /^[ \t]+(?=(?:[-*+]|\d+[.)])[ \t])/.exec(body)?.[0] ?? '';
+  let origin = attributeStart;
+  for (const line of indent ? body.split(/(?<=\n)/) : [body]) {
+    const skipped = line.startsWith(indent) ? indent.length : 0,
+      start = source.length;
+    source += line.slice(skipped);
+    segments.push({ from: start, to: source.length, origin: origin + skipped });
+    origin += line.length;
+  }
   source += '\n\n:::'.repeat(enclosingEnd.length);
   for (const definition of needed.sort((a, b) => a.from - b.from)) {
     source += '\n\n';

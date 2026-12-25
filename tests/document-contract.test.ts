@@ -207,6 +207,15 @@ test('section projection keeps external definitions and maps local reference off
   assert.equal(binding.reference(1, 0)?.reference.from, source.indexOf('[^new]'));
 });
 
+test('an embedded nested list item stays a list, with positions from the note', () => {
+  const source = '- a\n    - b\n        - c[^n]\n- d\n\n[^n]: Note.';
+  const from = source.indexOf('    - b'),
+    projection = projectDocument(analyze(source, registry), from, source.indexOf('- d'), true)!;
+  assert.match(projection.source, /^- b\n    - c\[\^n\]\n/);
+  const [{ references }] = analyze(projection.source, registry).footnotes;
+  assert.equal(sourceOffset(projection, references[0].from), source.indexOf('[^n]'));
+});
+
 test('resource invalidation rejects stale analyses without disturbing another note', async () => {
   const queued = new Map<string, ((value: ReturnType<typeof nativeSource>) => void)[]>();
   const service = new DocumentService(registry, {

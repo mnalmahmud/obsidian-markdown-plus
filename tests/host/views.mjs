@@ -20,6 +20,7 @@ export const viewCases = [
   ['Obsidian block IDs number figures and their links', blockFigures],
   ['Embeds inside a sentence continue the sentence', inlineEmbeds],
   ['Property values show in the text and follow the Properties', propertyValues],
+  ['An embed can show a range of blocks', blockRanges],
   ['Notes on code lines show beside the code and stay out of copies', codeNotes],
   ['Property embeds follow a renamed property', propertyRenames],
   ['Numbering continues from the previous note', continuedNumbering],
@@ -886,6 +887,61 @@ async function codeNotes(client) {
     live: '1 Load.',
     editing: true,
     copies: [true, true],
+  });
+}
+async function blockRanges(client) {
+  const result = await client.run(async () => {
+    const { open, wait } = nativeTest;
+    const filler = 'Filler.\n\n'.repeat(80);
+    const table = '| a |\n|---|\n| 1 |\n\nTable: Two\n\n^tbl-two';
+    const source = await app.vault.create(
+      'range-source.md',
+      `| a |\n|---|\n| 0 |\n\nTable: One\n\n^tbl-one\n\n${filler}One ^a\n\nMiddle[^n]\n\n${table}\n\nAfter\n\n- p\n    - x ^x\n    - y\n    - z ^z\n- q\n\n${filler}[^n]: Note.\n`,
+    );
+    const ranges = ['^a..^tbl-two', '^tbl-two..^a', '^x..^z', '^a..^none'];
+    const file = await app.vault.create(
+      'range-embeds.md',
+      `Start\n\n${ranges.map((range) => `![[range-source#${range}]]`).join('\n\n')}\n`,
+    );
+    // Before that, Obsidian shows the whole note for an ID that it does not know.
+    await wait('the index', () => app.metadataCache.getFileCache(source)?.blocks);
+    const texts = (root) =>
+      [...root.querySelectorAll('.internal-embed')].map((embed) =>
+        [...embed.querySelectorAll('p, caption, td, li, h5')]
+          .filter((e) => !e.closest('.footnotes') && !e.querySelector('p, li'))
+          // Obsidian 1.9 shows footnote numbers in brackets.
+          .map((e) => e.textContent.trim().replace(/\[(\d)\]/, '$1'))
+          .join('|'),
+      );
+    const ready = (root, middle) =>
+      wait(`the ranges with ${middle}`, () => {
+        const found = texts(root);
+        return found.length === 4 && found.every((t) => t) && found[1].includes(middle) && found;
+      });
+    const live = await open(file.path, 'live');
+    live.editor.setCursor(0, 0);
+    const before = await ready(live.editor.cm.contentDOM, 'Middle');
+    await app.vault.process(source, (text) => text.replace('Middle', 'Changed'));
+    const after = await ready(live.editor.cm.contentDOM, 'Changed');
+    const reading = await ready(
+      (await open(file.path, 'reading')).previewMode.containerEl,
+      'Changed',
+    );
+    await app.workspace.openLinkText('range-source#^a..^tbl-two', file.path, false, {
+      state: { mode: 'source' },
+    });
+    const view = app.workspace.activeLeaf.view;
+    await wait('the first block', () => view.file === source && view.currentMode.getScroll() > 50);
+    return { before, after, reading };
+  });
+  const expected = (middle) => {
+    const range = `One|${middle}1|Table 2: Two|1`;
+    return [range, range, 'x|y|z', 'Unable to find “a..none” in range-source'];
+  };
+  assert.deepEqual(result, {
+    before: expected('Middle'),
+    after: expected('Changed'),
+    reading: expected('Changed'),
   });
 }
 async function propertyRenames(client) {
