@@ -38,6 +38,22 @@ To rename a footnote, place the cursor on its ID in a reference or definition an
 
 **Jump between footnote reference and text** moves the cursor from a reference to its text, or from the text to its first reference. **Renumber footnotes** gives footnotes such as `[^7]` the numbers that readers see. Names such as `[^source]` stay the same. To add a footnote, use Obsidian's own **Insert footnote** command.
 
+## Margin notes
+
+```md
+---
+footnotes: margin
+---
+
+The survey ran for six weeks[^dates].
+
+[^dates]: From May to June 2025.
+```
+
+With `footnotes: margin` in Properties, footnotes stand in the margin beside the text that refers to them, in Reading View, Live Preview and PDFs. To move only some notes, leave the property out and write `{.margin}` after them, as in `^[A short remark.]{.margin}` or `[^dates]{.margin}`.
+
+Notes need room. In a narrow pane, in an embed and on a phone, they are normal footnotes at the end. So are notes that contain a list, table, code block or another footnote, notes whose reference is in a table, heading, quote, callout or Div, and notes that a citation style makes.
+
 ## Footnote placement
 
 ```md

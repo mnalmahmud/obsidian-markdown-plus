@@ -141,6 +141,7 @@ export function resolveDocument(
       to,
       occurrence: node.occurrence ?? 0,
       inline,
+      ...(node.margin ? { margin: true } : {}),
     });
   }
   const nodeMetadata = (node: DocumentNode) => node.metadata;

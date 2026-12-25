@@ -22,6 +22,7 @@ export interface DocumentNode {
   readonly content?: 'blocks' | 'inlines';
   readonly metadata?: Metadata;
   readonly identifier?: string;
+  readonly margin?: boolean;
   readonly id?: string;
   readonly heading?: string;
   readonly depth?: number;

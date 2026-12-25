@@ -70,6 +70,8 @@ export interface ListConvention {
 export interface FootnoteReference extends Span {
   readonly occurrence: number;
   readonly inline: boolean;
+  /** Its text shows in the margin. */
+  readonly margin?: boolean;
 }
 export interface FootnoteModel {
   readonly id: string;

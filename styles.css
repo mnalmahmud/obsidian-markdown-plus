@@ -409,3 +409,94 @@ pre.extended-markdown-numbered-code {
   > .markdown-embed-link {
   opacity: 1;
 }
+
+/*
+ * Margin notes need room beside the text. Without it, and inside embeds and previews, the notes
+ * stay hidden and the normal list of footnotes shows.
+ */
+.workspace-leaf-content[data-type='markdown'] {
+  container: extended-markdown-note / inline-size;
+}
+.extended-markdown-margin-note {
+  display: none;
+}
+@container extended-markdown-note (min-width: 46rem) {
+  .extended-markdown-margin-notes .markdown-reading-view > .markdown-preview-view,
+  .extended-markdown-margin-notes
+    .markdown-source-view.is-live-preview.mod-cm6
+    > .cm-editor
+    > .cm-scroller {
+    padding-inline-end: calc(var(--size-4-8) + 14rem);
+  }
+  .extended-markdown-margin-notes .extended-markdown-margin-note:not(.internal-embed *) {
+    display: block;
+  }
+  .extended-markdown-margin-notes
+    :is(
+      .footnotes li:has(.extended-markdown-margin-source),
+      .footnotes:has(.extended-markdown-margin-only)
+    ):not(.internal-embed *) {
+    display: none;
+  }
+}
+@media print {
+  .print > .markdown-preview-view:has(.extended-markdown-margin-note) {
+    padding-inline-end: 14rem;
+  }
+  .print .extended-markdown-margin-note:not(.internal-embed *) {
+    display: block;
+    break-inside: avoid;
+  }
+  .print
+    :is(
+      .footnotes li:has(.extended-markdown-margin-source),
+      .footnotes:has(.extended-markdown-margin-only)
+    ):not(.internal-embed *) {
+    display: none;
+  }
+}
+/* A float cannot start above an earlier one, so Obsidian's floating bullets would drop below a note. */
+.extended-markdown-margin-notes .markdown-preview-view .list-bullet,
+.print > .markdown-preview-view:has(.extended-markdown-margin-note) .list-bullet {
+  float: none;
+  position: absolute;
+}
+/* `clear` keeps notes that are close together from covering each other. */
+.extended-markdown-margin-note {
+  float: right;
+  clear: right;
+  width: 12.5rem;
+  margin: 0 -14rem 0.75rem 0;
+  color: var(--text-muted);
+  font-size: var(--footnote-size, 0.85em);
+  font-style: normal;
+  font-weight: var(--font-normal);
+  line-height: var(--line-height-tight);
+  text-align: start;
+  text-indent: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.extended-markdown-margin-note :is(.extended-markdown-margin-paragraph, p) {
+  display: block;
+  margin: 0;
+}
+.extended-markdown-margin-note
+  :is(.extended-markdown-margin-paragraph, p)
+  + :is(.extended-markdown-margin-paragraph, p) {
+  margin-block-start: 0.5em;
+}
+.extended-markdown-margin-number {
+  float: left;
+  margin-inline-end: 0.5em;
+  color: var(--text-accent);
+  unicode-bidi: isolate;
+}
+[dir='rtl'] .extended-markdown-margin-note {
+  float: left;
+  clear: left;
+  margin: 0 0 0.75rem -14rem;
+}
+[dir='rtl'] .extended-markdown-margin-number {
+  float: right;
+}

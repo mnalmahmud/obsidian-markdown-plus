@@ -343,6 +343,38 @@ test('an embedded block inside a sentence is marked, and an embed on its own lin
   assert.equal(renderSpec('Forty ^max', true).querySelector('p')!.textContent, 'Forty');
 });
 
+test('margin notes repeat a footnote beside its first reference', () => {
+  const all = '---\nfootnotes: margin\n---\n';
+  for (const [source, notes, hidden, onlyMargin] of [
+    ['a^[One *x*]{.margin} b^[Two]', ['1One x'], 1, false],
+    ['a[^n]{.margin}\n\n[^n]: One', ['1One'], 1, true],
+    ['a^[One] b^[Two]', [], 0, false],
+    [all + 'a[^n] b[^n] c^[Two]\n\n[^n]: One\n\n    More', ['1OneMore', '2Two'], 2, true],
+    [all + '- a^[One]', ['1One'], 1, true],
+    // A paragraph cannot hold these, or there is no margin beside them.
+    [all + 'a[^n]\n\n[^n]:\n    - list', [], 0, false],
+    [all + 'a[^n]\n\n[^n]: See^[two]', [], 0, false],
+    [all + '| a |\n|---|\n| b^[One] |', [], 0, false],
+    [all + '> [!note]\n> b^[One]', [], 0, false],
+  ] as const) {
+    const root = renderSpec(source, true),
+      count = (selector: string) => root.querySelectorAll(selector).length;
+    assert.deepEqual(
+      [
+        ...root.querySelectorAll(
+          'p .extended-markdown-margin-note, li > .extended-markdown-margin-note',
+        ),
+      ].map((node) => node.textContent),
+      notes,
+      source,
+    );
+    assert.equal(count('.footnotes li .extended-markdown-margin-source'), hidden, source);
+    assert.equal(count('.extended-markdown-margin-only') > 0, onlyMargin, source);
+    assert.ok(!root.textContent!.includes('{.margin}'), source);
+    root.ownerDocument.defaultView?.close();
+  }
+});
+
 test('Obsidian block IDs number figures, tables, code, equations and callouts', () => {
   const diagram = '```mermaid\ngraph TD\n```',
     table = '| a |\n|---|\n| 1 |',

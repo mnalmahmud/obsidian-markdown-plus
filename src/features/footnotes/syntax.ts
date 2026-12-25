@@ -1,5 +1,6 @@
 import type { NativeNode } from '../../core/syntax';
 import type { SyntaxFeature } from '../../document/feature';
+import { markMarginNotes, placeMarginNotes } from './margin';
 import { markPlacement, placeFootnotes } from './placement';
 
 /** Apply content semantics before Obsidian assigns ordinals, footers and targets. */
@@ -58,9 +59,13 @@ function prepareFootnotes(root: NativeNode): void {
 
 export const footnotes: SyntaxFeature = {
   name: 'footnotes',
+  group: markMarginNotes,
   attach: (root) => {
     prepareFootnotes(root);
     markPlacement(root);
   },
-  resolve: placeFootnotes,
+  resolve: (root, { properties }) => {
+    placeMarginNotes(root, properties.footnotes === 'margin');
+    placeFootnotes(root);
+  },
 };

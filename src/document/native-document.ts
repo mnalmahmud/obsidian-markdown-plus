@@ -11,6 +11,7 @@ const sharedFields: ReadonlySet<string> = new Set([
   'title',
   'content',
   'identifier',
+  'margin',
   'id',
   'heading',
   'depth',

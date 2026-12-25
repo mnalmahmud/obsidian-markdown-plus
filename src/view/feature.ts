@@ -2,7 +2,7 @@ import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type { Component, Plugin } from 'obsidian';
 import type { NumberingRegistry } from '../core/registry';
-import type { BlockPlan, DocumentModel } from '../core/types';
+import type { BlockPlan, DocumentModel, Span } from '../core/types';
 import type { RenderBinding } from '../document/binding';
 import type { CitationResult } from '../document/citations';
 import type { DocumentService } from '../document/service';
@@ -48,6 +48,14 @@ export interface FeatureHost extends Plugin {
     component: Component,
     events?: HTMLElement,
   ): Promise<void>;
+  /** Returns false when Obsidian did not produce the footnote. */
+  renderFootnote(
+    document: DocumentModel,
+    reference: Span,
+    root: HTMLElement,
+    path: string,
+    component: Component,
+  ): Promise<boolean>;
   reportBlockError(error: unknown): void;
 }
 /** What a feature shows. Its syntax is described separately, because that also runs in the worker. */

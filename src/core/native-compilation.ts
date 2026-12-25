@@ -60,6 +60,7 @@ export class NativeCompilation {
         'start',
         'numbering',
         'generatedLabel',
+        'margin',
         'diagnostics',
       ] as const) {
         const value = original[key];

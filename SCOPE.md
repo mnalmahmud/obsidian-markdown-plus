@@ -28,7 +28,7 @@ Compatibility with other Markdown apps is not a goal. Other specs are a source o
 | Embeds              | Embedded paragraphs inside a sentence                                                                |
 | Citations           | Bibliographies, CSL styles                                                                           |
 | Document references | Figures, tables, equations, listings, sections, subfigures, theorems, section numbers, caption lists |
-| Placement           | Contents list, footnotes, bibliography                                                               |
+| Placement           | Contents list, footnotes at a chosen place or in the margin, bibliography                            |
 | Writing help        | Completion, rename, footnote copy, paste, jump and renumber, list and table editing                  |
 
 These need a stated reason to stay:

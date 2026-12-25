@@ -18,6 +18,6 @@ Copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins
 - [Typography and revisions](./features/typography/) for scripts, escaped spaces and CriticMarkup.
 - [Document references and contents](./features/references/) for figures, equations, listings, theorems, links to them from any note, embeds inside a sentence, section numbers, TOCs and caption lists.
 - [Citations](./features/citations/) for local bibliographies and CSL styles.
-- [Numbering and footnotes](./features/numbering/) for language scopes, Unicode numerals, inline notes and footer placement.
+- [Numbering and footnotes](./features/numbering/) for language scopes, Unicode numerals, inline notes, margin notes and footer placement.
 - [Images and code](./features/images-and-code/) for responsive dimensions, figures and code lines.
 - [Properties and completion](./features/properties/) for nested YAML and editor suggestions.

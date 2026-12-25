@@ -14,6 +14,8 @@ interface Position {
 export interface NativeNode {
   type: string;
   footnotePlacement?: boolean;
+  /** A footnote that also shows beside its text. */
+  margin?: boolean;
   renderNode?: NativeNode;
   sourceType?: string;
   alt?: string;

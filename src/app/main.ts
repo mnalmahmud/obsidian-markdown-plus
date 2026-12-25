@@ -294,6 +294,9 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
       this.previews.show(view, target, offset, event, editorAnalysis(this).current(view.state)),
     );
   }
+  renderFootnote(...args: Parameters<FootnotePreviews['render']>): Promise<boolean> {
+    return this.previews.render(...args);
+  }
   reportBlockError(error: unknown): void {
     this.registry.diagnostics.add(`Block preview: ${String(error)}`);
   }

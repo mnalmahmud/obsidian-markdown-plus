@@ -19,6 +19,7 @@ export const viewCases = [
   ['Smart list commands keep fancy-list items intact', fancyListEditing],
   ['Obsidian block IDs number figures and their links', blockFigures],
   ['Embeds inside a sentence continue the sentence', inlineEmbeds],
+  ['Margin notes stand beside their text, or stay at the end', marginNotes],
   ['Captions retain native table, image and code controls', nativeCaptions],
   ['Footnote clipboard and rename preserve definitions and resolve collisions', copyFootnotes],
   ['Pandoc headings, equations and links work in both views', pandocForms, checkPandocForms],
@@ -716,6 +717,78 @@ async function inlineEmbeds(client) {
     lines: 1,
   };
   assert.deepEqual(state, { reading: expected, live: expected });
+}
+async function marginNotes(client) {
+  const state = await client.run(async () => {
+    const file = await app.vault.create(
+      'margin-notes.md',
+      [
+        '---\nfootnotes: margin\n---\nStart',
+        'First[^a] and second^[The *second* note, which is long enough to need several lines.].',
+        '- Third[^b] in a list',
+        'Text.',
+        '[^a]: The first note, which is also long enough to need several lines.',
+        '[^b]: The third note.',
+        'End',
+      ].join('\n\n'),
+    );
+    const shown = {};
+    for (const mode of ['reading', 'live']) {
+      const view = await nativeTest.open(file.path, mode);
+      const root = mode === 'live' ? view.editor.cm.contentDOM : view.previewMode.containerEl;
+      const leaf = view.containerEl;
+      const visible = (selector) =>
+        [...root.querySelectorAll(selector)].filter((node) => node.getClientRects().length);
+      const notes = () => visible('.extended-markdown-margin-note');
+      await nativeTest.wait('three notes in the margin', () => {
+        const found = notes();
+        return found.length === 3 && found.every((note) => note.textContent.length > 5);
+      });
+      const boxes = notes().map((note) => note.getBoundingClientRect());
+      const line = [...root.querySelectorAll('p, .cm-line')].find((node) =>
+        node.textContent.startsWith('First'),
+      );
+      const range = document.createRange();
+      range.selectNode(line.firstChild);
+      const text = range.getBoundingClientRect();
+      const bullet = [...root.querySelectorAll('.list-bullet')].at(-1).getBoundingClientRect();
+      const item = notes().at(-1).closest('li, .cm-line').getBoundingClientRect();
+      shown[mode] = {
+        bullet: Math.abs(bullet.top - item.top) < 8,
+        notes: notes().map((note) => note.textContent.replace(/\s+/g, ' ')),
+        beside: boxes.every(
+          (box) =>
+            box.left >= line.getBoundingClientRect().right - 10 &&
+            box.right <= leaf.getBoundingClientRect().right,
+        ),
+        level: Math.abs(boxes[0].top - text.top) < 8,
+        apart: boxes.every((box, index) => !index || box.top >= boxes[index - 1].bottom),
+        footer: visible('.footnotes li').length,
+      };
+      // A narrow pane has no margin.
+      leaf.style.width = '500px';
+      await nativeTest.wait('the notes to leave the margin', () => !notes().length);
+      shown[mode].narrow = visible('.footnotes li').length;
+      leaf.style.width = '';
+    }
+    return shown;
+  });
+  const expected = {
+    notes: [
+      '1The first note, which is also long enough to need several lines.',
+      '2The second note, which is long enough to need several lines.',
+      '3The third note.',
+    ],
+    bullet: true,
+    beside: true,
+    level: true,
+    apart: true,
+    footer: 0,
+  };
+  assert.deepEqual(state, {
+    reading: { ...expected, narrow: 3 },
+    live: { ...expected, narrow: 0 },
+  });
 }
 async function nativeCaptions(client) {
   const result = await client.run(async () => {
