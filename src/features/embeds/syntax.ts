@@ -1,8 +1,7 @@
-import type { NativeNode } from '../../core/syntax';
+import { literal, type NativeNode } from '../../core/syntax';
 import type { SyntaxFeature } from '../../document/feature';
 import { valueLink } from './property';
 
-const literal = new Set(['code', 'inlineCode', 'html', 'comment', 'math', 'inlineMath', 'yaml']);
 const invisible = new Set(['blockid', 'extendedAttributes', 'comment', 'iembed']);
 
 const isValue = (node: NativeNode) => node.type === 'iembed' && !!valueLink(node.href ?? '');

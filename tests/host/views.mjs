@@ -22,6 +22,8 @@ export const viewCases = [
   ['Property values show in the text and follow the Properties', propertyValues],
   ['An embed can show a range of blocks', blockRanges],
   ['A range can start or end inside a callout', calloutRanges],
+  ['A stopped worker fails one note only', stoppedWorker],
+  ['A source in two bibliographies is cited from the first', repeatedSource],
   ['Notes on code lines show beside the code and stay out of copies', codeNotes],
   ['Property embeds follow a renamed property', propertyRenames],
   ['Numbering continues from the previous note', continuedNumbering],
@@ -998,6 +1000,62 @@ async function blockRanges(client) {
     suggested: [['^tbl-one', '^tbl-two'], '![[range-source#^a..^tbl-two]]'],
   });
 }
+async function stoppedWorker(client) {
+  const result = await client.run(async () => {
+    const plugin = app.plugins.plugins[window.__EXTENDED_MARKDOWN_TEST_ID__],
+      Native = window.Worker,
+      workers = [];
+    window.Worker = function (url) {
+      workers.push(new Native(url));
+      return workers.at(-1);
+    };
+    try {
+      plugin.native.refresh();
+      const analyze = (source) =>
+        plugin.native.analyzeAsync(source).then(
+          ({ document }) => document.source.text,
+          (error) => String(error),
+        );
+      await analyze('First');
+      const notes = [analyze('A long note.\n\n'.repeat(3000)), analyze('Next')];
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      workers[0].onerror({ message: 'stopped' });
+      const result = { notes: await Promise.all(notes), workers: workers.length };
+      // Obsidian sends long notes to its worker, and the plugin sends them to its own.
+      const { open, reading, wait } = nativeTest,
+        file = await app.vault.create(
+          'long-note.md',
+          ('[Red]{.red} ' + 'text '.repeat(40) + '\n\n').repeat(200),
+        ),
+        before = plugin.registry.diagnostics.size,
+        root = reading(await open(file.path));
+      await wait('the long note', () => root.querySelector('.red'));
+      return { ...result, problems: [...plugin.registry.diagnostics].slice(before) };
+    } finally {
+      window.Worker = Native;
+    }
+  });
+  assert.deepEqual(result, { notes: ['Error: stopped', 'Next'], workers: 2, problems: [] });
+}
+
+async function repeatedSource(client) {
+  const text = await client.run(async () => {
+    const { open, reading, wait } = nativeTest;
+    const entry = (title) =>
+      JSON.stringify([{ id: 'same', type: 'book', title, issued: { 'date-parts': [[2020]] } }]);
+    await app.vault.create('first-sources.json', entry('First Title'));
+    await app.vault.create('second-sources.json', entry('Second Title'));
+    const file = await app.vault.create(
+      'repeated-source.md',
+      '---\nbibliography: [first-sources.json, second-sources.json]\ncsl: apa\n---\n\nSee [@same].\n',
+    );
+    const root = reading(await open(file.path));
+    return wait('the citation', () => !root.textContent.includes('@same') && root.textContent);
+  });
+  assert.match(text, /First Title/);
+  assert.doesNotMatch(text, /Second Title/);
+}
+
 async function calloutRanges(client) {
   const shown = await client.run(async () => {
     const { open, reading, wait } = nativeTest;

@@ -40,6 +40,8 @@ function marker(line: string, expected?: ListConvention) {
     style = token === token.toUpperCase() ? 'upper-alpha' : 'lower-alpha';
     start = token.toLowerCase().charCodeAt(0) - 96;
   } else if (expected?.style.endsWith('roman') || token.length > 1 || /^[iI]$/.test(token)) {
+    // "Mix." and "Di." are words.
+    if (token !== token.toUpperCase() && token !== token.toLowerCase()) return;
     style = token === token.toUpperCase() ? 'upper-roman' : 'lower-roman';
     start = romanValue(token);
   } else {
@@ -92,17 +94,18 @@ export function withFancyLists(original: Function) {
     if (silent) return first.start === 1;
     const lines: string[] = [];
     for (const line of source.split('\n')) {
+      if (!pattern.test(line)) {
+        lines.push(line);
+        continue;
+      }
       const value = marker(line, first.convention),
-        next = marker(line);
-      if (
-        lines.length &&
-        next &&
-        next.indentation <= first.indentation &&
-        (!value || value.indentation !== first.indentation)
-      )
-        break;
+        item = value?.indentation === first.indentation;
+      if (lines.length && !item) {
+        const next = marker(line);
+        if (next && next.indentation <= first.indentation) break;
+      }
       lines.push(
-        value && value.indentation === first.indentation
+        item
           ? ' '.repeat(value.indentation) +
               '1' +
               '0'.repeat(value.width - 2) +

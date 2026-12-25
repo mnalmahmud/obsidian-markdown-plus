@@ -44,13 +44,7 @@ export function readBibliography(source: string): BibliographyItem[] {
     )
   )
     throw Error('Every bibliography item needs an identifier and a CSL type');
-  const ids = new Set<string>();
-  for (const item of items) {
-    const id = String(item.id);
-    if (ids.has(id)) throw Error(`Duplicate bibliography identifier: ${id}`);
-    ids.add(id);
-    item.id = id;
-  }
+  for (const item of items) item.id = String(item.id);
   return items;
 }
 export function citationStyle(style: string): string {

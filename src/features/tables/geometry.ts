@@ -17,24 +17,31 @@ export interface TableGeometry {
   align: ('left' | 'right' | 'center' | undefined)[];
   end: number;
 }
-export interface VisualLine {
-  text: string;
-  characters: string[];
-  offsets: number[];
-}
 const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-export function visualLine(text: string): VisualLine {
-  const characters: string[] = [],
-    offsets: number[] = [];
-  for (const { segment, index } of segments.segment(text)) {
-    const width = segment === '\t' ? 4 - (characters.length % 4) : stringWidth(segment);
-    for (let i = 0; i < width; i++) {
-      characters.push(i === 0 ? segment : '');
-      offsets.push(index);
-    }
+/** A line as terminal columns. They are measured on first use, because most lines are not in a table. */
+export class VisualLine {
+  private columns?: { characters: string[]; offsets: number[] };
+  constructor(readonly text: string) {}
+  get characters() {
+    return this.measure().characters;
   }
-  offsets.push(text.length);
-  return { text, characters, offsets };
+  get offsets() {
+    return this.measure().offsets;
+  }
+  private measure() {
+    if (this.columns) return this.columns;
+    const characters: string[] = [],
+      offsets: number[] = [];
+    for (const { segment, index } of segments.segment(this.text)) {
+      const width = segment === '\t' ? 4 - (characters.length % 4) : stringWidth(segment);
+      for (let i = 0; i < width; i++) {
+        characters.push(i === 0 ? segment : '');
+        offsets.push(index);
+      }
+    }
+    offsets.push(this.text.length);
+    return (this.columns = { characters, offsets });
+  }
 }
 const horizontal = (line: VisualLine, a: number, b: number) =>
   /^[+=:\-]+$/.test(line.characters.slice(a, b + 1).join(''));

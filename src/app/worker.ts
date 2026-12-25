@@ -77,6 +77,10 @@ scope.onmessage = ({ data: { path, options } }) => {
           });
           latest = { key: identity, syntax: compiled.syntax };
           result = compiled.result;
+        } catch (error) {
+          result = undefined;
+          semantics.plain(() => Reflect.apply(receive, scope, [event]));
+          if (result) Object.assign(result, { failure: String(error) });
         } finally {
           scope.postMessage = send;
         }

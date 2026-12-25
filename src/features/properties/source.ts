@@ -173,6 +173,8 @@ function replacementEdit(
         ? original.srcToken.indent
         : /^ */.exec(prefix)![0].length;
   if (insert.includes('\n')) insert = insert.replace(/\n/g, '\n' + ' '.repeat(indent));
+  // An empty list has no dashes, so it cannot start in the same column as its name.
+  if (isSeq(replacement) && !replacement.items.length && !prefix.trim()) insert = ' ' + insert;
   const end = scalar ? valueEnd : nodeEnd;
   if (yaml.slice(start, end).endsWith('\n')) insert += '\n';
   if (source.includes('\r\n')) insert = insert.replace(/\n/g, '\r\n');

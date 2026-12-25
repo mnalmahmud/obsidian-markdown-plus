@@ -1,10 +1,8 @@
 import { plainLabel } from '../../core/labels';
-import type { NativeNode } from '../../core/syntax';
+import { literal, type NativeNode } from '../../core/syntax';
 import type { NumberingState } from '../../core/types';
 import type { SyntaxFeature } from '../../document/feature';
 import { advanceSection } from '../../document/references';
-
-const literal = new Set(['code', 'inlineCode', 'math', 'inlineMath', 'html', 'comment', 'yaml']);
 
 /** Number headings once; references, chapter prefixes and contents reuse this index. */
 function prepareHeadings(

@@ -1,4 +1,4 @@
-import type { NativeNode } from '../../core/syntax';
+import { literal, type NativeNode } from '../../core/syntax';
 import {
   attributeEnd,
   parseAttributes,
@@ -72,7 +72,6 @@ function spanToken(this: InlineParser, eat: Eat, source: string, silent?: boolea
 }
 spanToken.locator = (source: string, from: number) => source.indexOf('[', from);
 
-const literal = new Set(['code', 'inlineCode', 'html', 'comment', 'math', 'inlineMath', 'yaml']);
 const inline = new Set([
   'link',
   'ilink',
@@ -95,6 +94,9 @@ const eligible = (node?: NativeNode) =>
     'footnoteDefinition',
     'extendedBlockAttributes',
   ].includes(node.type);
+/** Where the text of an empty block would be. */
+const atEnd = ({ position }: NativeNode) =>
+  position && { start: { ...position.end }, end: { ...position.end } };
 function conceal(node: NativeNode) {
   node.type = 'paragraph';
   node.data = { hName: 'span', hProperties: {} };
@@ -312,7 +314,13 @@ function applyAttributes(root: NativeNode): void {
         // Retain rejected syntax; a definition cannot hide unrelated prose.
         node.presentation && (node.presentation.hidden = []);
         if (!node.div)
-          node.children?.push(...node.attributeSources.map((value) => ({ type: 'text', value })));
+          node.children?.push(
+            ...node.attributeSources.map((value) => ({
+              type: 'text',
+              value,
+              position: node.children!.at(-1)?.position ?? atEnd(node),
+            })),
+          );
       } else {
         if (requestedId && safeAttributes({ id: requestedId }, true))
           node.attributeId = requestedId;
@@ -367,10 +375,12 @@ function applyAttributes(root: NativeNode): void {
               {
                 type: 'paragraph',
                 // Obsidian reads the heading's name from this range.
-                position: node.children?.[0]?.position && {
-                  start: node.children[0].position.start,
-                  end: (node.children.at(-1)!.position ?? node.children[0].position).end,
-                },
+                position: node.children?.[0]?.position
+                  ? {
+                      start: node.children[0].position.start,
+                      end: (node.children.at(-1)!.position ?? node.children[0].position).end,
+                    }
+                  : atEnd(node),
                 data: {
                   hName: 'span',
                   hProperties: {

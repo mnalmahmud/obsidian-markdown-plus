@@ -1,7 +1,6 @@
 import { relocateNativeFooter } from '../../core/native-footer';
-import type { NativeNode } from '../../core/syntax';
+import { literal, type NativeNode } from '../../core/syntax';
 
-const literal = new Set(['code', 'inlineCode', 'html', 'comment', 'math', 'inlineMath', 'yaml']);
 /** `::: {#footnotes}` works like Pandoc's `::: {#refs}` for the bibliography. */
 export function markPlacement(root: NativeNode): void {
   const visit = (node: NativeNode) => {

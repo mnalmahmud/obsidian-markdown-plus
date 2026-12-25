@@ -129,13 +129,15 @@ export class CitationResourcesStore {
       engine = await import('./engine');
     if (this.stopped) return;
     this.formatter = engine.formatCitations;
-    const items = texts.flatMap((text) => engine.readBibliography(text)),
-      ids = new Set<string>();
-    for (const item of items) {
-      const id = String(item.id);
-      if (ids.has(id)) throw Error(`Duplicate bibliography identifier: ${id}`);
-      ids.add(id);
-    }
+    const ids = new Set<string>(),
+      items = texts
+        .flatMap((text) => engine.readBibliography(text))
+        .filter(({ id }) => {
+          const known = ids.has(String(id));
+          if (known) this.report(`Bibliography: only the first entry with the ID ${id} is used`);
+          ids.add(String(id));
+          return !known;
+        });
     let locale: string | undefined;
     if (typeof metadata.lang === 'string')
       try {

@@ -104,7 +104,14 @@ function token(parser: Parser, eat: Eat, source: string, block: boolean, silent?
     },
     children:
       block && mark.tag !== 'span'
-        ? [{ type: 'paragraph', data: { hName: mark.tag }, children: content }]
+        ? [
+            {
+              type: 'paragraph',
+              data: { hName: mark.tag },
+              children: content,
+              position: { start: point(3), end: point(mark.close) },
+            },
+          ]
         : content,
     presentation: {
       feature: 'revisions',

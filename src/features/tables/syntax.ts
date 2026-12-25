@@ -1,7 +1,7 @@
 import type { NativeNode } from '../../core/syntax';
 import { nativeLinePoint, nativeBlockLines, type NativeBlockParser } from '../../core/fragments';
 import { advancePoint, type SourcePoint } from '../../core/positions';
-import { gridGeometry, multilineGeometry, visualLine } from './geometry';
+import { gridGeometry, multilineGeometry, VisualLine } from './geometry';
 import { parseAttributes, safeAttributes } from '../../document/attributes';
 import type { SyntaxFeature } from '../../document/feature';
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
@@ -27,14 +27,17 @@ function tableGroups(rows: NativeNode[], kinds: TableGroup[]): NativeNode[] {
   return groups;
 }
 
+/** A grid border, or a dashed line with the next one near. Either of the two has several columns. */
+const tableStart =
+  /^ {0,3}(?:\+(?:[-=:]+\+)+|-{3,}(?:[ \t]*\n(?:[^\n]*\n){0,10} *-{3,}[ \t]+-{3,}|[ \t]+-{3,}[^\n]*\n(?:[^\n]*\n){0,10} *---))/;
 function extendedTable(this: NativeBlockParser, eat: Eat, source: string, silent?: boolean) {
-  if (!/^ {0,3}(?:\+(?:[-=:]+\+)+|[^\n]*\n(?:[^\n]*\n){0,10} *---)/.test(source)) return;
+  if (!tableStart.test(source)) return;
   const raw = source.split('\n'),
     indent = /^ */.exec(raw[0])![0].length;
   if (indent > 3) return;
   const start = eat.now(),
-    lines = raw.map((line) =>
-      visualLine(line.slice(Math.min(indent, /^ */.exec(line)![0].length)).trimEnd()),
+    lines = raw.map(
+      (line) => new VisualLine(line.slice(Math.min(indent, /^ */.exec(line)![0].length)).trimEnd()),
     );
   const grid = raw[0].trimStart().startsWith('+');
   const geometry = grid ? gridGeometry(lines) : multilineGeometry(lines);

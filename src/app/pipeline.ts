@@ -13,6 +13,7 @@ export function installNativeSemantics(
   options: () => SyntaxOptions = () => ({ smartPunctuation: false }),
   resources: (tree: NativeNode) => SyntaxResources = () => ({}),
   readFrontmatter = createFrontmatterReader(),
+  report?: (error: unknown) => void,
 ) {
   const probe =
     '::: {lang=ar}\n\n[Probe][^x]. %% Hidden[^hidden] %%\n\n:::\n\n[^x]: Note.\n[^hidden]: Hidden.';
@@ -41,6 +42,7 @@ export function installNativeSemantics(
     },
     options,
     documentStructure,
+    report,
   );
   try {
     const html = nativeSectionHtml(invoke(probe));

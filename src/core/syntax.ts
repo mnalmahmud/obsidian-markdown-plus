@@ -7,6 +7,17 @@ import type {
   ReferenceOptions,
 } from './types';
 
+/** Nodes whose text is not Markdown. */
+export const literal: ReadonlySet<string> = new Set([
+  'code',
+  'inlineCode',
+  'math',
+  'inlineMath',
+  'html',
+  'comment',
+  'yaml',
+]);
+
 interface Position {
   line: number;
   column: number;

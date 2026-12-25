@@ -1,10 +1,9 @@
-import type { NativeNode } from '../../core/syntax';
+import { literal, type NativeNode } from '../../core/syntax';
 import type { SyntaxFeature } from '../../document/feature';
 import type { SourcePoint } from '../../core/positions';
 import { referenceLabel } from '../../document/references';
 
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
-const literal = new Set(['code', 'inlineCode', 'math', 'inlineMath', 'html', 'comment', 'yaml']);
 const text = (value: string): NativeNode => ({ type: 'text', value });
 const element = (
   tag: string,

@@ -369,6 +369,30 @@ test('native note positions drive citation order across definitions and inline n
   );
 });
 
+test('a review mark can hold a container, and attributes can stand at an empty heading', () => {
+  for (const mark of ['{++ ++}', '{-- --}', '{== ==}']) {
+    const html = nativeHtml(mark.replace(' ', '\n\n::: note\nInside\n:::\n\n'));
+    assert.match(html, /<div class="note"/, mark);
+  }
+  for (const source of ['{.red}\n#', '{.red}\n# ', '# {foo=1}', '# Title {foo=1}'])
+    assert.match(nativeHtml(source), /<h1/, source);
+});
+
+test('separators and lists in a long note do not make it slow', () => {
+  const text = (part: string) => `Some text.\n\n${part}\n\n`.repeat(400),
+    start = performance.now();
+  for (const part of ['---', 'a | b\n--- | ---\n1 | 2', 'a) one\nb) two']) nativeHtml(text(part));
+  // It was more than 20 seconds for each of the first two.
+  assert.ok(performance.now() - start < 10_000);
+});
+
+test('a word at the start of a paragraph is not a Roman numeral', () => {
+  for (const source of ['Mix. Add the flour.', 'Di. 5 May', 'Vi. is an editor'])
+    assert.match(nativeHtml(source), /^<p>/, source);
+  for (const source of ['ii. Two', 'II. Two', '(iv) Four'])
+    assert.match(nativeHtml(source), /^<ol/, source);
+});
+
 test('revision edits affect only native recognized source ranges', () => {
   const source = 'One {~~old~>new~~}. `{++literal++}`';
   const model = analyze(source, registry);

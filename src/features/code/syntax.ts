@@ -1,8 +1,6 @@
 import { plainLabel } from '../../core/labels';
-import type { NativeNode } from '../../core/syntax';
+import { literal, type NativeNode } from '../../core/syntax';
 import type { SyntaxFeature } from '../../document/feature';
-
-const literal = new Set(['code', 'inlineCode', 'math', 'inlineMath', 'html', 'comment', 'yaml']);
 
 function numberLines(root: NativeNode): void {
   const visit = (node: NativeNode) => {

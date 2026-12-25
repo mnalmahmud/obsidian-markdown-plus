@@ -64,6 +64,24 @@ test('worker analysis reuses exact preview inputs and keeps changed parser optio
   );
 });
 
+test('a note that breaks the extended syntax is shown as Obsidian shows it', () => {
+  const worker = nativeWorkerSession();
+  const html = ({ sections }: { sections: { html: string }[] }) =>
+    sections.map((section) => section.html).join('');
+  const request = {
+    parseSections: '# Title\n\nA [word]{.red}.',
+    options: worker.options,
+    parseOptions: { parseFrontmatter: true },
+  };
+  // Not a list of names, so that a feature fails.
+  const broken = worker.send({ ...request, resources: { citations: { identifiers: 1 } } });
+  assert.ok(broken.failure);
+  assert.match(html(broken), /<h1.*A \[word\]\{\.red\}/s);
+  const next = worker.send(request);
+  assert.equal(next.failure, undefined);
+  assert.match(html(next), /class="red">word</);
+});
+
 test('source events discard superseded reads, including during unload', async () => {
   const reads: ((source: string) => void)[] = [];
   const output: string[] = [];

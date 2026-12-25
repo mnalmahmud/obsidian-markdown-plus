@@ -25,11 +25,13 @@ export function installNativeDriver(
   ) => NativeNode,
   grammar: () => unknown,
   structure: ReadStructure,
+  report: (error: unknown) => void = () => {},
 ) {
   const adapter = discoverNativeAdapter((source = probe) => {
     invoke(source);
   });
-  let active = true;
+  let active = true,
+    plain = false;
   const tokens = new Map<string, { tree: NativeNode; bytes: number }>();
   let tokenBytes = 0;
   let registration: readonly unknown[] = [];
@@ -77,9 +79,18 @@ export function installNativeDriver(
       }
       return tree;
     };
-    const tree =
-      supplied ??
-      (active ? transform(parser, tokenize, (tree) => current?.sourceParsed(tree)) : parse());
+    let tree = supplied;
+    try {
+      tree ??=
+        active && !plain
+          ? transform(parser, tokenize, (tree) => current?.sourceParsed(tree))
+          : parse();
+    } catch (error) {
+      if (current) throw error;
+      // Obsidian would show an empty page. The note without our syntax is better.
+      report(error);
+      tree = parse();
+    }
     current?.projected(tree);
     return tree;
   });
@@ -113,6 +124,15 @@ export function installNativeDriver(
     },
     analyze: (source: string) => compile(source).syntax,
     compile,
+    /** Let Obsidian parse without our syntax. */
+    plain<T>(parse: () => T): T {
+      plain = true;
+      try {
+        return parse();
+      } finally {
+        plain = false;
+      }
+    },
     render(source: string, root: NativeNode) {
       provided = JSON.parse(JSON.stringify(root)) as NativeNode;
       const restore = (node: NativeNode) => {

@@ -99,6 +99,14 @@ test('nested YAML editing refuses to drop a value that is reused elsewhere', () 
   assert.deepEqual(together.value, { m: { b: 2 } });
 });
 
+test('the last item of a list can be removed, also from a list without indentation', () => {
+  for (const yaml of ['m:\n- a', 'm:\n- a\nb: 1', 'm:\n  - a', 'm:\n  l:\n  - a']) {
+    const path = yaml.includes('l:') ? ['m', 'l', 0] : ['m', 0],
+      { value } = editYaml(yaml, path, { type: 'remove' });
+    assert.deepEqual(value.m.l ?? value.m, [], yaml);
+  }
+});
+
 test('nested YAML editing keeps comments out of text that needs quoting', () => {
   for (const value of ['--- draft', '---', '... more', 'one\ntwo'])
     for (const old of ['two', '2', '"two"']) {
