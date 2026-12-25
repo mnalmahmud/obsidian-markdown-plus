@@ -125,6 +125,14 @@ const verifyEmbeds = (path) => {
   assert.equal((value.match(/৬\.\s+Section second/g) ?? []).length, 3);
   requireText(value, ['Definition outside the selected section.'], ['Earlier definition.', '![[']);
 };
+const verifyLayout = (path) => {
+  const value = text(path);
+  requireText(value, ['The limit is 40 requests per day.'], ['^', '<', '![[']);
+  // The note stands beside its text, and no note is repeated at the end.
+  assert.match(value, /six weeks.*From May to June\./);
+  for (const note of ['From May to June', 'About nine in ten', 'Beside a list'])
+    assert.equal(value.split(note).length, 2, note);
+};
 const verifyCitations = (path) => {
   requireText(
     text(path),
@@ -149,6 +157,7 @@ export function pdfCases(session) {
     ['numbering', verifyNumbering],
     ['syntax', verifySyntax, { css: '.styled {color:#ff0000!important;}' }],
     ['embeds', verifyEmbeds],
+    ['layout', verifyLayout],
     ['citations', verifyCitations, { cold: true }],
     ...(session.fonts ? [['font-acceptance', verifyFont]] : []),
     ...(session.suppliedNote ? [['note-under-test']] : []),

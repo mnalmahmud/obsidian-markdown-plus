@@ -375,12 +375,38 @@ pre.extended-markdown-numbered-code {
   width: 100%;
 }
 
+.extended-markdown-merged-cell {
+  display: none;
+}
+
 /* A paragraph embedded in a sentence continues that sentence. Lists, tables and other blocks don't. */
 .extended-markdown-inline-embed:not(
-  :has(ul, ol, table, pre, blockquote, img, .math-block, .callout, .internal-embed, p ~ p)
+  :has(
+    ul,
+    ol,
+    table,
+    pre:not(.frontmatter),
+    blockquote,
+    img,
+    .math-block,
+    .callout,
+    .internal-embed,
+    p ~ p
+  )
 ),
 .extended-markdown-inline-embed:not(
-    :has(ul, ol, table, pre, blockquote, img, .math-block, .callout, .internal-embed, p ~ p)
+    :has(
+      ul,
+      ol,
+      table,
+      pre:not(.frontmatter),
+      blockquote,
+      img,
+      .math-block,
+      .callout,
+      .internal-embed,
+      p ~ p
+    )
   )
   :is(.markdown-embed-content, .markdown-preview-view, .markdown-rendered, p) {
   display: inline;
@@ -394,7 +420,18 @@ pre.extended-markdown-numbered-code {
   display: none;
 }
 .extended-markdown-inline-embed:not(
-    :has(ul, ol, table, pre, blockquote, img, .math-block, .callout, .internal-embed, p ~ p)
+    :has(
+      ul,
+      ol,
+      table,
+      pre:not(.frontmatter),
+      blockquote,
+      img,
+      .math-block,
+      .callout,
+      .internal-embed,
+      p ~ p
+    )
   )
   > .markdown-embed-link {
   display: inline-flex;
@@ -404,7 +441,18 @@ pre.extended-markdown-numbered-code {
   opacity: 0;
 }
 .extended-markdown-inline-embed:not(
-    :has(ul, ol, table, pre, blockquote, img, .math-block, .callout, .internal-embed, p ~ p)
+    :has(
+      ul,
+      ol,
+      table,
+      pre:not(.frontmatter),
+      blockquote,
+      img,
+      .math-block,
+      .callout,
+      .internal-embed,
+      p ~ p
+    )
   ):hover
   > .markdown-embed-link {
   opacity: 1;

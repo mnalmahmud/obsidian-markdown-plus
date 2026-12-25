@@ -2,6 +2,7 @@ import { Component, editorLivePreviewField } from 'obsidian';
 import { ViewPlugin, type EditorView } from '@codemirror/view';
 import type { BlockPlan, DocumentModel } from '../../core/types';
 import { editorAnalysis } from '../../view/analysis';
+import { mergedCell } from './syntax';
 
 interface Host {
   analyze(source: string): DocumentModel;
@@ -27,8 +28,27 @@ interface Table {
   markup: BlockPlan;
   component: Component;
   cells: Cell[];
+  rendered?: HTMLTableElement;
 }
 const widget = '.cm-table-widget';
+
+/** Join cells as in `rendered`. A table that is being edited shows every cell, `<` and `^` included. */
+function mergeCells(root: HTMLElement, rendered?: HTMLTableElement) {
+  const table = root.querySelector<HTMLTableElement>('table.table-editor');
+  if (!table || (!rendered && !table.querySelector('[rowspan], [colspan], .' + mergedCell))) return;
+  const editor = table.querySelector<HTMLElement>('.cm-content'),
+    hidden = editor && !editor.getClientRects().length;
+  [...table.rows].forEach((row, y) =>
+    [...row.cells].forEach((cell, x) => {
+      const source = editor ? undefined : rendered?.rows[y]?.cells[x];
+      for (const name of ['rowSpan', 'colSpan'] as const)
+        if (cell[name] !== (source?.[name] ?? 1)) cell[name] = source?.[name] ?? 1;
+      cell.classList.toggle(mergedCell, !!source?.classList.contains(mergedCell));
+    }),
+  );
+  // Obsidian could not focus the editor of a cell that was hidden.
+  if (hidden) editor.focus();
+}
 
 /** Native table widgets still own selection, editing, sizing and all table actions. */
 export function nativeTableCells(host: Host) {
@@ -60,8 +80,9 @@ export function nativeTableCells(host: Host) {
           key: this,
           read: () => {
             const model = view.state.field(analysis.field, false)?.document;
-            if (!this.active || !view.state.field(editorLivePreviewField, false) || !model)
-              return [];
+            if (!this.active || !view.state.field(editorLivePreviewField, false)) return [];
+            // Keep the tables as they are while the note is analyzed again.
+            if (!model) return;
             const plans = new Map(
               model.blocks.flatMap(({ markup }) =>
                 markup.nativeTableCells && markup.tableStart !== undefined
@@ -69,18 +90,22 @@ export function nativeTableCells(host: Host) {
                   : [],
               ),
             );
-            if (!plans.size) return [];
             return [...view.contentDOM.querySelectorAll<HTMLElement>(widget)].flatMap((root) => {
               if (root.parentElement?.closest('.extended-markdown-block-preview, .internal-embed'))
                 return [];
               const markup = plans.get(view.state.doc.lineAt(view.posAtDOM(root)).from);
-              return markup ? [{ root, model, markup }] : [];
+              return [{ root, model, markup }];
             });
           },
           write: (entries) => {
-            const seen = new Set(entries.map(({ root }) => root));
+            if (!entries) return;
+            const seen = new Set(entries.flatMap(({ root, markup }) => (markup ? [root] : [])));
             for (const [root, entry] of this.tables) if (!seen.has(root)) this.release(root, entry);
             for (const { root, model, markup } of entries) {
+              if (!markup) {
+                mergeCells(root);
+                continue;
+              }
               const entry = this.tables.get(root);
               if (entry?.model === model && entry.markup === markup) this.present(root, entry);
               else {
@@ -113,6 +138,7 @@ export function nativeTableCells(host: Host) {
                 entry.cells.push({ row, column, content });
               }),
             );
+            entry.rendered = table;
             this.update();
           })
           .catch((error) => {
@@ -120,6 +146,7 @@ export function nativeTableCells(host: Host) {
           });
       }
       private present(root: HTMLElement, entry: Table) {
+        if (entry.rendered) mergeCells(root, entry.rendered);
         if (!entry.cells.length) return;
         const table = root.querySelector('table.table-editor');
         if (
@@ -151,7 +178,10 @@ export function nativeTableCells(host: Host) {
       destroy() {
         this.active = false;
         this.observer.disconnect();
-        for (const [root, entry] of this.tables) this.release(root, entry);
+        for (const [root, entry] of this.tables) {
+          this.release(root, entry);
+          mergeCells(root);
+        }
       }
     },
   );

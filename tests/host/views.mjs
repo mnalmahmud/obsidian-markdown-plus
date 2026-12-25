@@ -19,6 +19,7 @@ export const viewCases = [
   ['Smart list commands keep fancy-list items intact', fancyListEditing],
   ['Obsidian block IDs number figures and their links', blockFigures],
   ['Embeds inside a sentence continue the sentence', inlineEmbeds],
+  ['Table cells merge, and come apart while the table is edited', mergedCells],
   ['Margin notes stand beside their text, or stay at the end', marginNotes],
   ['Captions retain native table, image and code controls', nativeCaptions],
   ['Footnote clipboard and rename preserve definitions and resolve collisions', copyFootnotes],
@@ -676,7 +677,14 @@ async function blockFigures(client) {
 
 async function inlineEmbeds(client) {
   const state = await client.run(async () => {
-    await app.vault.create('rules.md', '**40** things ^max\n\n- One item ^item');
+    const rules = await app.vault.create(
+      'rules.md',
+      '---\ntitle: Rules\n---\n**40** things ^max\n\n- One item ^item',
+    );
+    await nativeTest.wait(
+      'the block IDs',
+      () => app.metadataCache.getFileCache(rules)?.blocks?.item,
+    );
     const file = await app.vault.create(
       'inline-embeds.md',
       [
@@ -696,6 +704,8 @@ async function inlineEmbeds(client) {
           found.length === 3 &&
           found.every((embed) => embed.querySelector('p, li')) &&
           found[0].matches('.extended-markdown-inline-embed') &&
+          // Obsidian first shows the Properties of the embedded note.
+          !found[0].querySelector('.metadata-container') &&
           found
         );
       });
@@ -789,6 +799,70 @@ async function marginNotes(client) {
     reading: { ...expected, narrow: 3 },
     live: { ...expected, narrow: 0 },
   });
+}
+async function mergedCells(client) {
+  const cells = () =>
+    client.run(() => {
+      const view = app.workspace.activeLeaf.view;
+      const root =
+        view.getMode() === 'source' ? view.editor.cm.contentDOM : view.previewMode.containerEl;
+      return [...root.querySelector('table').rows].map((row) =>
+        [...row.cells]
+          .filter((cell) => cell.getClientRects().length)
+          .map((cell) => `${cell.innerText.trim()}:${cell.rowSpan}x${cell.colSpan}`)
+          .join(' '),
+      );
+    });
+  const until = async (expected) => {
+    for (let tries = 0; ; tries++) {
+      const actual = await cells();
+      if (tries === 60 || JSON.stringify(actual) === JSON.stringify(expected))
+        return assert.deepEqual(actual, expected);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  };
+  const show = (mode) =>
+    client.run(async (mode) => {
+      const source =
+        'Start\n\n| a | < | b |\n| - | - | - |\n| x | < | 1 |\n| ^ | < | 2 |\n| \\^ | y | z |\n\nEnd';
+      const file =
+        app.vault.getFileByPath('merged.md') ?? (await app.vault.create('merged.md', source));
+      await nativeTest.open(file.path, mode);
+    }, mode);
+  const merged = ['a:1x2 b:1x1', 'x:2x2 1:1x1', '2:1x1', '^:1x1 y:1x1 z:1x1'];
+  await show('reading');
+  await until(merged);
+  await show('live');
+  await until(merged);
+  const cursor = (text, offset = 0) =>
+    client.run(
+      ({ text, offset }) => {
+        const { editor } = app.workspace.activeLeaf.view;
+        editor.focus();
+        editor.setCursor(editor.offsetToPos(editor.getValue().indexOf(text) + offset));
+      },
+      { text, offset },
+    );
+  await cursor('| ^ | <', 7);
+  await until(['a:1x1 <:1x1 b:1x1', 'x:1x1 <:1x1 1:1x1', '^:1x1 <:1x1 2:1x1', '^:1x1 y:1x1 z:1x1']);
+  await client.send('Input.insertText', { text: 'new' });
+  // A click outside the table ends the edit.
+  const outside = await client.run(() => {
+    const lines = [...app.workspace.activeLeaf.view.editor.cm.contentDOM.children];
+    const { left, top, height } = lines
+      .find((line) => line.textContent === 'End')
+      .getBoundingClientRect();
+    return { x: left + 10, y: top + height / 2 };
+  });
+  for (const type of ['mousePressed', 'mouseReleased'])
+    await client.send('Input.dispatchMouseEvent', {
+      type,
+      ...outside,
+      button: 'left',
+      clickCount: 1,
+    });
+  // Without the `<`, the row no longer joins the cell above it.
+  await until(['a:1x2 b:1x1', 'x:1x2 1:1x1', '^:1x1 <new:1x1 2:1x1', '^:1x1 y:1x1 z:1x1']);
 }
 async function nativeCaptions(client) {
   const result = await client.run(async () => {

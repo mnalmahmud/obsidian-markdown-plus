@@ -343,6 +343,42 @@ test('an embedded block inside a sentence is marked, and an embed on its own lin
   assert.equal(renderSpec('Forty ^max', true).querySelector('p')!.textContent, 'Forty');
 });
 
+test('cells with only < or ^ join a neighbor in a pipe table', () => {
+  const table = (...rows: string[]) => `| a | b | c |\n|---|---|---|\n${rows.join('\n')}`;
+  for (const [source, ...expected] of [
+    [table('| x | < | 1 |', '| ^ | < | 2 |'), 'a b c', 'x:2x2 1', '2'],
+    [
+      table('| x | < | < |', '| y | 1 | 2 |', '| ^ | 3 | 4 |'),
+      'a b c',
+      'x:1x3',
+      'y:2x1 1 2',
+      '3 4',
+    ],
+    ['| a | < |\n|---|---|\n| ^ | y |', 'a:1x2', '^ y'],
+    // These would not make a rectangle, or are escaped.
+    [table('| x | < | 1 |', '| ^ | y | 2 |'), 'a b c', 'x:1x2 1', '^ y 2'],
+    [table('| < | \\< | `^` |', '| 1 | \\^ | ^ 2 |'), 'a b c', '< < ^', '1 ^ ^ 2'],
+    [table('| x | < | 1 |') + '\n\nTable: Cap ^tbl-x', 'a b c', 'x:1x2 1'],
+  ]) {
+    const root = renderSpec(source, true);
+    assert.deepEqual(
+      [...root.querySelectorAll('tr')].map((row) =>
+        [...row.cells]
+          .filter((cell) => !cell.matches('.extended-markdown-merged-cell'))
+          .map(
+            (cell) =>
+              cell.textContent +
+              (cell.rowSpan * cell.colSpan > 1 ? `:${cell.rowSpan}x${cell.colSpan}` : ''),
+          )
+          .join(' '),
+      ),
+      expected,
+      source,
+    );
+    root.ownerDocument.defaultView?.close();
+  }
+});
+
 test('margin notes repeat a footnote beside its first reference', () => {
   const all = '---\nfootnotes: margin\n---\n';
   for (const [source, notes, hidden, onlyMargin] of [

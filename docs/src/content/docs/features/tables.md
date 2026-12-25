@@ -2,6 +2,20 @@
 title: Tables
 ---
 
+## Merged cells
+
+```md
+| Region | Year | Count |
+| ------ | ---- | ----- |
+| North  | 2024 | 11    |
+| ^      | 2025 | 12    |
+| Total  | <    | 23    |
+```
+
+In a pipe table, a cell that holds only `<` joins the cell on its left, and a cell that holds only `^` joins the cell above it. Use both to merge a block of cells. The merged area must be a rectangle, and a header cell cannot reach into the rows below it. Marks that do not fit show as written. To show the character itself, write `\<` or `\^`.
+
+In Live Preview, the table shows all of its cells while you edit it.
+
 ## Multiline tables
 
 ```md

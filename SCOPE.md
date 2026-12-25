@@ -23,7 +23,7 @@ Compatibility with other Markdown apps is not a goal. Other specs are a source o
 | Attributes          | Spans, links, images, code, headings and display equations                                           |
 | Blocks              | Fenced Divs, columns, image grids, line blocks, definition lists                                     |
 | Lists               | Fancy lists, example lists                                                                           |
-| Tables              | Multiline and grid tables, captions                                                                  |
+| Tables              | Merged cells, multiline and grid tables, captions                                                    |
 | Inline              | Superscript, subscript, escaped spaces, smart punctuation, inline notes                              |
 | Embeds              | Embedded paragraphs inside a sentence                                                                |
 | Citations           | Bibliographies, CSL styles                                                                           |
@@ -70,7 +70,7 @@ These show in a note exactly as written.
 - `$$x$$ {#eq:energy}` must be on one line. Obsidian does not end a multi-line equation when text follows the closing `$$`, so put the attributes on the next line there.
 - Labels use a hyphen in a block ID, as in `^fig-flow`, because Obsidian allows no colon there. In an attribute they use a colon, as in `{#fig:flow}`.
 - Obsidian's Outline lists the heading that names a theorem.
-- `||` in a table is an empty cell, as in Obsidian. MultiMarkdown would merge the cells. Use a grid table for that.
+- `||` in a table is an empty cell, as in Obsidian. MultiMarkdown would merge the cells. Write `<` in the cell for that.
 - Inserting a footnote is not a command here because Obsidian already has one.
 
 ## Will not add

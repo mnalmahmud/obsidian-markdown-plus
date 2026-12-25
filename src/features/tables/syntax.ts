@@ -164,6 +164,49 @@ function withTableCaptions(original: Function) {
   Object.assign(tokenizer, original);
   return tokenizer;
 }
+
+export const mergedCell = 'extended-markdown-merged-cell';
+/**
+ * In a pipe table, a cell that holds only `<` joins the cell on its left, and `^` the cell above.
+ * Joined cells stay in the row, hidden, because Obsidian's table editor counts them.
+ */
+function mergeCells(table: NativeNode): void {
+  const rows = (table.children ?? []).map((row) => row.children ?? []);
+  const marks = rows.map((row) =>
+    row.map((cell) => {
+      const [text, ...rest] = cell.children ?? [];
+      const { start, end } = text?.position ?? {};
+      // An escaped `\^` is two characters long in the source.
+      return text?.type === 'text' && !rest.length && end!.offset - start!.offset === 1
+        ? text.value
+        : undefined;
+    }),
+  );
+  const isMark = (row: number, column: number) => ['<', '^'].includes(marks[row]?.[column] ?? '');
+  rows.forEach((cells, row) =>
+    cells.forEach((cell, column) => {
+      if (isMark(row, column)) return;
+      let width = 1,
+        height = 1;
+      while (marks[row][column + width] === '<') width++;
+      const joins = (below: number) =>
+        marks[below]?.[column] === '^' &&
+        cells.slice(column, column + width).every((_, index) => isMark(below, column + index));
+      // A header cell cannot reach into the body.
+      while (row > 0 && joins(row + height)) height++;
+      if (width * height === 1) return;
+      const properties = { rowSpan: height, colSpan: width };
+      cell.data = { ...cell.data, hProperties: { ...cell.data?.hProperties, ...properties } };
+      for (let y = row; y < row + height; y++)
+        for (let x = column; x < column + width; x++)
+          if (y !== row || x !== column)
+            rows[y][x].data = {
+              ...rows[y][x].data,
+              hProperties: { className: mergedCell },
+            };
+    }),
+  );
+}
 function nativePipe(node: NativeNode): void {
   const align = (node as NativeNode & { align?: string[] }).align;
   const rows = (node.children ?? []).map((row, index) => ({
@@ -174,6 +217,7 @@ function nativePipe(node: NativeNode): void {
           ...(index === 0 ? { scope: 'col' } : {}),
           'data-extended-markdown-column': String(column),
           ...(align?.[column] ? { style: `text-align:${align[column]}` } : {}),
+          ...cell.data?.hProperties,
         }),
         position: cell.position,
         content: 'inlines' as const,
@@ -185,11 +229,12 @@ function nativePipe(node: NativeNode): void {
     rows,
     rows.map((_row, index) => (index === 0 ? 'thead' : 'tbody')),
   );
-  const cells = rows.map((row) => row.children!.map(needsDocument));
+  const cells = rows.map((row) => row.children!.map(needsDocument)),
+    enhanced = isEnhanced(rows, cells);
   node.table = {
     kind: 'pipe',
     columns: align?.length ?? 0,
-    ...(cells.some((row) => row.some(Boolean)) ? { nativeCells: cells } : {}),
+    ...(enhanced ? { nativeCells: cells } : {}),
   };
   node.type = 'paragraph';
   node.content = 'blocks';
@@ -200,11 +245,17 @@ function nativePipe(node: NativeNode): void {
   };
 }
 
+const isEnhanced = (rows: NativeNode[], cells: boolean[][]) =>
+  cells.some((row) => row.some(Boolean)) ||
+  rows.some((row) =>
+    row.children?.some((cell) => cell.data?.hProperties?.className === mergedCell),
+  );
+
 function markNativeCells(table: NativeNode) {
   const columns = (table as NativeNode & { align?: string[] }).align?.length;
   if (!columns) return;
   const cells = table.children?.map((row) => (row.children ?? []).map(needsDocument));
-  if (!cells?.some((row) => row.some(Boolean))) return;
+  if (!cells || !isEnhanced(table.children!, cells)) return;
   // The native editor locates its table by AST type in its own isolated parse.
   table.table = { kind: 'pipe', columns, nativeCells: cells };
   table.presentation = { feature: 'tables', attributes: {}, hidden: [] };
@@ -229,6 +280,7 @@ function enhanceTables(root: NativeNode): void {
   )
     return;
   root.children.forEach(enhanceTables);
+  for (const node of root.children) if (node.type === 'table') mergeCells(node);
   for (let i = 0; i < root.children.length; i++) {
     const caption = root.children[i];
     if (!caption.caption) continue;
