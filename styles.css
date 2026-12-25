@@ -207,25 +207,6 @@ a[data-extended-markdown-example-reference]:not([href]) {
   text-decoration: none;
 }
 
-pre.extended-markdown-numbered-code {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: 1em;
-}
-/* The same size as the code, so that every number stays beside its line. */
-.extended-markdown-code-gutter {
-  font: inherit;
-  font-size: var(--code-size);
-  line-height: inherit;
-  color: var(--text-muted);
-  user-select: none;
-  text-align: end;
-}
-.extended-markdown-code-gutter > * {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-}
 .extended-markdown-code-filename,
 .cm-line[data-extended-markdown-code-filename]::before {
   color: var(--text-muted);
@@ -238,38 +219,48 @@ pre.extended-markdown-numbered-code {
 .cm-line[data-extended-markdown-code-filename]::before {
   content: attr(data-extended-markdown-code-filename);
 }
-/* One line of code must stay one line on the page, so long lines scroll. */
-.markdown-rendered pre.extended-markdown-emphasized-code {
-  overflow-x: auto;
-}
-.markdown-rendered pre.extended-markdown-emphasized-code > code {
-  display: block;
-  width: max-content;
-  min-width: 100%;
-  white-space: pre;
-  background-image: var(--extended-markdown-emphasis);
-  print-color-adjust: exact;
-}
-pre.extended-markdown-noted-code {
+/* The code and a layer with one row for each of its lines, on top of each other. */
+pre.extended-markdown-code-lines {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  isolation: isolate;
 }
-pre.extended-markdown-noted-code > code {
-  grid-area: 1 / -2;
+pre.extended-markdown-code-lines > code {
+  grid-area: 1 / 1;
+  /* Room for the line numbers. */
+  margin-inline-start: calc((var(--extended-markdown-code-digits, -1) + 1) * 1ch);
 }
-code.extended-markdown-code-notes {
+code.extended-markdown-code-rows {
   pointer-events: none;
   user-select: none;
 }
-.extended-markdown-code-notes > * {
+.extended-markdown-code-rows > * {
+  position: relative;
   display: block;
   min-height: 1lh;
 }
-.extended-markdown-code-notes > *::before {
+.extended-markdown-code-rows > *::before {
   content: attr(data-line);
   visibility: hidden;
 }
+.extended-markdown-code-rows > .extended-markdown-emphasized-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--highlight-background, var(--text-highlight-bg));
+  print-color-adjust: exact;
+}
+.extended-markdown-code-number {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: calc(100% + 1ch);
+  color: var(--text-muted);
+  text-decoration: none;
+  pointer-events: auto;
+}
 /* Takes no room, so that a number never makes its line wrap. */
-.extended-markdown-code-notes > * > * {
+.extended-markdown-code-marks {
   position: absolute;
   display: inline-flex;
   align-items: center;

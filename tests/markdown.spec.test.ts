@@ -190,18 +190,11 @@ const cases: Rule[] = [
     spec: 'https://mystmd.org/guide/code',
     name: 'a code block can show a file name and emphasize lines',
     source:
-      '```js {filename="a.js" emphasize-lines="3, 1-2"}\na\nb\nc\n```\n\n```js {emphasize-lines="0,3-2"}\nx\n```',
+      '```js {filename="a.js" emphasize-lines="3, 1"}\na\nb\nc\n```\n\n```js {emphasize-lines="0,3-2"}\nx\n```',
     text: {
-      '.extended-markdown-code-filename + pre.extended-markdown-emphasized-code > code': [
-        'a\nb\nc',
-      ],
-      'pre:not(.extended-markdown-emphasized-code) > code': ['x'],
-    },
-    attributes: {
-      code: {
-        style:
-          '--extended-markdown-emphasis: linear-gradient(to bottom, transparent 0lh, var(--highlight-background, var(--text-highlight-bg)) 0lh, var(--highlight-background, var(--text-highlight-bg)) 2lh, transparent 2lh, transparent 2lh, var(--highlight-background, var(--text-highlight-bg)) 2lh, var(--highlight-background, var(--text-highlight-bg)) 3lh, transparent 3lh);',
-      },
+      '.extended-markdown-code-filename + pre > code:first-child': ['a\nb\nc'],
+      'pre:not(.extended-markdown-code-lines) > code': ['x'],
+      '.extended-markdown-code-rows > :not(.extended-markdown-emphasized-line)': [''],
     },
     presentation: true,
   },

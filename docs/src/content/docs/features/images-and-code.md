@@ -69,4 +69,4 @@ print(sys.argv)
 ```
 ````
 
-`filename` appears above the code. `emphasize-lines` marks lines and ranges, counted from the first line of the block even with `startFrom`. In a block with emphasized lines, long lines scroll instead of wrapping in Reading View. [Quarto file names](https://quarto.org/docs/output-formats/html-code.html#code-filename) · [MyST line emphasis](https://mystmd.org/guide/code)
+`filename` appears above the code. `emphasize-lines` marks lines and ranges, counted from the first line of the block even with `startFrom`. [Quarto file names](https://quarto.org/docs/output-formats/html-code.html#code-filename) · [MyST line emphasis](https://mystmd.org/guide/code)

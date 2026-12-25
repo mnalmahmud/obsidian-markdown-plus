@@ -14,7 +14,33 @@ import type { CodeNotes, DocumentModel } from '../../core/types';
 import type { PresentationPatch } from '../../view/patch';
 import type { FeatureHost, ReadingContext, ViewFeature } from '../../view/feature';
 let sequence = 0;
-/** Add a gutter beside native highlighted code; copy text and highlighting are untouched. */
+/**
+ * A layer over the code with one row for each line, so that highlighting and copied text are
+ * untouched. The rows repeat the text invisibly, so they wrap where the code wraps.
+ */
+function codeRows(code: HTMLElement, patch: PresentationPatch): HTMLElement[] {
+  const known = code.nextElementSibling;
+  if (known?.matches('.extended-markdown-code-rows')) return [...known.children] as HTMLElement[];
+  const document = code.ownerDocument,
+    // The same element as the code, so that a theme gives both the same size and wrapping.
+    layer = document.createElement('code');
+  layer.className = 'extended-markdown-code-rows';
+  const rows = code
+    .textContent!.replace(/\n$/, '')
+    .split('\n')
+    .map((line) => {
+      const row = document.createElement('span');
+      // Not a text node, or searching the page would find every line twice.
+      row.dataset.line = line;
+      return row;
+    });
+  layer.append(...rows);
+  code.after(layer);
+  patch.inserted(layer);
+  const pre = code.parentElement!;
+  patch.attribute(pre, 'class', [...pre.classList, 'extended-markdown-code-lines'].join(' '));
+  return rows;
+}
 function presentCodeLines(root: HTMLElement, patch: PresentationPatch) {
   for (const owner of root.querySelectorAll<HTMLElement>('[data-extended-markdown-code-lines]')) {
     const pre = owner.querySelector('pre'),
@@ -25,24 +51,24 @@ function presentCodeLines(root: HTMLElement, patch: PresentationPatch) {
       count: number;
       anchors: boolean;
     };
-    const gutter = pre.ownerDocument.createElement('span');
-    gutter.className = 'extended-markdown-code-gutter';
-    gutter.setAttribute('aria-hidden', 'true');
     const prefix = pre.id || `extended-markdown-code-${++sequence}`;
-    for (let i = 0; i < count; i++) {
+    for (const [i, row] of codeRows(code, patch).entries()) {
       const line = pre.ownerDocument.createElement(anchors ? 'a' : 'span');
+      line.className = 'extended-markdown-code-number';
+      line.setAttribute('aria-hidden', 'true');
       line.textContent = String(start + i);
       if (line instanceof pre.ownerDocument.defaultView!.HTMLAnchorElement) {
         line.id = prefix + '-L' + (start + i);
         line.href = '#' + line.id;
         line.tabIndex = -1;
       }
-      gutter.append(line);
+      row.append(line);
     }
-    const classes = [...pre.classList];
-    patch.attribute(pre, 'class', [...classes, 'extended-markdown-numbered-code'].join(' '));
-    pre.prepend(gutter);
-    patch.inserted(gutter);
+    patch.style(
+      pre,
+      '--extended-markdown-code-digits',
+      String(Math.max(String(start).length, String(start + count - 1).length)),
+    );
   }
 }
 /** `2,5-7` as ascending first and last lines. The first line of the code is 1. */
@@ -69,23 +95,9 @@ function presentCodeAttributes(root: HTMLElement, patch: PresentationPatch) {
       patch.inserted(label);
     }
     if (!code || !ranges.length) continue;
-    // A background leaves the highlighted tokens and the copied text alone.
-    // Obsidian 1.9 only has the second name.
-    const color = 'var(--highlight-background, var(--text-highlight-bg))';
-    const stops = ranges.map(
-      ([first, last]) =>
-        `transparent ${first - 1}lh, ${color} ${first - 1}lh, ${color} ${last}lh, transparent ${last}lh`,
-    );
-    patch.attribute(
-      pre,
-      'class',
-      [...pre.classList, 'extended-markdown-emphasized-code'].join(' '),
-    );
-    patch.style(
-      code,
-      '--extended-markdown-emphasis',
-      `linear-gradient(to bottom, ${stops.join(', ')})`,
-    );
+    for (const [i, row] of codeRows(code, patch).entries())
+      if (ranges.some(([first, last]) => i + 1 >= first && i + 1 <= last))
+        row.className = 'extended-markdown-emphasized-line';
   }
 }
 /** Numbers in the numerals that the list of explanations uses. */
@@ -98,10 +110,6 @@ function noteNumber(
   const list = notes && document.lists.find(({ line }) => line === notes.list);
   return list ? registry.format(number, list.context.system).text : String(number);
 }
-/**
- * A layer over the code, so that highlighting and copied text are untouched. Its rows repeat the
- * text invisibly, so that each number stands at the end of its line even when lines wrap.
- */
 function presentCodeNotes({ root, binding, registry, patch }: ReadingContext) {
   for (const code of root.querySelectorAll<HTMLElement>('[data-extended-markdown-code-notes]')) {
     const pre = code.closest('pre');
@@ -112,27 +120,19 @@ function presentCodeNotes({ root, binding, registry, patch }: ReadingContext) {
     };
     const text = code.textContent!.replace(/\n$/, ''),
       notes = binding.document.codeNotes?.find((notes) => notes.text === text),
-      // The same element as the code, so that a theme gives both the same size and wrapping.
-      layer = pre.ownerDocument.createElement('code');
-    layer.className = 'extended-markdown-code-notes';
-    for (const [line, value] of text.split('\n').entries()) {
-      const row = pre.ownerDocument.createElement('span'),
-        marks = pre.ownerDocument.createElement('span');
-      // Not a text node, or searching the page would find every line twice.
-      row.dataset.line = value;
-      for (const number of lines.find(([at]) => at === line)?.[1] ?? []) {
+      rows = codeRows(code, patch);
+    for (const [line, numbers] of lines) {
+      const marks = pre.ownerDocument.createElement('span');
+      marks.className = 'extended-markdown-code-marks';
+      for (const number of numbers) {
         const mark = pre.ownerDocument.createElement('span');
         mark.className = 'extended-markdown-code-note';
         mark.dataset.extendedMarkdownCodeNote = `${block}-${number}`;
         mark.textContent = noteNumber(number, notes, binding.document, registry);
         marks.append(mark);
       }
-      row.append(marks);
-      layer.append(row);
+      rows[line]?.append(marks);
     }
-    patch.attribute(pre, 'class', [...pre.classList, 'extended-markdown-noted-code'].join(' '));
-    code.after(layer);
-    patch.inserted(layer);
   }
   // Pointing at a number or an explanation marks the other one.
   for (const part of root.querySelectorAll<HTMLElement>('[data-extended-markdown-code-note]')) {

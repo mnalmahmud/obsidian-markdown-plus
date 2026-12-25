@@ -499,16 +499,17 @@ a ![C](sample.svg){#pic width=50%}
   const share = (image) =>
     Math.round((image.clientWidth / image.closest('p, .cm-line, .cm-content').clientWidth) * 100);
   const root = readingRoot(await open(file.path));
-  await wait('the emphasized code', () => root.querySelector('.extended-markdown-emphasized-code'));
+  await wait('the emphasized code', () => root.querySelector('.extended-markdown-emphasized-line'));
   const image = await wait('the sized image', () => {
     const node = root.querySelector('p > .internal-embed img, p > span .internal-embed img');
     return node?.clientWidth && node;
   });
   await wait('the figures', () => grid(root) !== undefined);
-  const block = root.querySelector('.extended-markdown-emphasized-code > code');
+  const emphasized = root.querySelector('.extended-markdown-emphasized-line'),
+    block = emphasized.closest('pre').querySelector('code');
   const reading = {
     filename: root.querySelector('.extended-markdown-code-filename')?.textContent,
-    background: getComputedStyle(block).backgroundImage.startsWith('linear-gradient'),
+    background: getComputedStyle(emphasized, '::after').backgroundColor !== 'rgba(0, 0, 0, 0)',
     lines: Math.round(
       block.getBoundingClientRect().height / parseFloat(getComputedStyle(block).lineHeight),
     ),
@@ -827,7 +828,7 @@ async function codeNotes(client) {
     const code = ['import sys  # <1>', ...lines, 'x = "# <2>"  # <2> <3>'].join('\n');
     const file = await app.vault.create(
       'code-notes.md',
-      `Start\n\n\`\`\`python\n${code}\n\`\`\`\n\n1. Load.\n2. Use.\n3. More.\n`,
+      `Start\n\n\`\`\`python {.numberLines emphasize-lines="32"}\n${code}\n\`\`\`\n\n1. Load.\n2. Use.\n3. More.\n`,
     );
     const { clipboard } = navigator,
       copies = [];
@@ -846,7 +847,11 @@ async function codeNotes(client) {
       const middle = ({ top, bottom }) => (top + bottom) / 2;
       const line = middle(range.getBoundingClientRect());
       // Also below a line that wraps.
-      const aligned = Math.abs(middle(marks[1].getBoundingClientRect()) - line) < 4;
+      const aligned = [
+        marks[1],
+        [...reading.querySelectorAll('.extended-markdown-code-number')].at(-1),
+        reading.querySelector('.extended-markdown-emphasized-line'),
+      ].map((element) => Math.abs(middle(element.getBoundingClientRect()) - line) < 4);
       (await wait('the copy button', () => reading.querySelector('.copy-code-button'))).click();
       marks[0].dispatchEvent(new MouseEvent('mouseenter'));
       const active = [...reading.querySelectorAll('li.is-active')].map((e) => e.textContent.trim());
@@ -876,7 +881,7 @@ async function codeNotes(client) {
   });
   assert.deepEqual(result, {
     marks: ['1', '2', '3'],
-    aligned: true,
+    aligned: [true, true, true],
     active: ['Load.'],
     live: '1 Load.',
     editing: true,
