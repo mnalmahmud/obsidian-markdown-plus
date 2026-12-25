@@ -1,4 +1,24 @@
 import { StateField } from '@codemirror/state';
+import { JSDOM } from 'jsdom';
+
+/** Obsidian's global helpers, with the options that the reading view uses. */
+const { document } = new JSDOM('').window;
+const createEl = (tag: string, options: DomElementInfo | string = {}) => {
+  const element = document.createElement(tag),
+    { cls, text, attr, ...properties } = (
+      typeof options === 'string' ? { cls: options } : options
+    ) as Record<string, string>;
+  if (cls) element.className = cls;
+  if (text) element.textContent = text;
+  for (const [name, value] of Object.entries({ ...properties, ...(attr as unknown as object) }))
+    element.setAttribute(name, String(value));
+  return element;
+};
+Object.assign(globalThis, {
+  createEl,
+  createDiv: (options?: DomElementInfo | string) => createEl('div', options),
+  createSpan: (options?: DomElementInfo | string) => createEl('span', options),
+});
 export const editorLivePreviewField = StateField.define({ create: () => true, update: (v) => v });
 export class Component {
   private cleanups: (() => void)[] = [];

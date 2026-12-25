@@ -47,11 +47,10 @@ class OrdinalWidget extends WidgetType {
     );
   }
   toDOM(view: EditorView): HTMLElement {
-    const el = view.dom.ownerDocument.createElement(
-      this.marker.kind === 'footnote' ? 'sup' : 'span',
-    );
-    el.className = `markdown-plus-editor-${this.marker.kind}`;
-    el.textContent = this.marker.text;
+    const el = createEl(this.marker.kind === 'footnote' ? 'sup' : 'span', {
+      cls: `markdown-plus-editor-${this.marker.kind}`,
+      text: this.marker.text,
+    });
     if (this.marker.kind === 'list') el.title = this.marker.source;
     if (this.marker.kind === 'footnote' || this.marker.kind === 'definition')
       el.addEventListener('mouseenter', (event) =>

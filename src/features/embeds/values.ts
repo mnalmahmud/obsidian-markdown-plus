@@ -181,9 +181,8 @@ class ValueWidget extends WidgetType {
   eq(other: ValueWidget) {
     return this.link === other.link && this.sourcePath === other.sourcePath;
   }
-  toDOM(view: EditorView) {
-    const element = view.dom.ownerDocument.createElement('span');
-    element.className = 'markdown-plus-value';
+  toDOM() {
+    const element = createSpan('markdown-plus-value');
     element.dataset.markdownPlusValue = this.link;
     const values = new Values(element, this.host, this.tables, [element], this.sourcePath);
     widgets.set(element, values);

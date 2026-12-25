@@ -9,6 +9,8 @@ import type { CitationResult } from '../../document/citations';
 import { noteYaml } from '../../view/source';
 import terms from '../../generated/citation-terms.json';
 
+const localTerms: Record<string, Record<string, string>> = terms;
+
 interface Entry {
   files: Set<string>;
   revision: number;
@@ -143,9 +145,11 @@ export class CitationResourcesStore {
         /* Native language diagnostics own malformed tags. */
       }
     const labels =
-        (terms as Record<string, Record<string, string>>)[locale ?? 'en-US'] ??
-        Object.entries(terms).find(([id]) => id.split('-')[0] === locale?.split('-')[0])?.[1] ??
-        terms['en-US'],
+        localTerms[locale ?? 'en-US'] ??
+        Object.entries(localTerms).find(
+          ([id]) => id.split('-')[0] === locale?.split('-')[0],
+        )?.[1] ??
+        localTerms['en-US'],
       nocite = metadata.nocite,
       uncited = (
         typeof nocite === 'string' ? nocite.split(/[;,]\s*/) : Array.isArray(nocite) ? nocite : []

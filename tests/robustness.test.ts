@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { columns } from '../src/features/tables/geometry';
 import assert from 'node:assert/strict';
 import { parse, stringify } from 'yaml';
 import { editProperty, type PropertyChange } from '../src/features/properties/source';
@@ -170,4 +171,20 @@ test('the parsing time grows with the length of a note, not with its square', ()
     assert.ok(long < short * 24, `${name}: ${short.toFixed(1)} ms, then ${long.toFixed(1)} ms`);
     if (process.env.SHOW_TIMES) console.log(name, short, long);
   }
+});
+
+test('grid tables measure characters as a terminal does', () => {
+  const widths = {
+    a: 1,
+    中: 2,
+    'e\u0301': 1,
+    '\u200b': 0,
+    ｱﾞ: 2,
+    कि: 2,
+    '✅': 2,
+    '👩🏽‍💻': 2,
+    '1️⃣': 2,
+  };
+  for (const [character, width] of Object.entries(widths))
+    assert.equal(columns(character), width, character);
 });

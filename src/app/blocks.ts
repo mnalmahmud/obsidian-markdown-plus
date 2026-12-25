@@ -37,8 +37,7 @@ class BlockPresentation extends WidgetType {
     );
   }
   toDOM(view: EditorView): HTMLElement {
-    const root = view.dom.ownerDocument.createElement('div');
-    root.className = 'markdown-rendered markdown-plus-block-preview';
+    const root = createDiv('markdown-rendered markdown-plus-block-preview');
     const component = new Component();
     component.load();
     const observer = new ResizeObserver(() => view.requestMeasure());

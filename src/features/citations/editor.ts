@@ -29,10 +29,9 @@ class CitationWidget extends WidgetType {
     );
   }
   toDOM(view: EditorView) {
-    const element = view.dom.ownerDocument.createElement(this.bibliography ? 'div' : 'span');
-    element.className = this.bibliography
-      ? 'markdown-rendered markdown-plus-bibliography'
-      : 'markdown-plus-citation';
+    const element = this.bibliography
+      ? createDiv('markdown-rendered markdown-plus-bibliography')
+      : createSpan('markdown-plus-citation');
     citationContents(element, this.html, this.target);
     const link = element.querySelector('a.markdown-plus-citation-link');
     link?.addEventListener('click', (event) => event.preventDefault());

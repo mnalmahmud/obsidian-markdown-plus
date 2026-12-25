@@ -121,7 +121,7 @@ export function nativeTableCells(host: Host) {
         component.load();
         const entry: Table = { model, markup, component, cells: [] };
         this.tables.set(root, entry);
-        const rendered = root.ownerDocument.createElement('div');
+        const rendered = createDiv();
         void host
           .renderBlock(this.view, rendered, markup, model, component, root)
           .then(() => {
@@ -133,7 +133,7 @@ export function nativeTableCells(host: Host) {
               cells.forEach((enhance, column) => {
                 const source = table.rows[row].cells[column];
                 if (!enhance || !source) return;
-                const content = root.ownerDocument.createElement('span');
+                const content = createSpan();
                 content.append(...source.childNodes);
                 entry.cells.push({ row, column, content });
               }),
@@ -150,7 +150,7 @@ export function nativeTableCells(host: Host) {
         if (!entry.cells.length) return;
         const table = root.querySelector('table.table-editor');
         if (
-          !(table instanceof root.ownerDocument.defaultView!.HTMLTableElement) ||
+          !table?.instanceOf(HTMLTableElement) ||
           table.rows.length !== entry.markup.nativeTableCells!.length
         )
           return;

@@ -110,12 +110,9 @@ class LinkLabel extends WidgetType {
   eq(other: LinkLabel) {
     return this.text === other.text && this.link === other.link;
   }
-  toDOM(view: EditorView) {
-    const element = view.dom.ownerDocument.createElement('a'),
+  toDOM() {
+    const element = createEl('a', { cls: 'markdown-plus-text', text: this.text, href: '#' }),
       path = this.info.file?.path ?? '';
-    element.className = 'markdown-plus-text';
-    element.href = '#';
-    element.textContent = this.text;
     const open = (event: MouseEvent) => {
       if (event.button !== 0 && event.button !== 1) return;
       event.preventDefault();

@@ -97,7 +97,7 @@ export function equationEditor(host: {
             for (const { element, id, title, text } of entries) {
               let entry = this.numbers.get(element);
               if (!entry) {
-                const number = element.ownerDocument.createElement('span');
+                const number = createSpan();
                 const patch = new PresentationPatch();
                 if (title) {
                   element.prepend(number);

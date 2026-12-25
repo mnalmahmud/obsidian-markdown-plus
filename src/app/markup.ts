@@ -35,12 +35,9 @@ class TextPresentation extends WidgetType {
     );
   }
   toDOM(view: EditorView) {
-    const el = view.dom.ownerDocument.createElement('span');
+    const el = createSpan();
     const reference = (label: string, target: number, className: string) => {
-      const anchor = el.ownerDocument.createElement('a');
-      anchor.className = className;
-      anchor.textContent = label;
-      anchor.href = '#';
+      const anchor = createEl('a', { cls: className, text: label, href: '#' });
       const accepts = (event: MouseEvent) =>
         event.button === 1 ||
         (event.button === 0 &&

@@ -49,7 +49,7 @@ export function exampleList(this: NativeBlockParser, eat: Eat, source: string, s
     ordered: true,
     start: 1,
     exampleList: true,
-    data: { hProperties: { style: 'list-style-type:markdown-plus-list-decimal-parens' } },
+    data: { hProperties: { style: 'list-style-type:decimal' } },
     numbering: { style: 'decimal', prefix: '(', suffix: ') ' },
     children,
   });

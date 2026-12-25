@@ -364,9 +364,8 @@ export class RenderedDocuments {
     projection: Projection,
     binding: RenderBinding,
   ): Promise<void> {
-    const element = root.containerEl.ownerDocument.createElement('div'),
+    const element = createDiv('markdown-rendered'),
       component = new Component();
-    element.className = 'markdown-rendered';
     const generated: { path: string; docId?: string } = { path: root.context.sourcePath };
     this.generated.set(element, generated);
     component.load();

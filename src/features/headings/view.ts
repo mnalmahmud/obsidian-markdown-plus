@@ -10,9 +10,10 @@ function presentHeadings({ root, binding, registry, patch, scope }: ReadingConte
     if (!heading) continue;
     patch.attribute(marker, 'id', headingId(scope, heading.index));
     if (heading.numbers) {
-      const number = marker.ownerDocument.createElement('span');
-      number.className = 'markdown-plus-heading-number';
-      number.textContent = headingNumber(heading.numbers, heading.context.system, registry) + ' ';
+      const number = createSpan({
+        cls: 'markdown-plus-heading-number',
+        text: headingNumber(heading.numbers, heading.context.system, registry) + ' ',
+      });
       marker.append(number);
       patch.inserted(number);
     }

@@ -1,4 +1,5 @@
-import stringWidth from 'string-width';
+import { eastAsianWidth } from 'get-east-asian-width';
+
 export interface Cell {
   row: number;
   column: number;
@@ -17,7 +18,25 @@ interface TableGeometry {
   align: ('left' | 'right' | 'center' | undefined)[];
   end: number;
 }
+
 const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const visible =
+    /[^\p{Default_Ignorable_Code_Point}\p{Control}\p{Format}\p{Nonspacing_Mark}\p{Enclosing_Mark}\p{Surrogate}]/v,
+  emoji =
+    /^\p{RGI_Emoji}$|^[\d#*]\u20E3$|\p{Extended_Pictographic}.*\u200D.*\p{Extended_Pictographic}/v,
+  separate = /[\p{Spacing_Mark}\uFF00-\uFFEF]/v;
+/** How many columns a character fills in a monospaced font, as in a terminal. */
+export function columns(character: string): number {
+  if (/^[ -~]$/.test(character)) return 1;
+  const start = character.search(visible);
+  if (start < 0) return 0;
+  if (emoji.test(character)) return 2;
+  const [base, ...marks] = character.slice(start).normalize('NFC');
+  return [base, ...marks.filter((mark) => separate.test(mark))].reduce(
+    (width, part) => width + eastAsianWidth(part.codePointAt(0)!),
+    0,
+  );
+}
 /** A line as terminal columns. They are measured on first use, because most lines are not in a table. */
 export class VisualLine {
   private columns?: { characters: string[]; offsets: number[] };
@@ -33,7 +52,7 @@ export class VisualLine {
     const characters: string[] = [],
       offsets: number[] = [];
     for (const { segment, index } of segments.segment(this.text)) {
-      const width = segment === '\t' ? 4 - (characters.length % 4) : stringWidth(segment);
+      const width = segment === '\t' ? 4 - (characters.length % 4) : columns(segment);
       for (let i = 0; i < width; i++) {
         characters.push(i === 0 ? segment : '');
         offsets.push(index);

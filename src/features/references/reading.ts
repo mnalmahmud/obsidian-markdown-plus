@@ -29,7 +29,9 @@ export function presentReferences({
   const options = binding.document.referenceOptions ?? {};
   for (const title of root.querySelectorAll<HTMLElement>('[data-markdown-plus-theorem-title]')) {
     if (title.closest('.internal-embed') !== embed) continue;
-    const theorem = (title.closest('h1, h2, h3, h4, h5, h6') ?? title).parentElement,
+    const heading = title.closest('h1, h2, h3, h4, h5, h6');
+    if (heading) patch.attribute(heading, 'data-markdown-plus-theorem-heading', '');
+    const theorem = (heading ?? title).parentElement,
       target = targets?.get(theorem?.dataset.markdownPlusReferenceTarget ?? '');
     let label = title.dataset.markdownPlusTheoremTitle!;
     if (target)
@@ -64,13 +66,11 @@ export function presentReferences({
     if (!targets.has(name)) continue;
     const resolved = targets.get(name)!;
     const present = () => {
-      const anchor = target.ownerDocument.createElement('span');
-      anchor.id = id(name);
+      const anchor = createSpan({ attr: { id: id(name) } });
       target.prepend(anchor);
       patch.inserted(anchor);
       if (resolved.kind === 'eq' && target.hasAttribute('data-markdown-plus-equation-number')) {
-        const number = target.ownerDocument.createElement('span');
-        number.className = 'markdown-plus-equation-number';
+        const number = createSpan('markdown-plus-equation-number');
         number.textContent =
           '(' +
           referenceLabel(
@@ -106,7 +106,7 @@ export function presentReferences({
     if (!parts.length) continue;
     let cluster = original;
     if (original.tagName === 'A') {
-      cluster = original.ownerDocument.createElement('span');
+      cluster = createSpan();
       for (const attribute of [...original.attributes])
         if (!['href', 'target', 'rel', 'data-markdown-plus-reference'].includes(attribute.name))
           cluster.setAttribute(attribute.name, attribute.value);
@@ -122,8 +122,7 @@ export function presentReferences({
       nodes: Node[] = [];
     for (const part of parts) {
       if (part.separator) nodes.push(cluster.ownerDocument.createTextNode(part.separator));
-      const link = cluster.ownerDocument.createElement('a');
-      link.textContent = part.text;
+      const link = createEl('a', { text: part.text });
       link.dataset.markdownPlusReference = JSON.stringify([{ id: part.id }]);
       linkTarget(link, id(part.id), targets.get(part.id)!.target);
       nodes.push(link);

@@ -126,8 +126,7 @@ export class FootnotePreviews {
       first = section?.querySelector('li');
     if (!section || !first) return false;
     section.querySelectorAll('a.footnote-backref').forEach((el) => el.remove());
-    const body = root.ownerDocument.createElement('div');
-    body.className = 'markdown-plus-footnote-content';
+    const body = createDiv('markdown-plus-footnote-content');
     for (const name of ['id', 'data-footnote-id']) {
       const value = first.getAttribute(name);
       if (value) body.setAttribute(name, value);

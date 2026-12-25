@@ -17,12 +17,7 @@ const viewClass = 'markdown-plus-margin-notes';
 const hasMargin = (document: DocumentModel) =>
   document.footnotes.some((note) => note.references.some((reference) => reference.margin));
 
-function numberElement(owner: Document, text: string) {
-  const number = owner.createElement('span');
-  number.className = 'markdown-plus-margin-number';
-  number.textContent = text;
-  return number;
-}
+const numberElement = (text: string) => createSpan({ cls: 'markdown-plus-margin-number', text });
 
 /** Make room for the whole view. Its parts cannot: Obsidian adds them only as the view scrolls. */
 export function reserveMargins(host: FeatureHost): void {
@@ -55,12 +50,18 @@ export function presentMarginNotes({ root, binding, registry, patch }: ReadingCo
       ordinal = Number(/#fn-(\d+)/.exec(link?.getAttribute('href') ?? '')?.[1]),
       footnote = ordinal && binding.footnote(ordinal, link!.getAttribute('data-footref'));
     if (!footnote) continue;
-    const number = numberElement(
-      note.ownerDocument,
-      registry.format(footnote.ordinal, footnote.context.system).text,
-    );
+    const number = numberElement(registry.format(footnote.ordinal, footnote.context.system).text);
     note.prepend(number);
     patch.inserted(number);
+    // Printed pages have no width to ask for, so the page makes room when it has notes.
+    const page = note.closest('.print > .markdown-preview-view');
+    if (page) patch.attribute(page, 'data-markdown-plus-margin', '');
+  }
+  for (const source of root.querySelectorAll('.markdown-plus-margin-source')) {
+    if (source.closest('.internal-embed') !== embed) continue;
+    const hidden = source.matches('.markdown-plus-margin-only') ? '.footnotes' : 'li',
+      owner = source.closest(hidden);
+    if (owner) patch.attribute(owner, 'data-markdown-plus-in-margin', '');
   }
 }
 
@@ -82,9 +83,10 @@ class MarginWidget extends WidgetType {
     );
   }
   toDOM(view: EditorView) {
-    const element = view.dom.ownerDocument.createElement('span');
-    element.className = 'markdown-plus-margin-note markdown-rendered';
-    element.setAttribute('role', 'note');
+    const element = createSpan({
+      cls: 'markdown-plus-margin-note markdown-rendered',
+      attr: { role: 'note' },
+    });
     this.render(view, element);
     return element;
   }
@@ -97,7 +99,7 @@ class MarginWidget extends WidgetType {
     const path = view.state.field(editorInfoField, false)?.file?.path;
     if (!path) return;
     const component = new Component(),
-      content = element.ownerDocument.createElement('div');
+      content = createDiv();
     components.get(element)?.unload();
     components.set(element, component);
     component.load();
@@ -105,10 +107,7 @@ class MarginWidget extends WidgetType {
       .renderFootnote(this.document, this.reference, content, path, component)
       .then((rendered) => {
         if (rendered && components.get(element) === component)
-          element.replaceChildren(
-            numberElement(element.ownerDocument, this.number),
-            ...content.childNodes,
-          );
+          element.replaceChildren(numberElement(this.number), ...content.childNodes);
       })
       .catch((error) => this.host.reportBlockError(error));
   }

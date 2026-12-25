@@ -2,7 +2,6 @@ import type { NativeFunction } from '../../core/hooks';
 import { LineReader } from '../../core/fragments';
 import type { NativeNode } from '../../core/syntax';
 import type { ListConvention } from '../../core/types';
-import { listCounterStyle } from '../../document/lists';
 
 type Eat = { (source: string): Add; now(): NonNullable<NativeNode['position']>['start'] };
 type Add = {
@@ -153,7 +152,7 @@ export function withFancyLists(original: NativeFunction) {
       ...node.data,
       hProperties: {
         ...node.data?.hProperties,
-        style: `list-style-type:${listCounterStyle(first.convention)}`,
+        style: `list-style-type:${first.convention.style}`,
       },
     };
     return node;

@@ -59,8 +59,7 @@ export function presentCitations(
         );
       const author = citation && result.authors['c' + citation.index];
       if (!author) continue;
-      const prefix = link.ownerDocument.createElement('span');
-      prefix.className = 'markdown-plus-citation-author';
+      const prefix = createSpan('markdown-plus-citation-author');
       prefix.append(sanitizeHTMLToDom(author), link.ownerDocument.createTextNode(' '));
       link.closest('.footnote-ref')!.before(prefix);
       patch.inserted(prefix);
@@ -75,8 +74,7 @@ export function presentCitations(
       element.dataset.markdownPlusDocument !== binding.native.key
     )
       continue;
-    const body = element.ownerDocument.createElement('div');
-    body.className = 'markdown-plus-bibliography';
+    const body = createDiv('markdown-plus-bibliography');
     body.append(sanitizeHTMLToDom(result.bibliography));
     for (const anchor of body.querySelectorAll<HTMLElement>('[id^="ref-"]'))
       anchor.id = 'ref-' + scope + anchor.id.slice(4);

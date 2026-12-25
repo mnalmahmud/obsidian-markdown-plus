@@ -47,8 +47,7 @@ export function relativeResize(view: EditorView, tr: Transaction) {
       (candidates.length === 1 ? candidates[0] : undefined);
     if (!embed || !embed.querySelector('img')?.clientWidth) return;
     // Resolve the CSS unit without the embed's max-width constraint or the drag's pixel width.
-    const probe = embed.ownerDocument.createElement('span');
-    probe.className = 'markdown-plus-width-probe';
+    const probe = createSpan('markdown-plus-width-probe');
     probe.style.width = size.width;
     embed.after(probe);
     const baseline = probe.getBoundingClientRect().width;

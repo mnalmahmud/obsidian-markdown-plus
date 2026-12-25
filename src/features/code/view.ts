@@ -21,15 +21,13 @@ let sequence = 0;
 function codeRows(code: HTMLElement, patch: PresentationPatch): HTMLElement[] {
   const known = code.nextElementSibling;
   if (known?.matches('.markdown-plus-code-rows')) return [...known.children] as HTMLElement[];
-  const document = code.ownerDocument,
-    // The same element as the code, so that a theme gives both the same size and wrapping.
-    layer = document.createElement('code');
-  layer.className = 'markdown-plus-code-rows';
+  // The same element as the code, so that a theme gives both the same size and wrapping.
+  const layer = createEl('code', 'markdown-plus-code-rows');
   const rows = code.textContent
     .replace(/\n$/, '')
     .split('\n')
     .map((line) => {
-      const row = document.createElement('span');
+      const row = createSpan();
       // Not a text node, or searching the page would find every line twice.
       row.dataset.line = line;
       return row;
@@ -53,16 +51,15 @@ function presentCodeLines(root: HTMLElement, patch: PresentationPatch) {
     };
     const prefix = pre.id || `markdown-plus-code-${++sequence}`;
     for (const [i, row] of codeRows(code, patch).entries()) {
-      const line = pre.ownerDocument.createElement(anchors ? 'a' : 'span');
-      line.className = 'markdown-plus-code-number';
-      line.setAttribute('aria-hidden', 'true');
-      line.textContent = String(start + i);
-      if (line instanceof pre.ownerDocument.defaultView!.HTMLAnchorElement) {
-        line.id = prefix + '-L' + (start + i);
-        line.href = '#' + line.id;
-        line.tabIndex = -1;
-      }
-      row.append(line);
+      const number = String(start + i),
+        id = prefix + '-L' + number;
+      row.append(
+        createEl(anchors ? 'a' : 'span', {
+          cls: 'markdown-plus-code-number',
+          text: number,
+          attr: { 'aria-hidden': 'true', ...(anchors && { id, href: '#' + id, tabindex: '-1' }) },
+        }),
+      );
     }
     patch.style(
       pre,
@@ -88,9 +85,7 @@ function presentCodeAttributes(root: HTMLElement, patch: PresentationPatch) {
       code = pre.querySelector('code'),
       ranges = lineRanges(pre.getAttribute('emphasize-lines') ?? '');
     if (filename) {
-      const label = pre.ownerDocument.createElement('div');
-      label.className = 'markdown-plus-code-filename';
-      label.textContent = filename;
+      const label = createDiv({ cls: 'markdown-plus-code-filename', text: filename });
       pre.before(label);
       patch.inserted(label);
     }
@@ -122,13 +117,13 @@ function presentCodeNotes({ root, binding, registry, patch }: ReadingContext) {
       notes = binding.document.codeNotes?.find((notes) => notes.text === text),
       rows = codeRows(code, patch);
     for (const [line, numbers] of lines) {
-      const marks = pre.ownerDocument.createElement('span');
-      marks.className = 'markdown-plus-code-marks';
+      const marks = createSpan('markdown-plus-code-marks');
       for (const number of numbers) {
-        const mark = pre.ownerDocument.createElement('span');
-        mark.className = 'markdown-plus-code-note';
+        const mark = createSpan({
+          cls: 'markdown-plus-code-note',
+          text: noteNumber(number, notes, binding.document, registry),
+        });
         mark.dataset.markdownPlusCodeNote = `${block}-${number}`;
-        mark.textContent = noteNumber(number, notes, binding.document, registry);
         marks.append(mark);
       }
       rows[line]?.append(marks);
@@ -159,15 +154,17 @@ class NoteMarks extends WidgetType {
   eq(other: NoteMarks) {
     return JSON.stringify(this.notes) === JSON.stringify(other.notes);
   }
-  toDOM(view: EditorView) {
-    const root = view.dom.ownerDocument.createElement('span');
+  toDOM() {
+    const root = createSpan();
     for (const { number, label } of this.notes) {
-      const mark = view.dom.ownerDocument.createElement('span');
-      mark.className = 'markdown-plus-code-note';
-      mark.textContent = number;
-      // Obsidian shows this as a tooltip.
-      mark.setAttribute('aria-label', label);
-      root.append(mark);
+      // Obsidian shows the label as a tooltip.
+      root.append(
+        createSpan({
+          cls: 'markdown-plus-code-note',
+          text: number,
+          attr: { 'aria-label': label },
+        }),
+      );
     }
     return root;
   }
@@ -197,10 +194,8 @@ class LineNumber extends GutterMarker {
   eq(other: LineNumber) {
     return this.number === other.number;
   }
-  toDOM(view: EditorView) {
-    const span = view.dom.ownerDocument.createElement('span');
-    span.textContent = String(this.number);
-    return span;
+  toDOM() {
+    return createSpan({ text: String(this.number) });
   }
 }
 function codeAttributeLines(state: EditorState, document?: DocumentModel) {

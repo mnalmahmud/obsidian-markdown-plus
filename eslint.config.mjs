@@ -11,13 +11,14 @@ export default defineConfig([
     rules: {
       // Obsidian's review skips this one too.
       '@typescript-eslint/no-base-to-string': 'off',
-      // These settings need Obsidian 1.13, and older versions need the present ones.
-      'obsidianmd/settings-tab/prefer-setting-definitions': 'off',
+      // The review also reports this where the published rule does not.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='createElement']",
+          message: 'Use createEl, createDiv or createSpan.',
+        },
+      ],
     },
-  },
-  {
-    files: ['package.json'],
-    // The suggested packages measure some emoji and scripts differently, which moves table columns.
-    rules: { 'depend/ban-dependencies': ['error', { allowed: ['string-width'] }] },
   },
 ]);

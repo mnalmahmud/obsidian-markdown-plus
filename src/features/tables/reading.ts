@@ -15,6 +15,8 @@ export function tableHeaders(root: HTMLElement, patch: PresentationPatch): void 
         to: Number(cell.dataset.markdownPlusColumn ?? 0) + cell.colSpan,
       };
     });
+    for (const block of table.querySelectorAll(':is(td, th) > :is(p, ul, ol, pre, blockquote)'))
+      patch.attribute(block.parentElement!, 'data-markdown-plus-blocks', '');
     for (const cell of table.querySelectorAll<HTMLTableCellElement>('tbody td,tfoot td')) {
       const from = Number(cell.dataset.markdownPlusColumn ?? 0),
         to = from + cell.colSpan;

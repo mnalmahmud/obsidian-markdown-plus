@@ -112,7 +112,7 @@ export function formatCitations(
     }
     const updates = engine.processCitationCluster(citation, before, [])[1];
     before.push([request.id, citation.properties.noteIndex]);
-    for (const [_index, html, id] of updates)
+    for (const [, html, id] of updates)
       clusters[id] =
         (engine.opt.xclass !== 'note' ||
           requests.find((request) => request.id === id)?.withinNote) &&
@@ -125,7 +125,10 @@ export function formatCitations(
   let html = '';
   if (bibliography) {
     const ids = bibliography[0].entry_ids as string[][];
-    bibliography[1].forEach((entry, index) => {
+    bibliography[1].forEach((source, index) => {
+      const entry = source.includes('class="csl-left-margin"')
+        ? source.replace('class="csl-entry"', 'class="csl-entry markdown-plus-labelled-entry"')
+        : source;
       const keys = ids[index] ?? [];
       for (const id of keys) entries[id] = entry;
       html += keys.map((id) => `<span id="ref-${encodeURIComponent(id)}"></span>`).join('') + entry;

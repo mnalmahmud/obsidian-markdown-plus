@@ -61,74 +61,6 @@ ol[data-markdown-plus-system] > li::marker {
   padding-inline-start: 2em;
 }
 
-@counter-style markdown-plus-list-decimal-paren {
-  system: extends decimal;
-  prefix: '';
-  suffix: ') ';
-}
-
-@counter-style markdown-plus-list-decimal-parens {
-  system: extends decimal;
-  prefix: '(';
-  suffix: ') ';
-}
-
-@counter-style markdown-plus-list-lower-alpha-paren {
-  fallback: markdown-plus-list-decimal-paren;
-  system: extends lower-alpha;
-  prefix: '';
-  suffix: ') ';
-}
-
-@counter-style markdown-plus-list-lower-alpha-parens {
-  fallback: markdown-plus-list-decimal-parens;
-  system: extends lower-alpha;
-  prefix: '(';
-  suffix: ') ';
-}
-
-@counter-style markdown-plus-list-upper-alpha-paren {
-  fallback: markdown-plus-list-decimal-paren;
-  system: extends upper-alpha;
-  prefix: '';
-  suffix: ') ';
-}
-
-@counter-style markdown-plus-list-upper-alpha-parens {
-  fallback: markdown-plus-list-decimal-parens;
-  system: extends upper-alpha;
-  prefix: '(';
-  suffix: ') ';
-}
-
-@counter-style markdown-plus-list-lower-roman-paren {
-  fallback: markdown-plus-list-decimal-paren;
-  system: extends lower-roman;
-  prefix: '';
-  suffix: ') ';
-}
-
-@counter-style markdown-plus-list-lower-roman-parens {
-  fallback: markdown-plus-list-decimal-parens;
-  system: extends lower-roman;
-  prefix: '(';
-  suffix: ') ';
-}
-
-@counter-style markdown-plus-list-upper-roman-paren {
-  fallback: markdown-plus-list-decimal-paren;
-  system: extends upper-roman;
-  prefix: '';
-  suffix: ') ';
-}
-
-@counter-style markdown-plus-list-upper-roman-parens {
-  fallback: markdown-plus-list-decimal-parens;
-  system: extends upper-roman;
-  prefix: '(';
-  suffix: ') ';
-}
-
 .metadata-property.markdown-plus-property-owner.is-nested-expanded {
   flex-wrap: wrap;
 }
@@ -178,25 +110,29 @@ ol[data-markdown-plus-system] > li::marker {
 @media print {
   .markdown-plus-table caption,
   .markdown-plus-table thead {
-    break-after: avoid;
+    page-break-after: avoid;
   }
 }
 
 :is(.markdown-plus-bibliography, .markdown-plus-citation-preview) .csl-entry {
-  margin-block-end: var(--csl-entry-spacing, 0em);
-  break-inside: avoid;
+  margin-block-end: var(--csl-entry-spacing, 0);
+  page-break-inside: avoid;
 }
 :is(.markdown-plus-bibliography, .markdown-plus-citation-preview) .csl-hanging-indent > .csl-entry {
   padding-inline-start: 2em;
-  text-indent: -2em;
 }
+/* Pulls the first line back. */
 :is(.markdown-plus-bibliography, .markdown-plus-citation-preview)
-  .csl-entry:has(> .csl-left-margin) {
+  .csl-hanging-indent
+  > .csl-entry:not(.markdown-plus-labelled-entry)::before {
+  content: '';
+  margin-inline-start: -2em;
+}
+:is(.markdown-plus-bibliography, .markdown-plus-citation-preview) .markdown-plus-labelled-entry {
   display: grid;
   grid-template-columns: var(--csl-label-width, 3ch) minmax(0, 1fr);
   gap: 0.5em;
   padding-inline-start: 0;
-  text-indent: 0;
 }
 .markdown-plus-citation-link {
   color: inherit;
@@ -230,7 +166,7 @@ body {
   );
 }
 /* Obsidian's cells keep the line breaks of the HTML, which adds empty lines around blocks. */
-.markdown-plus-table :is(td, th):has(> :is(p, ul, ol, pre, blockquote)) {
+.markdown-plus-table [data-markdown-plus-blocks] {
   --table-white-space: normal;
   > :first-child {
     margin-block-start: 0;
@@ -296,7 +232,7 @@ code.markdown-plus-code-rows {
   height: 1.5em;
   margin-inline-end: 0.3em;
   padding-inline: 0.3em;
-  border: 1px solid currentColor;
+  border: 1px solid currentcolor;
   border-radius: 1em;
   color: var(--text-accent);
   font-family: var(--font-interface);
@@ -362,7 +298,7 @@ li[data-markdown-plus-code-note].is-active {
   overflow-wrap: anywhere;
 }
 /* A theorem's name is a heading in the note, but not a section heading on the page. */
-.markdown-rendered :is(h1, h2, h3, h4, h5, h6):has([data-markdown-plus-theorem-title]),
+.markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-markdown-plus-theorem-heading],
 .markdown-rendered p[data-markdown-plus-theorem-title] {
   margin-block: 0 0.25em;
   color: inherit;
@@ -395,17 +331,17 @@ li[data-markdown-plus-code-note].is-active {
 }
 .markdown-plus-tab-list > [aria-selected='true'] {
   color: var(--text-accent);
-  border-bottom: 2px solid currentColor;
+  border-bottom: 2px solid currentcolor;
 }
 .panel-tabset > [data-markdown-plus-tab-active='false'] {
   display: none;
 }
 @media print {
   .panel-tabset > .markdown-plus-tab-list {
-    display: none !important;
+    display: none;
   }
   .panel-tabset > .markdown-plus-tab-panel {
-    display: block !important;
+    display: block;
   }
 }
 [data-markdown-plus-equation-number] {
@@ -413,7 +349,7 @@ li[data-markdown-plus-code-note].is-active {
   align-items: center;
   gap: 1em;
 }
-[data-markdown-plus-equation-number] > mjx-container {
+[data-markdown-plus-equation-number] > :not(span) {
   flex: 1;
   min-width: 0;
 }
@@ -425,9 +361,10 @@ li[data-markdown-plus-code-note].is-active {
 [data-markdown-plus-relative-image]:not([data-markdown-plus-relative-image='resizable'][width]) {
   width: 100%;
 }
-[data-markdown-plus-relative-image='resizable'][width] {
-  max-width: none !important;
-  height: auto !important;
+:is(.markdown-source-view.mod-cm6, .markdown-preview-view, .markdown-rendered)
+  img[data-markdown-plus-relative-image='resizable'][width] {
+  max-width: none;
+  height: auto;
 }
 [data-markdown-plus-image-width] img {
   width: 100%;
@@ -438,34 +375,8 @@ li[data-markdown-plus-code-note].is-active {
 }
 
 /* A paragraph embedded in a sentence continues that sentence. Lists, tables and other blocks don't. */
-.markdown-plus-inline-embed:not(
-  :has(
-    ul,
-    ol,
-    table,
-    pre:not(.frontmatter),
-    blockquote,
-    img,
-    .math-block,
-    .callout,
-    .internal-embed,
-    p ~ p
-  )
-),
-.markdown-plus-inline-embed:not(
-    :has(
-      ul,
-      ol,
-      table,
-      pre:not(.frontmatter),
-      blockquote,
-      img,
-      .math-block,
-      .callout,
-      .internal-embed,
-      p ~ p
-    )
-  )
+.markdown-plus-inline-embed:not([data-markdown-plus-block-embed]),
+.markdown-plus-inline-embed:not([data-markdown-plus-block-embed])
   :is(.markdown-embed-content, .markdown-preview-view, .markdown-rendered, p) {
   display: inline;
   margin: 0;
@@ -503,42 +414,14 @@ li[data-markdown-plus-code-note].is-active {
 .markdown-plus-inline-embed > .markdown-embed-title {
   display: none;
 }
-.markdown-plus-inline-embed:not(
-    :has(
-      ul,
-      ol,
-      table,
-      pre:not(.frontmatter),
-      blockquote,
-      img,
-      .math-block,
-      .callout,
-      .internal-embed,
-      p ~ p
-    )
-  )
-  > .markdown-embed-link {
+.markdown-plus-inline-embed:not([data-markdown-plus-block-embed]) > .markdown-embed-link {
   display: inline-flex;
   inset: auto;
   padding: 0;
   background: var(--background-primary);
   opacity: 0;
 }
-.markdown-plus-inline-embed:not(
-    :has(
-      ul,
-      ol,
-      table,
-      pre:not(.frontmatter),
-      blockquote,
-      img,
-      .math-block,
-      .callout,
-      .internal-embed,
-      p ~ p
-    )
-  ):hover
-  > .markdown-embed-link {
+.markdown-plus-inline-embed:not([data-markdown-plus-block-embed]):hover > .markdown-embed-link {
   opacity: 1;
 }
 
@@ -563,33 +446,25 @@ li[data-markdown-plus-code-note].is-active {
   .markdown-plus-margin-notes .markdown-plus-margin-note:not(.internal-embed *) {
     display: block;
   }
-  .markdown-plus-margin-notes
-    :is(
-      .footnotes li:has(.markdown-plus-margin-source),
-      .footnotes:has(.markdown-plus-margin-only)
-    ):not(.internal-embed *) {
+  .markdown-plus-margin-notes [data-markdown-plus-in-margin]:not(.internal-embed *) {
     display: none;
   }
 }
 @media print {
-  .print > .markdown-preview-view:has(.markdown-plus-margin-note) {
+  .print > .markdown-preview-view[data-markdown-plus-margin] {
     padding-inline-end: 14rem;
   }
   .print .markdown-plus-margin-note:not(.internal-embed *) {
     display: block;
-    break-inside: avoid;
+    page-break-inside: avoid;
   }
-  .print
-    :is(
-      .footnotes li:has(.markdown-plus-margin-source),
-      .footnotes:has(.markdown-plus-margin-only)
-    ):not(.internal-embed *) {
+  .print [data-markdown-plus-in-margin]:not(.internal-embed *) {
     display: none;
   }
 }
 /* A float cannot start above an earlier one, so Obsidian's floating bullets would drop below a note. */
 .markdown-plus-margin-notes .markdown-preview-view .list-bullet,
-.print > .markdown-preview-view:has(.markdown-plus-margin-note) .list-bullet {
+.print > .markdown-preview-view[data-markdown-plus-margin] .list-bullet {
   float: none;
   position: absolute;
 }
@@ -605,7 +480,6 @@ li[data-markdown-plus-code-note].is-active {
   font-weight: var(--font-normal);
   line-height: var(--line-height-tight);
   text-align: start;
-  text-indent: 0;
   white-space: normal;
   overflow-wrap: anywhere;
 }

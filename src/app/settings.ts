@@ -1,6 +1,25 @@
 import { PluginSettingTab, Setting } from 'obsidian';
-import type { App } from 'obsidian';
+import type { App, SettingDefinitionControl } from 'obsidian';
 import type MarkdownPlus from './main';
+
+const definitions = [
+  {
+    name: 'Smart punctuation',
+    desc: 'Show curly quotes, long dashes and ellipses. Your file keeps what you typed.',
+    control: { type: 'toggle', key: 'smartPunctuation' },
+  },
+  {
+    name: 'Bibliography files',
+    desc: 'Paths in your vault, one per line. A note’s bibliography Property replaces this list.',
+    control: { type: 'textarea', key: 'bibliography' },
+  },
+  {
+    name: 'Citation style',
+    desc: 'apa, ieee, chicago, or the path of a CSL file in your vault. A note’s csl Property replaces this.',
+    control: { type: 'text', key: 'style' },
+  },
+] satisfies SettingDefinitionControl[];
+
 export class ExtensionSettings extends PluginSettingTab {
   constructor(
     app: App,
@@ -8,43 +27,37 @@ export class ExtensionSettings extends PluginSettingTab {
   ) {
     super(app, plugin);
   }
+  getSettingDefinitions() {
+    return definitions;
+  }
+  getControlValue(key: string): string | boolean {
+    const { smartPunctuation, citations } = this.plugin.settings;
+    if (key === 'smartPunctuation') return smartPunctuation;
+    return key === 'style' ? citations.style : citations.bibliography.join('\n');
+  }
+  async setControlValue(key: string, value: string | boolean) {
+    const { settings } = this.plugin;
+    if (typeof value === 'boolean') settings.smartPunctuation = value;
+    else if (key === 'style') settings.citations.style = value.trim() || 'apa';
+    else
+      settings.citations.bibliography = value
+        .split('\n')
+        .map((path) => path.trim())
+        .filter(Boolean);
+    await this.plugin.applySettings();
+  }
+  /** Obsidian 1.13 and later build the settings from the definitions instead. */
   display() {
     this.containerEl.empty();
-    new Setting(this.containerEl)
-      .setName('Smart punctuation')
-      .setDesc(
-        'Display typographic quotes, dashes and ellipses without changing source punctuation.',
-      )
-      .addToggle((toggle) =>
-        toggle.setValue(this.plugin.settings.smartPunctuation).onChange(async (value) => {
-          this.plugin.settings.smartPunctuation = value;
-          await this.plugin.applySettings();
-        }),
-      );
-    new Setting(this.containerEl)
-      .setName('Bibliography files')
-      .setDesc('Vault paths, one per line. A note’s bibliography Property overrides this list.')
-      .addTextArea((input) =>
-        input
-          .setValue(this.plugin.settings.citations.bibliography.join('\n'))
-          .onChange(async (value) => {
-            this.plugin.settings.citations.bibliography = value
-              .split('\n')
-              .map((p) => p.trim())
-              .filter(Boolean);
-            await this.plugin.applySettings();
-          }),
-      );
-    new Setting(this.containerEl)
-      .setName('Citation style')
-      .setDesc(
-        'apa, ieee, chicago, or the vault path of a local CSL file. A note’s csl Property overrides this.',
-      )
-      .addText((input) =>
-        input.setValue(this.plugin.settings.citations.style).onChange(async (value) => {
-          this.plugin.settings.citations.style = value.trim() || 'apa';
-          await this.plugin.applySettings();
-        }),
-      );
+    for (const { name, desc, control } of definitions) {
+      const setting = new Setting(this.containerEl).setName(name).setDesc(desc),
+        value = this.getControlValue(control.key),
+        change = (value: string | boolean) => this.setControlValue(control.key, value);
+      if (control.type === 'toggle')
+        setting.addToggle((input) => input.setValue(value === true).onChange(change));
+      else if (control.type === 'textarea')
+        setting.addTextArea((input) => input.setValue(String(value)).onChange(change));
+      else setting.addText((input) => input.setValue(String(value)).onChange(change));
+    }
   }
 }

@@ -32,18 +32,17 @@ function presentLayouts(
       n.classList.contains('markdown-plus-tab-panel'),
     );
     if (!panels.length || container.querySelector(':scope > .markdown-plus-tab-list')) continue;
-    const nav = container.ownerDocument.createElement('div');
-    nav.className = 'markdown-plus-tab-list';
-    nav.setAttribute('role', 'tablist');
-    nav.setAttribute('aria-label', container.getAttribute('title') || 'Sections');
+    const nav = createDiv({
+      cls: 'markdown-plus-tab-list',
+      attr: { role: 'tablist', 'aria-label': container.getAttribute('title') || 'Sections' },
+    });
     const tabs = panels.map((panel, i) => {
-      const tab = nav.ownerDocument.createElement('button');
       const id = `markdown-plus-tab-${encodeURIComponent(scope)}-${index}-${i}`;
-      tab.type = 'button';
-      tab.id = id;
-      tab.textContent = panel.dataset.markdownPlusTabTitle ?? '';
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-controls', id + '-panel');
+      const tab = createEl('button', {
+        text: panel.dataset.markdownPlusTabTitle ?? '',
+        type: 'button',
+        attr: { id, role: 'tab', 'aria-controls': id + '-panel' },
+      });
       patch.attribute(panel, 'id', id + '-panel');
       patch.attribute(panel, 'role', 'tabpanel');
       patch.attribute(panel, 'aria-labelledby', id);

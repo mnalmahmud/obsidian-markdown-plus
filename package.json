@@ -10,10 +10,10 @@
     "build": "pnpm run typecheck && node scripts/bundle.mjs",
     "test": "pnpm run data && node tests/run.mjs",
     "test:host": "pnpm run build && node tests/host/all.mjs",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --max-warnings 0 && stylelint styles.css --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm run format:check && pnpm run build && pnpm run lint && node tests/run.mjs",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run build && node tests/run.mjs",
     "clean": "node -e \"require('node:fs').rmSync('build',{recursive:true,force:true})\"",
     "release": "pnpm check && node scripts/release.mjs",
     "research:native": "pnpm run build && node tests/research/native.mjs",
@@ -27,7 +27,7 @@
     "@pointnet/cldr-spellout": "48.2.0",
     "citeproc": "2.4.63",
     "fflate": "0.8.3",
-    "string-width": "8.3.0",
+    "get-east-asian-width": "1.7.0",
     "yaml": "2.9.1"
   },
   "devDependencies": {
@@ -42,6 +42,8 @@
     "jsdom": "26.1.0",
     "obsidian": "1.14.4",
     "prettier": "3.9.10",
+    "stylelint": "17.16.0",
+    "stylelint-config-obsidianmd": "0.1.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0"
   },

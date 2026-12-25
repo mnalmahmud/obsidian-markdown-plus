@@ -1,5 +1,5 @@
 import { viewFeatures } from '../features/views';
-import { listCounterStyle } from '../document/lists';
+import { listMarker } from '../document/lists';
 import type { ReadingContext } from '../view/feature';
 import {
   generatedLinks,
@@ -24,17 +24,12 @@ interface ReadingOptions {
   sectionFor?: (node: HTMLElement) => { lineStart: number; lineEnd: number } | null;
   measureMarker?: (node: HTMLElement, text: string) => number | undefined;
 }
-const canvases = new WeakMap<Document, CanvasRenderingContext2D>();
+let canvas: CanvasRenderingContext2D | undefined;
 function width(element: HTMLElement, text: string): number | undefined {
-  const document = element.ownerDocument,
-    window = document.defaultView;
+  const window = element.ownerDocument.defaultView;
   if (!window || !('CanvasRenderingContext2D' in window)) return;
-  let canvas = canvases.get(document);
-  if (!canvas) {
-    canvas = document.createElement('canvas').getContext('2d') ?? undefined;
-    if (!canvas) return;
-    canvases.set(document, canvas);
-  }
+  canvas ??= createEl('canvas').getContext('2d') ?? undefined;
+  if (!canvas) return;
   const marker = window.getComputedStyle(element, '::marker'),
     font = window.getComputedStyle(element);
   canvas.font =
@@ -87,11 +82,14 @@ function documentKey(root: HTMLElement, node: HTMLElement) {
 function markerStyles({ registry, patch }: ReadingContext, options: ReadingOptions) {
   const gutters = new Map<HTMLElement, number>();
   /** The CSS list style, and the text that it shows. */
-  const counter = (ordinal: number, system: string, convention?: ListConvention) => {
-    const formatted = registry.format(ordinal, system);
-    const prefix = convention?.prefix ?? formatted.prefix,
-      suffix = convention?.suffix ?? formatted.suffix;
-    const text = prefix + formatted.text + suffix;
+  const counter = (
+    ordinal: number,
+    system: string,
+    convention?: ListConvention,
+    forced?: boolean,
+  ) => {
+    const marker = listMarker(ordinal, convention, registry, system, forced),
+      text = marker.prefix + marker.text + marker.suffix;
     const decimal = text === `${ordinal}. `;
     return { name: decimal ? 'decimal' : cssString(text), text };
   };
@@ -221,12 +219,11 @@ function presentLists(
     );
     if (!resolved) continue;
     const style = list.ownerDocument.defaultView?.getComputedStyle(list).listStyleType;
-    const ownDecimal =
-      resolved.list.numbering?.style === 'decimal' &&
-      style === listCounterStyle(resolved.list.numbering);
     const { context, numbering } = resolved.list;
+    // CSS has no style for markers such as `a)`.
+    const parenthesized = !!numbering && numbering.suffix !== '. ' && style === numbering.style;
     const preserve =
-      !context.forced && !ownDecimal && !!style && !['decimal', 'initial'].includes(style);
+      !context.forced && !parenthesized && !!style && !['decimal', 'initial'].includes(style);
     if (!preserve) patch.attribute(list, 'data-markdown-plus-system', context.system);
     const direction = context.dir;
     if (direction) {
@@ -245,7 +242,7 @@ function presentLists(
     });
     if (!preserve) {
       const counters = resolved.items.map(({ ordinal }) =>
-        counter(ordinal, context.system, numbering),
+        counter(ordinal, context.system, numbering, context.forced),
       );
       const window = list.ownerDocument.defaultView;
       // A style that the reader's CSS gives to one item wins, unless the note asks for a numeral.
