@@ -1,13 +1,13 @@
 ---
-title: Section numbers and contents
-description: Number your headings and add a table of contents.
+title: Number headings and add contents
+description: Number the headings of a note, list them in a table of contents, and refer to a section.
 ---
 
 import Result from '../../../components/Result.astro';
 
 ## Number the headings
 
-Add this to the note's Properties:
+Add `numberSections` and `sectionsDepth` to the note's Properties:
 
 ```md
 ---
@@ -28,11 +28,11 @@ sectionsDepth: -1
 
 <Result name="section-numbers" alt="Headings numbered 1 Introduction, 2 Methods, 2.1 Survey, 2.2 Interviews and 3 Results." />
 
-The numbers show in the note, in exported PDFs and in the Outline. Your headings stay the same in the file, so links to them keep working.
+The numbers show in the note, in the Outline and in exported PDFs. The headings in your file stay the same, so links to them keep working.
 
-`sectionsDepth` sets how many heading levels get a number. `-1` numbers all of them.
+`sectionsDepth` says how many heading levels get a number, and `-1` means all of them.
 
-To skip a heading, put `{-}` after it:
+If a heading should have no number, write `{-}` after it:
 
 ```md
 # Preface {-}
@@ -40,7 +40,7 @@ To skip a heading, put `{-}` after it:
 
 ## Add a table of contents
 
-Write `{{TOC}}` on its own line, or run **Insert contents list**.
+Write `{{TOC}}` on a line of its own, or run the command **Insert contents list**. The list follows your headings.
 
 ```md
 {{TOC}}
@@ -62,18 +62,18 @@ Write `{{TOC}}` on its own line, or run **Insert contents list**.
 | `{{TOC:2}}`   | Only level 2   |
 | `{{TOC:2-3}}` | Levels 2 and 3 |
 
-For a title or a numbered list, add a line above it:
+To give the list a title, or to number its entries, add a line above it:
 
 ```md
 {.numbered title="On this page"}
 {{TOC}}
 ```
 
-To leave a heading out of the contents, write `{.no_toc}` after it.
+If a heading should not be in the list, write `{.no_toc}` after it.
 
 ## Refer to a section
 
-Name the heading with an attribute, then refer to it with `@`.
+Name the heading in braces, then refer to that name with `@`.
 
 ```md
 ---
@@ -88,5 +88,5 @@ We describe the survey in [@sec:methods].
 <Result name="section-reference" alt="The heading 1 Methods, and a sentence that ends with a link reading Section 1." />
 
 :::note
-Obsidian counts `{#sec:methods}` as part of the heading's name, so its own search and heading links show it. To keep the name clean, put the attribute on the line above the heading.
+Obsidian's search and heading links show `{#sec:methods}` as part of the heading. To avoid that, write it on the line above the heading instead.
 :::

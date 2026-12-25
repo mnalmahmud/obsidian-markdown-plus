@@ -1,9 +1,9 @@
 ---
 title: Note Properties
-description: All Properties that Markdown Plus reads.
+description: Every Property that Markdown Plus uses.
 ---
 
-Add these to the Properties of a note. They only affect that note.
+Add any of these to a note's Properties. They change only that note.
 
 ## Numbers and contents
 
@@ -23,7 +23,7 @@ Add these to the Properties of a note. They only affect that note.
 | -------------- | ---------------------------------- | ------------------------------------------------------------ |
 | `bibliography` | A path, or a list of paths         | The bibliography files, starting from the vault's top folder |
 | `csl`          | `apa`, `ieee`, `chicago` or a path | The citation style                                           |
-| `nocite`       | `'@key'` or `'@*'`                 | Lists sources that you didn't cite                           |
+| `nocite`       | `'@key'` or `'@*'`                 | Also lists sources that you didn't cite                      |
 | `footnotes`    | `margin`                           | Puts footnotes in the margin                                 |
 
 ## Language
@@ -46,7 +46,7 @@ Change the word before a number, such as “Figure”.
 | `secPrefix`                                                                                            | Sections             |
 | `thmPrefix`, `lemPrefix`, `corPrefix`, `prpPrefix`, `cnjPrefix`, `defPrefix`, `exmPrefix`, `exrPrefix` | Theorems and similar |
 
-Use a list for one and for several: `figPrefix: [Abbildung, Abbildungen]`.
+To give one word for a single figure and one for several, write both: `figPrefix: [Abbildung, Abbildungen]`.
 
 | Property   | Changes the title of |
 | ---------- | -------------------- |
@@ -54,4 +54,4 @@ Use a list for one and for several: `figPrefix: [Abbildung, Abbildungen]`.
 | `lotTitle` | `\listoftables`      |
 | `lolTitle` | `\listoflistings`    |
 
-An empty title removes it.
+Leave the value empty to show no title.

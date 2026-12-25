@@ -1,11 +1,11 @@
 ---
-title: Languages and numerals
-description: Show lists and footnotes in the numerals of your language.
+title: Use your language’s numerals
+description: Show lists, footnotes and labels in the numerals and words of your language.
 ---
 
 import Result from '../../../components/Result.astro';
 
-Set a language, and list numbers, footnotes and labels use its numerals. The numbers in your file stay the same.
+Set a language, and lists, footnotes and figure numbers use its numerals. The numbers in your file stay the same.
 
 ```md
 ::: {lang=bn}
@@ -32,7 +32,7 @@ dir: rtl
 
 ## Choose a numeral system
 
-Add `-u-nu-` and the name of a system to the language.
+A language can have several numeral systems. To choose one, add `-u-nu-` and its name to the language.
 
 | You write              | Twelve looks like |
 | ---------------------- | ----------------- |
@@ -45,11 +45,11 @@ Add `-u-nu-` and the name of a system to the language.
 
 The names come from the [Unicode list of numbering systems](https://www.unicode.org/reports/tr35/tr35-numbers.html#Numbering_Systems).
 
-If a numeral looks wrong or missing, run **Show Markdown diagnostics** to see which system is used. The font must contain the characters.
+If a numeral shows as a box, your font doesn't have that character. To see which system a note uses, run **Show Markdown diagnostics**.
 
-## Labels in your language
+## Change the word “Figure”
 
-Words such as “Figure” are in English. Change them in Properties:
+The words before numbers are in English. Set your own in the Properties:
 
 ```md
 ---
@@ -64,4 +64,4 @@ Siehe [[#^fig-ablauf]].
 
 <Result name="translated-label" alt="An image with a German caption, and a German sentence with a link to it that reads Abbildung 1." />
 
-[Note Properties](../../reference/note-properties/#labels) lists the Property for each kind.
+[Note Properties](../../reference/note-properties/#labels) lists the Property for tables, equations and all other kinds.

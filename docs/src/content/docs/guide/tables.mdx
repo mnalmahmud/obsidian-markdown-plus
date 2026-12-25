@@ -1,13 +1,15 @@
 ---
-title: Tables
-description: Merge cells, add captions, and put lists or several lines in a cell.
+title: Build tables
+description: Merge cells, add a caption, and put lists or several lines in a cell.
 ---
 
 import Result from '../../../components/Result.astro';
 
+Normal Obsidian tables hold one line per cell. Here is how to do more.
+
 ## Merge cells
 
-In a normal table, write `^` to join a cell with the one above it. Write `<` to join it with the one on its left.
+Write `^` in a cell to join it with the one above. Write `<` to join it with the one on its left.
 
 ```md
 | Region | Year | Visits |
@@ -19,17 +21,17 @@ In a normal table, write `^` to join a cell with the one above it. Write `<` to 
 
 <Result name="merged-cells" alt="A table in which North covers two rows and Total covers two columns." />
 
-The joined cells must form a rectangle. To show the character itself, write `\<` or `\^`.
+Joined cells must form a rectangle. While you edit the table in Live Preview, all of its cells show, so you can still change them.
 
-While you edit the table in Live Preview, it shows all of its cells.
+To show one of these characters in a cell, write `\<` or `\^`.
 
 ## Add a caption and a number
 
-Write a `Table:` line next to the table, and give it a name that starts with `tbl-`. See [Figures and references](../figures/#add-a-caption).
+Write a `Table:` line below the table, and name the table with `^tbl-`. [Number figures and tables](../figures/#add-a-caption) has an example.
 
-## Lists and paragraphs in a cell
+## Put lists and paragraphs in a cell
 
-A grid table can hold anything in a cell: lists, several paragraphs or code. Draw it with `+`, `-` and `|`.
+Draw the table with `+`, `-` and `|`. Its cells can then hold lists, several paragraphs or code. This is called a grid table.
 
 ```md
 +-----------+----------------------+
@@ -44,11 +46,11 @@ A grid table can hold anything in a cell: lists, several paragraphs or code. Dra
 
 <Result name="grid-table" alt="A table with a list of two items in one cell and bold text in another." />
 
-The line of `=` separates the header. To add a footer, put `=` lines above and below the last row.
+The `=` line ends the header. For a footer, put an `=` line above and below the last row.
 
-## Several lines in a cell
+## Put long text in a cell
 
-A multiline table is easier to type when cells only hold long text. Line the text up with the dashes, and put a blank line between rows.
+When cells hold only text, this form is easier to type. Line the text up with the dashes, and leave a blank line between rows.
 
 ```md
 ---------------------------------------
@@ -64,5 +66,5 @@ Published   Everyone can see it.
 <Result name="multiline-table" alt="A table with two rows, Draft and Published, with the description of Draft on two lines." />
 
 :::tip
-You can show the value of one table cell inside a sentence, and it follows the table when the table changes. See [Reuse content](../reuse/#a-value-from-a-table).
+You can show the value of a cell in a sentence. When the table changes, the sentence changes too. See [Reuse values and text](../reuse/#a-value-from-a-table).
 :::

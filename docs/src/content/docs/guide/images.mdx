@@ -1,13 +1,13 @@
 ---
-title: Images
-description: Set image sizes relative to the page and turn images into figures.
+title: Size images
+description: Give images a size that fits the page, and add captions.
 ---
 
 import Result from '../../../components/Result.astro';
 
-## Relative sizes
+## Fit an image to the page
 
-Obsidian sets image widths in pixels. Markdown Plus also accepts sizes that adapt to the page.
+Obsidian sets the width of an image in pixels. With Markdown Plus you can also write a part of the text's width, so the image fits a wide pane, a phone and a PDF.
 
 ```md
 ![[flow.svg|60%]]
@@ -15,15 +15,16 @@ Obsidian sets image widths in pixels. Markdown Plus also accepts sizes that adap
 
 <Result name="image-size" alt="An image that takes up 60 percent of the text's width." />
 
-You can use `%`, `em`, `rem`, `ch` and `vw`. The size also works after a caption, as in `![[flow.svg|How it works|60%]]`, and in a Markdown image, as in `![How it works|60%](flow.svg)`.
+- To add a caption too, put the size after it: `![[flow.svg|How it works|60%]]`.
+- In a Markdown image, write it as `![How it works|60%](flow.svg)`.
+- Drag the image's handle to change its size. It stays in percent.
+- Select the image and press **0** to remove its size.
 
-When you drag an image's resize handle in Obsidian, it keeps the unit you chose. Press **0** on a selected image to remove its size.
+Besides `%`, you can use `em`, `rem`, `ch` and `vw`.
 
-## Captions and numbers
+## Add a caption
 
-Add a block ID that starts with `fig-` to get a numbered caption. See [Figures and references](../figures/).
-
-A Markdown image on its own line gets a caption without a number:
+A Markdown image on its own line shows its text as a caption:
 
 ```md
 ![The review process](flow.svg)
@@ -31,6 +32,8 @@ A Markdown image on its own line gets a caption without a number:
 
 <Result name="image-caption" alt="An image with the caption The review process below it." />
 
-## Images side by side
+For a caption with a number, such as “Figure 1”, see [Number figures and tables](../figures/).
 
-Put them in a container with `layout-ncol`. See [Layout](../layout/#grids).
+## Put images side by side
+
+Put them in a [grid](../layout/#grids). They can also share [one caption](../figures/#group-several-images).

@@ -1,0 +1,104 @@
+---
+title: Write your first report
+description: Build a short report with a figure, a table, a citation and a PDF. It takes about ten minutes.
+---
+
+import Result from '../../components/Result.astro';
+import focus from '../../../examples/focus.svg?url&no-inline';
+import references from '../../../examples/references.bib?url&no-inline';
+
+In this lesson you write a one-page report. At the end, its figure and table have numbers, its source is cited, and you have a PDF to share. [Install the plugin](../getting-started/) first.
+
+## Before you start
+
+Save these two sample files in your vault:
+
+- <a href={focus} download="focus.svg">focus.svg</a>, a small chart
+- <a href={references} download="references.bib">references.bib</a>, a bibliography with two sources
+
+Then create a note named “Breaks at work”.
+
+## 1. Add a figure
+
+Type this in the note:
+
+```md
+# Do short breaks help?
+
+![[focus.svg|Focus during the day]] ^fig-focus
+
+People who take breaks stay focused for longer, as [[#^fig-focus]] shows.
+```
+
+<Result name="report-figure" alt="A heading, a chart with the caption Figure 1: Focus during the day, and a sentence with a link that reads Figure 1." />
+
+The text after `|` is the caption. `^fig-focus` is the figure's name, and `fig-` tells the plugin to number it. The link to that name shows the number.
+
+:::tip
+Type `[[#^` and Obsidian suggests the names in your note, so you don't need to remember them.
+:::
+
+## 2. Add a table
+
+Add this below:
+
+```md wrap
+| Team    | Breaks | Tasks |
+| ------- | ------ | ----: |
+| Sales   | No     | 41    |
+| ^       | Yes    | 52    |
+| Support | No     | 38    |
+| ^       | Yes    | 47    |
+
+Table: Tasks finished in one week
+
+^tbl-tasks
+
+With breaks, the sales team finished ![[#^tbl-tasks:Sales.Yes.Tasks]] tasks.
+```
+
+<Result name="report-table" alt="A table in which Sales and Support each cover two rows, the caption Table 1: Tasks finished in one week, and the sentence: With breaks, the sales team finished 52 tasks." />
+
+Three things happen here:
+
+- `^` in a cell joins it with the cell above.
+- The `Table:` line becomes the caption, and `^tbl-tasks` numbers the table.
+- The last line takes 52 from the table. Change the number in the table, and the sentence changes too.
+
+## 3. Cite a source
+
+Add a Property named `bibliography` to the note, with the value `references.bib`. Then add a sentence that cites a source:
+
+```md
+---
+bibliography: references.bib
+---
+
+Earlier research found the same [@smith2024, p. 12].
+```
+
+<Result name="report-citation" alt="A sentence that ends with (Smith, 2024, p. 12), and the full source below it." />
+
+Type `@` to choose from the sources in the file. The list of sources appears at the end of the note by itself.
+
+## 4. See the numbers change
+
+Put a second figure **above** the first one:
+
+```md
+![[focus.svg|A copy of the chart|40%]] ^fig-copy
+```
+
+The new figure is now Figure 1. The old one became Figure 2, and so did the link to it. Delete the copy, and the numbers go back.
+
+## 5. Export a PDF
+
+Open the note's **More options** menu and choose **Export to PDF**. The PDF has the same numbers, links and sources as your note.
+
+## What you learned
+
+You can now number a figure and a table, link to them, show a value from a table, and cite a source. That is enough for most reports.
+
+- Add [section numbers and a table of contents](../guide/sections/).
+- Cite in another [style](../guide/citations/#choose-a-style), such as IEEE or Chicago.
+- Keep the [cheat sheet](../cheat-sheet/) open while you write.

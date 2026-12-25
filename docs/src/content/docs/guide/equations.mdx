@@ -1,13 +1,13 @@
 ---
-title: Equations and theorems
-description: Number equations, theorems, definitions and proofs.
+title: Number equations and theorems
+description: Number equations, theorems and definitions, link to them, and write proofs.
 ---
 
 import Result from '../../../components/Result.astro';
 
 ## Number an equation
 
-Give the equation a block ID that starts with `eq-`.
+Name the equation with a block ID that starts with `eq-`. Links to it show its number.
 
 ```md
 $$E = mc^2$$
@@ -18,13 +18,13 @@ $$E = mc^2$$
 
 <Result name="equation" alt="The equation E = mc² with the number (1) on the right, and a sentence that starts with a link to it." />
 
-To number every equation in a note, add `autoEqnLabels: true` to its Properties.
+To number every equation in a note, without naming them, add `autoEqnLabels: true` to its Properties.
 
-You can also write the name as an attribute, `{#eq:energy}`, and refer to it with `[@eq:energy]`. Put it right after a one-line equation, or on the next line when the equation has several lines.
+You can also write the name in braces, `{#eq:energy}`, and refer to it with `[@eq:energy]`. Put it right after the equation, or on the next line if the equation has several lines.
 
 ## Theorems and definitions
 
-Use a callout with a title, and name it below.
+Write a callout with a title, and put its name below it.
 
 ```md
 > [!theorem] Pythagoras
@@ -37,6 +37,8 @@ Use a callout with a title, and name it below.
 
 <Result name="theorem" alt="A callout titled Theorem 1: Pythagoras, and a sentence that starts with the link Theorem 1." />
 
+The start of the name decides what it is called. Each kind counts on its own.
+
 | Start the name with | It is called |
 | ------------------- | ------------ |
 | `^thm-`             | Theorem      |
@@ -48,11 +50,9 @@ Use a callout with a title, and name it below.
 | `^exm-`             | Example      |
 | `^exr-`             | Exercise     |
 
-Each kind counts on its own.
+## Theorems without a box, and proofs
 
-## Plain theorems and proofs
-
-If you don't want a callout's box, use a container. Its first heading is the theorem's name, and you can leave it out.
+Use a [container](../layout/) instead of a callout. If its first line is a heading, that becomes the theorem's title.
 
 ```md
 ::: {#thm:sum}

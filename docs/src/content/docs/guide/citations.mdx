@@ -1,11 +1,11 @@
 ---
-title: Citations
-description: Cite sources from a bibliography file and list them automatically.
+title: Cite sources
+description: Cite from your bibliography file, and let the list of sources write itself.
 ---
 
 import Result from '../../../components/Result.astro';
 
-Cite a source by its key. The plugin formats the citation and builds the bibliography.
+Write a source's key after `@`. The plugin formats the citation, and lists the sources at the end of the note.
 
 ```md
 ---
@@ -20,11 +20,11 @@ Regular breaks help people focus [@smith2024, p. 12].
 
 ## Set it up
 
-1. Put your bibliography file in the vault. BibTeX, BibLaTeX and CSL JSON files work. Zotero and most reference managers can export one.
-2. Name the file in the note's `bibliography` Property, or for all notes in **Settings → Markdown Plus → Bibliography files**.
-3. Type `@` and pick a source.
+1. Export your sources from Zotero or another reference manager as BibTeX, BibLaTeX or CSL JSON, and put the file in your vault.
+2. Add its path to the note's `bibliography` Property. To use it in all notes, add it in **Settings → Markdown Plus → Bibliography files** instead.
+3. Type `@` in the note, and choose a source.
 
-Hover over a citation to see the full entry.
+Point at a citation to see the full source.
 
 ## Ways to cite
 
@@ -39,17 +39,17 @@ Hover over a citation to see the full entry.
 
 ## Choose a style
 
-Set the `csl` Property to `apa`, `ieee` or `chicago`. APA is the default. For any other style, download its `.csl` file from the [Zotero style repository](https://www.zotero.org/styles), put it in your vault and use its path:
+Citations use APA. For another style, set the `csl` Property to `ieee` or `chicago`. Thousands of other styles are in the [Zotero style repository](https://www.zotero.org/styles). Download one, put it in your vault, and use its path:
 
 ```yaml
 csl: styles/nature.csl
 ```
 
-With a style that uses notes, such as Chicago, citations become footnotes and share the numbering of your own footnotes.
+Some styles, such as Chicago, cite in footnotes. Those citations and your own footnotes are counted together.
 
-## Place the bibliography
+## Choose where the sources go
 
-The bibliography goes at the end of the note. To put it somewhere else, add this block there:
+The sources are listed at the end of the note. To list them somewhere else, add this there:
 
 ```md
 ::: {#refs}
@@ -59,8 +59,8 @@ The bibliography goes at the end of the note. To put it somewhere else, add this
 :::
 ```
 
-To also list sources that you didn't cite, name them in the `nocite` Property, or use `nocite: '@*'` for the whole file.
+To list sources that you didn't cite, name them in the `nocite` Property. `nocite: '@*'` lists the whole file.
 
 :::tip
-A key that isn't in your file stays visible as you wrote it, so mistakes are easy to spot.
+If a citation still shows as `[@key]`, that key isn't in your file. Check its spelling.
 :::

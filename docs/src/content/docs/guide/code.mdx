@@ -1,11 +1,11 @@
 ---
-title: Code blocks
-description: Add line numbers, file names, highlighted lines and notes to code.
+title: Explain code
+description: Add line numbers, a file name, highlighted lines and notes to a code block.
 ---
 
 import Result from '../../../components/Result.astro';
 
-Add options in braces after the language.
+Write options in braces after the language of a code block.
 
 ````md
 ```python {.numberLines filename="greet.py" emphasize-lines="2"}
@@ -24,13 +24,13 @@ print(greet("Ada"))
 | `startFrom="7"`           | Starts the line numbers at 7                               |
 | `filename="greet.py"`     | Shows a file name above the code                           |
 | `emphasize-lines="2,4-5"` | Highlights lines, always counted from the top of the block |
-| `.lineAnchors`            | Adds a link target to each line in Reading View and PDFs   |
+| `.lineAnchors`            | Adds a link target to each line in Reading view and PDFs   |
 
-Copying the code leaves out the numbers.
+When you copy the code, the line numbers stay out.
 
-## Explain lines of code
+## Add notes to lines
 
-End a line with a number in angle brackets. Explain it in a numbered list right below the code.
+End a line with a number in angle brackets, and explain it in a numbered list right below the code.
 
 ````md
 ```python
@@ -44,11 +44,11 @@ print(sys.argv)  # <2>
 
 <Result name="code-notes" alt="A code block with a small 1 and 2 at the end of its lines, and a list with an explanation for each." />
 
-Point at a number to highlight its explanation. The marker can follow a comment sign, or stand alone in languages without comments: `{"a": 1} <1>`.
+Point at a number to highlight its note. In a language without comments, leave out the comment sign: `{"a": 1} <1>`.
 
 ## Number a code block
 
-Name it with `^lst-` and give it a caption:
+Write a `Listing:` line below the code, and name the code with `^lst-`. You can then link to it by number.
 
 ````md
 ```js

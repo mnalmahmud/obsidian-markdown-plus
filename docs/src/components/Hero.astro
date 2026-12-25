@@ -1,0 +1,21 @@
+---
+import { LinkButton } from '@astrojs/starlight/components';
+import Result from './Result.astro';
+
+/** The home page's title, with what the plugin does beside it. */
+const { title, hero } = Astro.locals.starlightRoute.entry.data;
+---
+
+<div class="home-title">
+  <div>
+    <h1 id="_top" data-page-title>{title}</h1>
+    <p>{hero?.tagline}</p>
+    <div class="buttons">
+      {hero?.actions.map(({ link, text, variant }) => <LinkButton href={link} {variant}>{text}</LinkButton>)}
+    </div>
+  </div>
+  <Result
+    name="home"
+    alt="A note with a formatted citation, a link that reads Figure 1, a numbered figure, a table with merged cells and a caption, a sentence with the total from the table, and a bibliography."
+  />
+</div>

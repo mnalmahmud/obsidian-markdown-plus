@@ -1,0 +1,20 @@
+---
+import Default from '@astrojs/starlight/components/EditLink.astro';
+import { Icon } from '@astrojs/starlight/components';
+
+const { editUrl, entry } = Astro.locals.starlightRoute;
+const issue = editUrl?.href.replace(
+  /\/edit\/.*/,
+  '/issues/new?' + new URLSearchParams({ title: `Documentation: ${entry.data.title}` }),
+);
+---
+
+<Default><slot /></Default>
+{
+  issue && (
+    <a href={issue} class="report-link print:hidden">
+      <Icon name="warning" size="1.2em" />
+      Report a problem
+    </a>
+  )
+}

@@ -1,13 +1,15 @@
 ---
-title: Layout
-description: Place content in columns, grids and tabs.
+title: Arrange a page
+description: Put content in columns, grids and tabs.
 ---
 
 import Result from '../../../components/Result.astro';
 
-A container starts with `:::` and options in braces, and ends with `:::`. Anything can go inside, including links, callouts and embeds.
+To arrange content, put it in a **container**. A container starts with `:::` and options in braces, and ends with `:::`. It can hold anything, including links, callouts and embeds.
 
 ## Columns
+
+Put each column in a container of its own, and all of them in a `.columns` container.
 
 ```md
 :::: {.columns}
@@ -29,13 +31,11 @@ Split the note by topic, and connect the parts with links.
 
 <Result name="columns" alt="Two columns of text, the left one narrower than the right one." />
 
-The outer container has one more colon than the inner ones, so you can see which end belongs to it. In a narrow pane, the columns move below each other.
-
-A width can use `%`, `px`, `em`, `rem`, `ch` or `vw`.
+The outer container has four colons, so you can see which end belongs to it. In a narrow pane, the columns move below each other.
 
 ## Grids
 
-`layout-ncol` places blocks in columns of the same width. Leave a blank line between the blocks.
+In a grid, all columns have the same width. Set how many you want with `layout-ncol`, and leave a blank line between the blocks.
 
 ```md
 ::: {layout-ncol=2}
@@ -51,7 +51,7 @@ A width can use `%`, `px`, `em`, `rem`, `ch` or `vw`.
 
 ## Tabs
 
-Each heading inside `.panel-tabset` becomes a tab.
+Inside a `.panel-tabset` container, each heading becomes a tab.
 
 ```md
 ::: {.panel-tabset}
@@ -69,11 +69,11 @@ Press **Cmd+P** to open the command palette.
 
 <Result name="tabs" alt="Two tabs named Windows and macOS, with the text for Windows visible." />
 
-Use the arrow keys to move between tabs. Links to a heading open its tab. In a PDF, all tabs are printed below each other.
+Click a tab or use the arrow keys. A link to a heading opens its tab. A PDF shows all tabs below each other.
 
 ## Your own styles
 
-Give a container any class, and style it with a [CSS snippet](https://help.obsidian.md/snippets):
+Give a container a name of your own, and define how it looks in a [CSS snippet](https://help.obsidian.md/snippets):
 
 ```md
 ::: {.summary}

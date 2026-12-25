@@ -1,15 +1,15 @@
 ---
-title: Footnotes and margin notes
-description: Write inline notes, place notes in the margin, and move text with its footnotes.
+title: Place and edit footnotes
+description: Put footnotes in the margin or anywhere in the note, and copy text together with its footnotes.
 ---
 
 import Result from '../../../components/Result.astro';
 
-Markdown Plus works with Obsidian's own footnotes. It shows their final numbers in Live Preview, and adds the features below.
+Write footnotes the way you do in Obsidian. While you edit, they show the numbers that readers will see. Markdown Plus also lets you choose where they go.
 
-## Notes in the margin
+## Put footnotes in the margin
 
-Set `footnotes: margin` in Properties. Each note then stands beside the text it belongs to.
+Add `footnotes: margin` to the Properties. Each footnote then stands beside the text it belongs to.
 
 ```md
 ---
@@ -25,21 +25,21 @@ Most answers came in the first days.^[We sent one reminder.]
 
 <Result name="margin-notes" wide alt="Two sentences with small numbers, and the text of both notes in the margin beside them." />
 
-To move only some notes, leave the Property out and write `{.margin}` after them:
+To move only some footnotes, leave the Property out and write `{.margin}` after them:
 
 ```md
 The survey ran for six weeks[^dates]{.margin}.
 ```
 
-Margin notes need a wide pane. In a narrow pane and on a phone, they become normal footnotes at the end.
+This needs a wide pane. In a narrow pane or on a phone, the footnotes go to the end of the note as usual.
 
-:::note[Some notes always stay at the end]
-This applies to notes with a list, table, code block or another footnote in them, and to notes whose number is in a table, heading, quote, callout or container.
+:::note[Some footnotes always stay at the end]
+A footnote stays there when it holds a list, table, code block or another footnote, or when its number is in a table, heading, quote, callout or container.
 :::
 
-## Choose where footnotes go
+## Put footnotes under a heading
 
-Footnotes normally go to the end of the note. Add this block to place them somewhere else:
+Footnotes normally go to the end of the note. To show them somewhere else, add a `{#footnotes}` container there:
 
 ```md
 A claim[^source].
@@ -58,19 +58,17 @@ More text after the notes.
 
 <Result name="footnote-placement" alt="A sentence with a footnote, the footnote's text under the heading Notes, and more text under the heading Appendix." />
 
-## Move text with its footnotes
+## Copy text with its footnotes
 
-Copying text normally leaves its footnotes behind.
+When you copy text in Obsidian, its footnotes stay behind. To take them along:
 
-1. Select the text and run **Copy with footnotes**.
-2. In the other note, run **Paste with footnotes**.
+1. Select the text, right-click it and choose **Copy with footnotes**.
+2. In the other note, right-click and choose **Paste with footnotes**.
 
-The footnotes are added to the end of that note. If a name is already used there, the pasted one gets a new name.
+The footnotes go to the end of that note. If it already uses one of their names, the pasted footnote gets a new one.
 
-## Other commands
+## Edit footnotes
 
-- **Jump between footnote reference and text** takes you to the note's text and back.
-- **Rename footnote** changes a footnote's name everywhere in the note.
-- **Renumber footnotes** gives footnotes such as `[^7]` the numbers that readers see. Names such as `[^source]` stay.
-
-To add a footnote, use Obsidian's own **Insert footnote**.
+- **To change a name,** right-click the footnote and choose **Rename this footnote...**.
+- **To go to a footnote's text and back,** run **Jump between footnote reference and text**.
+- **To tidy up the numbers in your file,** run **Renumber footnotes**. `[^7]` then gets the number that readers see, and names such as `[^source]` stay.

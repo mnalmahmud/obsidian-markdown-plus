@@ -5,11 +5,13 @@ import type { ImageMetadata } from 'astro';
 /** What Obsidian shows for the example right above. `docs/screenshots.mjs` takes the pictures. */
 interface Props {
   name: string;
-  alt: string;
+  alt?: string;
   wide?: boolean;
   mode?: 'properties';
+  /** The picture is in another place of the page. */
+  elsewhere?: boolean;
 }
-const { name, alt } = Astro.props;
+const { name, alt, elsewhere } = Astro.props;
 const images = import.meta.glob<{ default: ImageMetadata }>('../assets/examples/*.webp', {
   eager: true,
 });
@@ -20,17 +22,19 @@ const image = (theme: string) => {
 };
 ---
 
-<figure class="result not-content">
-  <figcaption>Result</figcaption>
-  {
-    ['light', 'dark'].map((theme) => (
-      <Image
-        src={image(theme)}
-        alt={alt}
-        width={Math.round(image(theme).width / 2)}
-        densities={[1, 2]}
-        class={theme}
-      />
-    ))
-  }
-</figure>
+{
+  !elsewhere && (
+    <figure class="result not-content">
+      <figcaption>Result</figcaption>
+      {['light', 'dark'].map((theme) => (
+        <Image
+          src={image(theme)}
+          alt={alt ?? ''}
+          width={Math.round(image(theme).width / 2)}
+          densities={[1, 2]}
+          class={theme}
+        />
+      ))}
+    </figure>
+  )
+}

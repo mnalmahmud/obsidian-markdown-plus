@@ -3,13 +3,15 @@ title: Attributes and references
 description: Everything you can write in braces, and all forms of references with @.
 ---
 
-Attributes are options in braces. They can hold a name, classes and settings, in any order:
+Attributes are options in braces. They can hold a name (`#`), classes (`.`) and settings (`=`), in any order:
 
 ```md
 {#fig:flow .wide title="Overview"}
 ```
 
 ## Where to put them
+
+The place depends on what the attributes are for.
 
 | For                                        | Place                                                    |
 | ------------------------------------------ | -------------------------------------------------------- |
@@ -40,7 +42,7 @@ Attributes are options in braces. They can hold a name, classes and settings, in
 
 These classes work without any CSS: `.underline`, `.smallcaps`, `.align-left`, `.align-center`, `.align-right`, `.align-justify`, `.columns`, `.panel-tabset`, `.unnumbered` and `.numberLines`.
 
-Attributes that could run code, such as `onclick` or `style`, are never used. The braces then stay visible.
+For safety, attributes such as `onclick` and `style` are never used, and the braces stay visible.
 
 ## Classes for headings
 
@@ -51,6 +53,8 @@ Attributes that could run code, such as `onclick` or `style`, are never used. Th
 | `{.unnumbered .unlisted}` | Neither                      |
 
 ## References
+
+A reference points at something with a name in braces, and shows its number.
 
 | Write                      | Shows                                              |
 | -------------------------- | -------------------------------------------------- |
@@ -64,6 +68,6 @@ Attributes that could run code, such as `onclick` or `style`, are never used. Th
 
 The part before the colon is the kind: `fig`, `tbl`, `lst`, `eq`, `sec`, `thm`, `lem`, `cor`, `prp`, `cnj`, `def`, `exm` or `exr`.
 
-These references work inside one note. To refer to a target in another note, use a link such as `[[Report#^fig-flow]]`.
+These references work inside one note. For another note, use a link such as `[[Report#^fig-flow]]`.
 
-A reference stays visible as you wrote it when its target doesn't exist, when two targets have the same name, or when it mixes sources and numbered targets.
+A reference shows as you typed it when its name doesn't exist, when two things have that name, or when it mixes figures and sources.

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 220" width="620" height="220" font-family="sans-serif" font-size="16">
+<rect width="620" height="220" rx="10" fill="#f4f1fb"/>
+<path d="M60 180H590" stroke="#6b5b95" stroke-width="2"/>
+<path d="M90 60L250 75L410 72L570 80" fill="none" stroke="#7c5cbf" stroke-width="4"/>
+<path d="M90 60L250 95L410 130L570 155" fill="none" stroke="#3d9a7d" stroke-width="4"/>
+<g fill="#4b3f6b" text-anchor="middle"><text x="90" y="204">9:00</text><text x="250" y="204">11:00</text><text x="410" y="204">14:00</text><text x="560" y="204">16:00</text></g>
+<text x="410" y="56" fill="#7c5cbf">With breaks</text><text x="410" y="116" fill="#2c7a62">Without breaks</text>
+</svg>

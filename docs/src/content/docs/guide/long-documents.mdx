@@ -1,13 +1,13 @@
 ---
-title: Long documents
-description: Number by chapter, continue across notes, and list all figures.
+title: Write long documents
+description: Split a document into notes, number by chapter, and list all figures.
 ---
 
 import Result from '../../../components/Result.astro';
 
 ## Split a document into several notes
 
-Tell each note which one comes before it. Numbers then continue as if the notes were one document.
+Tell each note which one comes before it, and its numbers continue from there.
 
 ```yaml
 ---
@@ -15,15 +15,16 @@ continues: "[[Chapter 1]]"
 ---
 ```
 
-If Chapter 1 ends with Figure 4, this note starts with Figure 5. This works for figures, tables, equations, code, theorems and sections. When you add a figure to an earlier note, the later notes follow.
+If Chapter 1 ends with Figure 4, this note starts with Figure 5. When you add a figure to Chapter 1, this note follows.
 
-Footnotes, citations and example lists start again in every note. Settings such as `numberSections` belong to each note, so add them to all of them.
+- Figures, tables, equations, code, theorems and sections continue. Footnotes, citations and numbered examples start again in every note.
+- Other Properties, such as `numberSections`, don't carry over. Add them to every note.
 
-If numbers start at 1 when they shouldn't, run **Show Markdown diagnostics** in that note. It says why.
+If a note starts at 1 when it shouldn't, run **Show Markdown diagnostics** in it to see why.
 
 ## Number by chapter
 
-With `chapters: true`, figures start again in each chapter and include its number.
+With `chapters: true`, the figures of Chapter 2 are 2.1, 2.2 and so on.
 
 ```md
 ---
@@ -42,11 +43,11 @@ chapters: true
 
 <Result name="chapters" alt="Two chapters. The figure in the first is Figure 1.1, and the figure in the second is Figure 2.1." />
 
-A chapter is a level 1 heading. To use another level, set `chaptersDepth`.
+Each level 1 heading starts a chapter. To use another level, set `chaptersDepth`.
 
 ## List all figures and tables
 
-Write one of these on its own line:
+Write one of these on a line of its own:
 
 | You write         | It lists    |
 | ----------------- | ----------- |

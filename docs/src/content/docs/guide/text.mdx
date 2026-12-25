@@ -1,11 +1,15 @@
 ---
-title: Text formatting
-description: Superscript, subscript, styled text, and suggestions for changes.
+title: Format text
+description: Write superscripts and subscripts, style words, and suggest changes.
 ---
 
 import Result from '../../../components/Result.astro';
 
-## Superscript and subscript
+Obsidian already has bold, italics and highlights. Markdown Plus adds the formats below.
+
+## Write H₂O and m²
+
+Put `~` around text to lower it, and `^` to raise it.
 
 ```md
 Water is H~2~O, and the area is 25\ m^2^.
@@ -13,11 +17,11 @@ Water is H~2~O, and the area is 25\ m^2^.
 
 <Result name="scripts" alt="Water is H₂O, and the area is 25 m²." />
 
-A backslash and a space, as in `25\ m`, keeps two words on the same line.
+To keep two words on the same line, write a backslash before the space, as in `25\ m`.
 
-## Style a piece of text
+## Style some words
 
-Put text in brackets, and add a class in braces.
+Put the words in brackets, and write the style in braces after them.
 
 ```md
 Read the [safety rules]{.underline} first. The author is [Ada Lovelace]{.smallcaps}.
@@ -25,20 +29,20 @@ Read the [safety rules]{.underline} first. The author is [Ada Lovelace]{.smallca
 
 <Result name="spans" alt="The words safety rules are underlined, and Ada Lovelace is in small capitals." />
 
-`.underline` and `.smallcaps` work right away. Any other class uses your theme or your own [CSS snippet](https://help.obsidian.md/snippets).
+`.underline` and `.smallcaps` work right away. You can also use any other name and define how it looks in a [CSS snippet](https://help.obsidian.md/snippets).
 
 To style a whole block, put the braces on the line above it:
 
 ```md
 {.important}
-This paragraph gets the class.
+This whole paragraph gets the style.
 ```
 
 [Attributes and references](../../reference/attributes/) lists everything you can write in braces.
 
 ## Suggest changes
 
-Mark changes in a draft without losing the old text.
+Show what you would change in a draft, and keep the old text until someone decides.
 
 ```md
 The meeting is on {~~Monday~>Tuesday~~}{++ at noon++}.
@@ -55,8 +59,8 @@ Please bring {--all of--} your notes.{>>Is this still needed?<<}
 | `{>>text<<}`     | Comment              |
 | `{==text==}`     | Highlight            |
 
-When you decide, run **Accept revision** or **Reject revision** at the cursor or on a selection. **Accept all revisions in note** and **Reject all revisions in note** handle the whole note. You can undo each of them.
+To decide, put the cursor on a change and run **Accept revision at cursor or in selection** or **Reject revision at cursor or in selection**. To decide on all changes at once, run **Accept all revisions in note** or **Reject all revisions in note**. You can undo each of these.
 
-## Typographic punctuation
+## Show curly quotes and long dashes
 
-Turn on **Smart punctuation** in the settings to show curly quotes, long dashes and ellipses. Your file keeps the plain characters.
+Turn on **Smart punctuation** in **Settings → Markdown Plus**. Your notes then show curly quotes, long dashes and ellipses, and your files keep the characters you typed.

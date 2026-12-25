@@ -1,11 +1,11 @@
 ---
-title: Reuse content
-description: Write a value once and show it in any sentence or note.
+title: Reuse values and text
+description: Write a value once, and show it in any sentence or note.
 ---
 
 import Result from '../../../components/Result.astro';
 
-Obsidian embeds whole notes and blocks. Markdown Plus also embeds single values and sentences **inside** your text. When the source changes, every place that shows it changes too.
+Write a price, a date or a rule in one place, and show it wherever you need it. When you change it there, it changes everywhere. Unlike Obsidian's own embeds, these can stand **inside** a sentence.
 
 ## A Property
 
@@ -24,15 +24,15 @@ Version ![[#:version]] is out. A ticket costs ![[#:price.adult]], or ![[#:price.
 
 <Result name="property-values" alt="Version 2.1 is out. A ticket costs 12 €, or 8 € for students." />
 
-- Put a note's name first to read another note: `![[Prices#:price.adult]]`.
-- Use a dot to go into nested Properties, and a number to pick a list item: `![[Team#:members.0.name]]`.
-- A list shows its items with commas between them.
+- For a value from another note, put its name first: `![[Prices#:price.adult]]`.
+- For a value inside another one, write a dot. For an item of a list, write its number, starting at 0: `![[Team#:members.0.name]]`.
+- A whole list shows its items with commas between them.
 
-Type `![[Note#:` to see that note's Properties and their values.
+When you type `![[Note#:`, you can choose from that note's Properties and see their values.
 
 ## A value from a table
 
-Name the table, then write the row and the column.
+Name the table with `^tbl-`. Then write its name, the row and the column.
 
 ```md
 | Region | Year | Visits |
@@ -48,11 +48,11 @@ We had ![[#^tbl-visits:Total.Visits]] visits, and ![[#^tbl-visits:North.2025.Vis
 
 <Result name="table-values" alt="A table, and below it: We had 230 visits, and 120 of them were in the north last year." />
 
-A row's name is the text in its first column. If two rows have the same name, add another cell of the row, such as `North.2025.Visits`.
+A row's name is the text in its first column. If several rows have that name, add another cell of the row, as in `North.2025.Visits`.
 
 ## A sentence
 
-Embed a paragraph by its block ID in the middle of your text, and it reads as part of the sentence.
+When you embed a paragraph in the middle of a sentence, it becomes part of that sentence.
 
 ```md
 The limit is ![[Rules#^max]] per person.
@@ -60,11 +60,11 @@ The limit is ![[Rules#^max]] per person.
 
 <Result name="inline-embed" alt="The limit is two bags per person, with the words two bags coming from another note." />
 
-An embed on its own line keeps Obsidian's normal look.
+An embed on a line of its own looks the way it always does in Obsidian.
 
 ## Several blocks at once
 
-Write two block IDs with `..` between them to embed everything from the first to the last.
+To embed everything from one block to another, write both block IDs with `..` between them.
 
 ```md
 ![[Rules#^start..^end]]
@@ -72,12 +72,12 @@ Write two block IDs with `..` between them to embed everything from the first to
 
 <Result name="block-range" alt="An embed with three paragraphs from another note." />
 
-A link works the same way: `[[Rules#^start..^end]]` opens the note at the first block.
+You can link to them too. `[[Rules#^start..^end]]` opens the note at the first block.
 
-## Renaming is safe
+## When a name changes
 
-When you rename a Property, or change the name of a row or column, the embeds that use it are updated in every note. If a value can't be found, the text says **No value for** and the name.
+You can rename a Property, a row or a column in Obsidian, and every note that shows its value is updated. If a value can't be found, the text says **No value for** and its name.
 
 :::note
-These values need the plugin. In other apps, and on Obsidian Publish, they don't show.
+Other apps and Obsidian Publish can't show these values, because they need the plugin.
 :::

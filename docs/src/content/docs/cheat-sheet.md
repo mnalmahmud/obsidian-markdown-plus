@@ -3,22 +3,24 @@ title: Cheat sheet
 description: All Markdown Plus syntax on one page.
 ---
 
+Find what you want in the right column, and copy the left one. Each part links to the pages that explain it.
+
 ## Numbers and references
 
-| Write                                 | Get                            |
-| ------------------------------------- | ------------------------------ |
-| `![[a.png\|Caption]] ^fig-name`       | A numbered figure              |
-| `Table: Caption`, then `^tbl-name`    | A numbered table               |
-| `Listing: Caption`, then `^lst-name`  | A numbered code block          |
-| `$$…$$`, then `^eq-name`              | A numbered equation            |
-| `> [!theorem] Name`, then `^thm-name` | A numbered theorem             |
-| `[[#^fig-name]]`                      | A link that shows “Figure 1”   |
-| `[@fig:a; @fig:b]`                    | A reference to several targets |
-| `# Heading {-}`                       | A heading without a number     |
-| `{{TOC}}`, `{{TOC:2-3}}`              | A table of contents            |
-| `\listoffigures`                      | A list of all figures          |
+| Write                                 | Get                          |
+| ------------------------------------- | ---------------------------- |
+| `![[a.png\|Caption]] ^fig-name`       | A numbered figure            |
+| `Table: Caption`, then `^tbl-name`    | A numbered table             |
+| `Listing: Caption`, then `^lst-name`  | A numbered code block        |
+| `$$…$$`, then `^eq-name`              | A numbered equation          |
+| `> [!theorem] Name`, then `^thm-name` | A numbered theorem           |
+| `[[#^fig-name]]`                      | A link that shows “Figure 1” |
+| `[@fig:a; @fig:b]`                    | A link to several figures    |
+| `# Heading {-}`                       | A heading without a number   |
+| `{{TOC}}`, `{{TOC:2-3}}`              | A table of contents          |
+| `\listoffigures`                      | A list of all figures        |
 
-More: [Figures](../guide/figures/) · [Sections](../guide/sections/) · [Equations and theorems](../guide/equations/) · [Long documents](../guide/long-documents/)
+More: [Figures and tables](../guide/figures/) · [Headings](../guide/sections/) · [Equations and theorems](../guide/equations/) · [Long documents](../guide/long-documents/)
 
 ## Citations and footnotes
 
@@ -61,7 +63,7 @@ More: [Tables](../guide/tables/) · [Lists](../guide/lists/)
 
 More: [Text formatting](../guide/text/)
 
-## Reused content
+## Values and text from other places
 
 | Write                            | Get                                   |
 | -------------------------------- | ------------------------------------- |
@@ -70,7 +72,7 @@ More: [Text formatting](../guide/text/)
 | `![[Note#^id]]` in a sentence    | A paragraph as part of the sentence   |
 | `![[Note#^first..^last]]`        | All blocks from the first to the last |
 
-More: [Reuse content](../guide/reuse/)
+More: [Reuse values and text](../guide/reuse/)
 
 ## Images, code and layout
 
@@ -84,15 +86,15 @@ More: [Reuse content](../guide/reuse/)
 | `::: {layout-ncol=2}`       | A grid with two columns         |
 | `::: {.panel-tabset}`       | Tabs                            |
 
-More: [Images](../guide/images/) · [Code blocks](../guide/code/) · [Layout](../guide/layout/)
+More: [Images](../guide/images/) · [Code](../guide/code/) · [Columns, grids and tabs](../guide/layout/)
 
 ## Suggestions while you type
 
-| Type                 | Suggestions                            |
+| Type                 | You can choose from                    |
 | -------------------- | -------------------------------------- |
-| `@`                  | Sources and numbered targets           |
+| `@`                  | Sources and numbered figures           |
 | `(@`                 | Named examples                         |
 | `[[#^`               | Block IDs, from Obsidian               |
 | `![[Note#:`          | The note's Properties and their values |
 | `![[Note#^tbl-name:` | The table's rows and columns           |
-| `{.`                 | Classes                                |
+| `{.`                 | Styles and options                     |

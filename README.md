@@ -1,8 +1,8 @@
 # Markdown Plus
 
-The Markdown features [Obsidian](https://obsidian.md) is missing, written the way Obsidian writes things.
+Write reports, papers and manuals in [Obsidian](https://obsidian.md). Number figures, cite sources, merge table cells, and show a value anywhere in your text.
 
-**[Get started](https://mnalmahmud.github.io/obsidian-markdown-plus/getting-started/)** · **[Cheat sheet](https://mnalmahmud.github.io/obsidian-markdown-plus/cheat-sheet/)** · **[All guides](https://mnalmahmud.github.io/obsidian-markdown-plus/)**
+**[Install](https://mnalmahmud.github.io/obsidian-markdown-plus/getting-started/)** · **[Write your first report](https://mnalmahmud.github.io/obsidian-markdown-plus/first-report/)** · **[Cheat sheet](https://mnalmahmud.github.io/obsidian-markdown-plus/cheat-sheet/)** · **[All guides](https://mnalmahmud.github.io/obsidian-markdown-plus/)**
 
 You write this:
 
@@ -49,8 +49,8 @@ There is more: [lists](https://mnalmahmud.github.io/obsidian-markdown-plus/guide
 
 ## Good to know
 
-- **It works in every view.** Reading View, Live Preview and PDF export show the same numbers.
-- **Your text stays yours.** The plugin changes how a note looks. Only commands, Properties edits and renames change a file.
+- **It works in every view.** Reading view, Live Preview and exported PDFs show the same numbers.
+- **Your text stays as you wrote it.** The plugin changes how a note looks. It changes a file only when you run a command, edit Properties, or rename something that other notes show.
 - **It is private.** The plugin makes no network requests, collects nothing and needs no account.
 - **It has limits.** Other apps and Obsidian Publish show some of this syntax as text. See [Limits and problems](https://mnalmahmud.github.io/obsidian-markdown-plus/reference/limits/).
 
@@ -59,8 +59,8 @@ There is more: [lists](https://mnalmahmud.github.io/obsidian-markdown-plus/guide
 You need Obsidian 1.9.10 or later. The plugin is tested on desktop, but not yet on phones and tablets.
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/mnalmahmud/obsidian-markdown-plus/releases/latest).
-2. Put them in the folder `.obsidian/plugins/markdown-plus/` in your vault.
-3. Restart Obsidian, and turn on **Markdown Plus** under **Settings → Community plugins**.
+2. In **Settings → Community plugins**, click the folder icon next to **Installed plugins**. Create a folder named `markdown-plus` there, and move the files into it.
+3. Click **Reload plugins**, and turn on **Markdown Plus**.
 
 ## Help and contribute
 
