@@ -58,9 +58,11 @@ There is more: [lists](https://mnalmahmud.github.io/obsidian-markdown-plus/guide
 
 You need Obsidian 1.9.10 or later. The plugin is tested on desktop, but not yet on phones and tablets.
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/mnalmahmud/obsidian-markdown-plus/releases/latest).
-2. In **Settings → Community plugins**, click the folder icon next to **Installed plugins**. Create a folder named `markdown-plus` there, and move the files into it.
-3. Click **Reload plugins**, and turn on **Markdown Plus**.
+1. In Obsidian, open **Settings → Community plugins** and choose **Browse**.
+2. Search for **Markdown Plus**.
+3. Choose **Install**, then **Enable**.
+
+To install it by hand, put `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/mnalmahmud/obsidian-markdown-plus/releases/latest) in the folder `.obsidian/plugins/markdown-plus/` of your vault.
 
 ## Help and contribute
 
