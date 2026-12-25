@@ -59,5 +59,29 @@ export function installPageHelpers() {
     const rect = node.getBoundingClientRect();
     return rect.height > 0 && rect.top < outer.bottom && rect.bottom > outer.top;
   };
-  window.nativeTest = { all, wait, open, reading, editor, targets, labels, refs, defs, inView };
+  /** Obsidian 1.9 loses the last text when a note closes while an older save still runs. */
+  const restore = async (view, source) => {
+    const { path } = view.file;
+    const { cm } = view.editor;
+    // Without filters, or Obsidian's smart lists give the restored list items new numbers.
+    if (view.editor.getValue() !== source)
+      cm.dispatch({ changes: { from: 0, to: cm.state.doc.length, insert: source }, filter: false });
+    await wait(`the restored ${path} on disk`, async () => {
+      await view.save();
+      return (await app.vault.adapter.read(path)) === source;
+    });
+  };
+  window.nativeTest = {
+    all,
+    wait,
+    restore,
+    open,
+    reading,
+    editor,
+    targets,
+    labels,
+    refs,
+    defs,
+    inView,
+  };
 }

@@ -35,6 +35,8 @@ interface RenderHost {
   documents: DocumentService;
   matchesPreview?(path: string, element: HTMLElement, source: string): boolean;
   readSnapshot(path: string): Promise<{ source: string; dirty: boolean } | undefined>;
+  /** The link that a page preview shows. */
+  previewLink?(element: HTMLElement, path: string): string | undefined;
   resolveSection(document: DocumentModel, link: string): { from: number; to?: number } | undefined;
   renderMarkdown(
     source: string,
@@ -246,7 +248,10 @@ export class RenderedDocuments {
       element.closest<HTMLElement>('.markdown-preview-view') ??
       (lateCitations ? element : undefined);
     const embed = scope?.closest('.internal-embed');
-    const range = embed && this.host.resolveSection(document, embed.getAttribute('src') ?? '');
+    const link = embed
+      ? (embed.getAttribute('src') ?? '')
+      : scope && this.host.previewLink?.(scope, path);
+    const range = link === undefined ? undefined : this.host.resolveSection(document, link);
     const subsection =
       range &&
       (range.from !== 0 || (range.to ?? document.source.length) !== document.source.length);

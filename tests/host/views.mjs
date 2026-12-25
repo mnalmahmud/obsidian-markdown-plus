@@ -932,7 +932,57 @@ async function blockRanges(client) {
     });
     const view = app.workspace.activeLeaf.view;
     await wait('the first block', () => view.file === source && view.currentMode.getScroll() > 50);
-    return { before, after, reading };
+
+    // The preview of a link shows the same, and `..` suggests the other block IDs.
+    const { path } = file;
+    const target = view.contentEl;
+    const { x, y } = target.getBoundingClientRect();
+    const at = { bubbles: true, ctrlKey: true, metaKey: true, clientX: x + 5, clientY: y + 5 };
+    app.workspace.trigger('hover-link', {
+      event: new MouseEvent('mouseover', at),
+      source: 'preview',
+      hoverParent: view,
+      targetEl: target,
+      linktext: 'range-source#^a..^tbl-two',
+      sourcePath: path,
+    });
+    const hover = await wait('the preview of the range', () =>
+      [...document.querySelectorAll('.hover-popover')].some((popover) =>
+        [...popover.querySelectorAll('caption')].some((e) => e.textContent === 'Table 2: Two'),
+      ),
+    );
+    document.querySelectorAll('.hover-popover').forEach((popover) => popover.remove());
+    const editor = (await open(path, 'live')).editor;
+    const typed = '![[range-source#^a..^tbl';
+    editor.setValue(typed);
+    const suggest = app.workspace.editorSuggest.suggests.find((s) =>
+      s.onTrigger({ line: 0, ch: typed.length }, editor, file),
+    );
+    suggest.context = {
+      ...suggest.onTrigger({ line: 0, ch: typed.length }, editor, file),
+      editor,
+      file,
+    };
+    const items = await suggest.getSuggestions(suggest.context);
+    suggest.selectSuggestion(items[1]);
+    // A single block shows its number too.
+    editor.setValue(`${editor.getValue()}\n\n![[range-source#^tbl-two]]\n\n`);
+    editor.setCursor(4, 0);
+    const single = await wait('the number of one embedded table', () =>
+      [...editor.cm.contentDOM.querySelectorAll('.internal-embed')].some(
+        (embed) =>
+          embed.getAttribute('src').endsWith('#^tbl-two') &&
+          embed.querySelector('caption')?.textContent === 'Table 2: Two',
+      ),
+    );
+    return {
+      before,
+      after,
+      reading,
+      hover,
+      single,
+      suggested: [items.map(({ name }) => name), editor.getLine(0)],
+    };
   });
   const expected = (middle) => {
     const range = `One|${middle}1|Table 2: Two|1`;
@@ -942,6 +992,9 @@ async function blockRanges(client) {
     before: expected('Middle'),
     after: expected('Changed'),
     reading: expected('Changed'),
+    hover: true,
+    single: true,
+    suggested: [['^tbl-one', '^tbl-two'], '![[range-source#^a..^tbl-two]]'],
   });
 }
 async function propertyRenames(client) {
@@ -1490,8 +1543,7 @@ async function readingNumbering() {
     editor.undo();
     await wait('native Reading View to render the undo', () => bengaliStart() === 5);
   } finally {
-    if (editor.getValue() !== source) editor.setValue(source);
-    await sourceView.save();
+    await nativeTest.restore(sourceView, source);
     pane.detach();
   }
   return result;
@@ -1567,8 +1619,7 @@ async function liveNumbering() {
       restored: raw.editor.getValue() === source,
     };
   } finally {
-    if (editor.getValue() !== source) editor.setValue(source);
-    await view.save();
+    await nativeTest.restore(view, source);
   }
 }
 function checkLiveNumbering(result) {
@@ -1644,14 +1695,7 @@ async function checkNativeFootnoteHover(client) {
     await client.run(
       async (file, source) => {
         const view = app.workspace.activeLeaf.view;
-        if (view.file?.path !== file || view.editor.getValue() === source) return;
-        view.editor.undo();
-        if (view.editor.getValue() !== source) view.editor.setValue(source);
-        // An automatic save that already runs can write the old text after this one.
-        await nativeTest.wait('the restored note on disk', async () => {
-          await view.save();
-          return (await app.vault.adapter.read(file)) === source;
-        });
+        if (view.file?.path === file) await nativeTest.restore(view, source);
       },
       file,
       source,

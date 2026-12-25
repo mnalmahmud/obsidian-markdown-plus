@@ -1,4 +1,10 @@
-import { parseLinktext, resolveSubpath, type CachedMetadata, type Workspace } from 'obsidian';
+import {
+  parseLinktext,
+  resolveSubpath,
+  type CachedMetadata,
+  type Plugin,
+  type Workspace,
+} from 'obsidian';
 import { replaceMethod } from '../core/hooks';
 import type { DocumentModel, Span } from '../core/types';
 
@@ -28,10 +34,7 @@ export function resolveAnchor(
       .map((id) => resolveAnchor(model, '#' + id))
       .sort((a, b) => (a?.from ?? 0) - (b?.from ?? 0));
     if (!first || !last) return;
-    const to = Math.max(first.to!, last.to!),
-      // A table's block ID is on a line of its own, and may number the table.
-      id = /^\s*\^[\w-]+[ \t]*(?:\n|$)/.exec(model.source.slice(to));
-    return { from: first.from, to: to + (id?.[0].length ?? 0) };
+    return { from: first.from, to: Math.max(first.to!, last.to!) };
   }
   if (!subpath) return { from: 0, to: model.source.length };
   const location = (offset: number) => {
@@ -58,10 +61,36 @@ export function resolveAnchor(
     ),
   };
   const section = resolveSubpath(cache, subpath);
-  return section
-    ? {
-        from: section.start.offset,
-        to: section.end?.offset,
-      }
-    : undefined;
+  if (!section) return;
+  const to = section.end?.offset,
+    // A block ID on a line of its own may number the block.
+    id = section.type === 'block' && /^\s*\^[\w-]+[ \t]*(?:\r?\n|$)/.exec(model.source.slice(to));
+  return { from: section.start.offset, to: id ? to! + id[0].length : to };
+}
+
+/** The link that a page preview shows. Unlike an embed, the preview does not name it. */
+export function previewLinks(plugin: Plugin) {
+  const { workspace, metadataCache } = plugin.app,
+    links = new WeakMap<Element, string>();
+  let last: { linktext: string; sourcePath?: string } | undefined;
+  plugin.registerEvent(
+    workspace.on('hover-link' as 'quit', (hovered: unknown) => {
+      const { linktext, sourcePath } = hovered as NonNullable<typeof last>;
+      last = { linktext, sourcePath };
+    }),
+  );
+  return (element: HTMLElement, path: string): string | undefined => {
+    const popover = element.closest('.markdown-embed')?.closest('.hover-popover');
+    if (!popover) return;
+    if (!links.has(popover) && last) {
+      const { linktext, sourcePath = '' } = last,
+        target = parseLinktext(linktext).path;
+      if (
+        (target ? metadataCache.getFirstLinkpathDest(target, sourcePath)?.path : sourcePath) ===
+        path
+      )
+        links.set(popover, linktext);
+    }
+    return links.get(popover);
+  };
 }

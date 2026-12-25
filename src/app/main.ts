@@ -16,7 +16,7 @@ import { RenderedDocuments } from './controller';
 import { createEditorExtension, refreshExtendedMarkdown } from './editor';
 import { SourceUpdates } from './sources';
 import { navigateNativeLink, navigateSource, observeViewNavigation } from '../view/host-navigation';
-import { openFirstBlocks, resolveAnchor } from '../view/anchors';
+import { openFirstBlocks, previewLinks, resolveAnchor } from '../view/anchors';
 import { installNativeParser } from './parser';
 import { PreviousNotes } from './previous';
 import { editorAnalysis } from '../view/analysis';
@@ -117,6 +117,7 @@ export default class ExtendedMarkdown extends Plugin implements FeatureHost {
     documents: this.documents,
     matchesPreview: (path, element, source) => this.vault.matchesPreview(path, element, source),
     readSnapshot: (path) => this.vault.snapshot(path),
+    previewLink: previewLinks(this),
     resolveSection: resolveAnchor,
     renderMarkdown: (source, root, path, component) =>
       this.renderMarkdown(source, root, path, component),

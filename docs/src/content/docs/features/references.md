@@ -31,8 +31,6 @@ Give a block an Obsidian block ID that starts with one of these prefixes. The bl
 
 Put the ID after an image on the same line, or on its own line below any block. It can also end the caption line. Without such an ID, a `Figure: …` or `Listing: …` line is normal text. Each kind has its own sequence.
 
-When you embed one block from another note, as in `![[Note#^tbl-results]]`, its number shows only if the ID is on the same line as the block.
-
 ## Embeds inside a sentence
 
 ```md
@@ -47,9 +45,9 @@ A paragraph that you embed by its block ID inside other text reads as part of th
 ![[Rules#^start..^end]]
 ```
 
-Write two block IDs with `..` between them to embed both blocks and everything between them. The embed follows changes in the source note, and numbered figures, tables and footnotes keep the numbers they have there. For a range from the same note, leave out the note's name. A normal link such as `[[Rules#^start..^end]]` opens the note at the first block, but its hover preview does not show the range.
+Write two block IDs with `..` between them to embed both blocks and everything between them. The embed follows changes in the source note, and numbered figures, tables and footnotes keep the numbers they have there. For a range from the same note, leave out the note's name. A normal link such as `[[Rules#^start..^end]]` opens the note at the first block, and its hover preview shows the range.
 
-Both blocks need an ID. Type `![[Rules#^` and pick a block to let Obsidian add one. If Obsidian cannot find one of the IDs, the embed says so.
+Both blocks need an ID. Type `![[Rules#^` and pick a block to let Obsidian add one. After `..`, the suggestions list the IDs that the note already has. If Obsidian cannot find one of the IDs, the embed says so.
 
 ## Labels in attributes
 

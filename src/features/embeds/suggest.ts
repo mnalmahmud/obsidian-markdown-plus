@@ -11,8 +11,12 @@ interface Item {
   readonly text: string;
 }
 const unfinished = /!\[\[([^[\]|#]*)#(?:\^([\w-]+))?:([^[\]|#]*)$/;
+const unfinishedRange = /\[\[([^[\]|#]*)#\^([\w-]+)\.\.(\^?[\w-]*)$/;
 
-/** The properties of the linked note after `![[Note#:`, and the cells after `![[Note#^table:`. */
+/**
+ * The properties of the linked note after `![[Note#:`, the cells after `![[Note#^table:` and the
+ * other block IDs after `![[Note#^first..`.
+ */
 class ValueSuggestions extends EditorSuggest<Item> {
   constructor(
     host: FeatureHost,
@@ -21,7 +25,8 @@ class ValueSuggestions extends EditorSuggest<Item> {
     super(host.app);
   }
   onTrigger(cursor: EditorPosition, editor: Editor, _file: TFile | null) {
-    const match = unfinished.exec(editor.getLine(cursor.line).slice(0, cursor.ch));
+    const line = editor.getLine(cursor.line).slice(0, cursor.ch),
+      match = unfinished.exec(line) ?? unfinishedRange.exec(line);
     return (
       match && {
         start: { line: cursor.line, ch: cursor.ch - match[3].length },
@@ -31,9 +36,22 @@ class ValueSuggestions extends EditorSuggest<Item> {
     );
   }
   async getSuggestions({ editor, end, file, query }: EditorSuggestContext): Promise<Item[]> {
-    const match = unfinished.exec(editor.getLine(end.line).slice(0, end.ch)),
+    const line = editor.getLine(end.line).slice(0, end.ch),
+      range = unfinishedRange.exec(line),
+      match = range ?? unfinished.exec(line),
       target = match && valueFile(this.app, match[1], file?.path ?? '');
     if (!target) return [];
+    if (range) {
+      const source = await this.app.vault.cachedRead(target),
+        [, , first, typed] = range;
+      return Object.values(this.app.metadataCache.getFileCache(target)?.blocks ?? {})
+        .filter(({ id }) => id !== first && `^${id}`.includes(typed))
+        .sort((a, b) => a.position.start.offset - b.position.start.offset)
+        .map(({ id, position: { start, end } }) => ({
+          name: `^${id}`,
+          text: source.slice(start.offset, end.offset).replace(/\s+/g, ' ').slice(0, 80),
+        }));
+    }
     const grid = match[2] ? await this.tables.current(target.path, match[2]) : undefined,
       search = prepareSimpleSearch(query);
     const items = match[2]
