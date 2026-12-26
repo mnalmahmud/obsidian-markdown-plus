@@ -7,9 +7,9 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from '@codemirror/view';
-import { Component, editorInfoField, editorLivePreviewField } from 'obsidian';
+import { Component, editorInfoField } from 'obsidian';
 import type { DocumentModel, FootnoteModel, FootnoteReference } from '../../core/types';
-import { editorAnalysis } from '../../view/analysis';
+import { editorAnalysis, isLive } from '../../view/analysis';
 import type { FeatureHost, ReadingContext } from '../../view/feature';
 
 const viewClass = 'markdown-plus-margin-notes';
@@ -139,7 +139,7 @@ export function marginEditor(host: FeatureHost): Extension {
         this.build(update.view);
       }
       build({ state }: EditorView) {
-        if (!state.field(editorLivePreviewField, false)) {
+        if (!isLive(state)) {
           this.decorations = Decoration.none;
           this.document = undefined;
           return;

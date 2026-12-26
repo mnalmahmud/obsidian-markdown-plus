@@ -1,8 +1,8 @@
 import { Prec, StateField, type Extension, type Range, type EditorState } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
-import { Component, editorInfoField, editorLivePreviewField } from 'obsidian';
+import { Component, editorInfoField } from 'obsidian';
 import type { DocumentModel, BlockPlan, PreparedBlock } from '../core/types';
-import { editorAnalysis, refreshMarkdownPlus, selected } from '../view/analysis';
+import { editorAnalysis, refreshMarkdownPlus, selected, isLive } from '../view/analysis';
 import { preservesPresentation, type ProseChange } from '../document/changes';
 
 interface Host {
@@ -70,7 +70,7 @@ export function createBlockExtension(host: Host): Extension {
   const build = (state: EditorState, model: DocumentModel | undefined, composing: boolean) => {
     const decorations: Range<Decoration>[] = [],
       path = state.field(editorInfoField, false)?.file?.path ?? '';
-    if (model && !composing && state.field(editorLivePreviewField, false)) {
+    if (model && !composing && isLive(state)) {
       let paths = templates.get(model);
       if (!paths) templates.set(model, (paths = new Map<string, readonly Range<Decoration>[]>()));
       let candidates = paths.get(path);
@@ -111,7 +111,7 @@ export function createBlockExtension(host: Host): Extension {
     update(previous, tr) {
       const value = tr.state.field(analysis.field);
       if (value === tr.startState.field(analysis.field, false) && !tr.selection) return previous;
-      if (!value.document && !value.composing && tr.state.field(editorLivePreviewField, false)) {
+      if (!value.document && !value.composing && isLive(tr.state)) {
         const refreshed = tr.effects.some((effect) => effect.is(refreshMarkdownPlus));
         let plain = true;
         const lines: Omit<ProseChange, 'after'>[] = [];

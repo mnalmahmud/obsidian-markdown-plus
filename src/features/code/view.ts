@@ -1,4 +1,4 @@
-import { editorLivePreviewField, setIcon } from 'obsidian';
+import { setIcon } from 'obsidian';
 import type { EditorState, Range } from '@codemirror/state';
 import {
   Decoration,
@@ -9,11 +9,12 @@ import {
   WidgetType,
 } from '@codemirror/view';
 import { inlineLanguages } from './inline';
-import { editorAnalysis, selected } from '../../view/analysis';
+import { editorAnalysis, selected, isLive } from '../../view/analysis';
 import type { NumberingRegistry } from '../../core/registry';
 import type { CodeNotes, DocumentModel } from '../../core/types';
 import type { PresentationPatch } from '../../view/patch';
 import type { FeatureHost, ReadingContext, ViewFeature } from '../../view/feature';
+import { hasClass } from '../../core/labels';
 let sequence = 0;
 /**
  * A layer over the code with one row for each line, so that highlighting and copied text are
@@ -283,7 +284,7 @@ function codeAttributeLines(state: EditorState, document?: DocumentModel) {
       'emphasize-lines': emphasized,
       'emphasize-words': words,
     } = attributes;
-    const fold = className?.split(/\s+/).includes('fold');
+    const fold = hasClass(className, 'fold');
     if (!filename && !emphasized && !words && !fold) continue;
     const fence = state.doc.lineAt(from);
     if (!/`{3}|~{3}/.test(fence.text)) continue;
@@ -324,28 +325,17 @@ function codeLineExtension(host: FeatureHost) {
   return [
     analysis.extension,
     inlineLanguages(host),
-    EditorView.decorations.compute([analysis.field, editorLivePreviewField, 'selection'], (state) =>
-      codeAttributeLines(
-        state,
-        state.field(editorLivePreviewField, false)
-          ? state.field(analysis.field).document
-          : undefined,
-      ),
+    EditorView.decorations.compute([analysis.field, 'selection'], (state) =>
+      codeAttributeLines(state, analysis.live(state)),
     ),
-    EditorView.decorations.compute([analysis.field, editorLivePreviewField, 'selection'], (state) =>
-      codeNoteMarks(
-        state,
-        host.registry,
-        state.field(editorLivePreviewField, false)
-          ? state.field(analysis.field).document
-          : undefined,
-      ),
+    EditorView.decorations.compute([analysis.field, 'selection'], (state) =>
+      codeNoteMarks(state, host.registry, analysis.live(state)),
     ),
     // CodeMirror does not pass on events from Obsidian's copy label.
     ViewPlugin.define((view) => {
       const copy = (event: Event) => {
         const label = (event.target as HTMLElement).closest('.code-block-flair');
-        if (!label || !view.state.field(editorLivePreviewField, false)) return;
+        if (!label || !isLive(view.state)) return;
         const at = view.posAtDOM(label),
           notes = view.state
             .field(analysis.field)
@@ -365,7 +355,7 @@ function codeLineExtension(host: FeatureHost) {
         );
       },
       lineMarker(view, line) {
-        if (!view.state.field(editorLivePreviewField, false)) return null;
+        if (!isLive(view.state)) return null;
         const model = view.state.field(analysis.field).document;
         for (const mark of model?.markup ?? []) {
           if (!mark.codeLines) continue;

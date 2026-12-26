@@ -86,6 +86,18 @@ export function resolveAttributes(sources: readonly string[], sequential = false
   return result;
 }
 
+/** The theme's own colors, as classes and in the callout setting. They follow light and dark mode. */
+export const themeColors: readonly string[] = [
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'cyan',
+  'blue',
+  'purple',
+  'pink',
+];
+
 /** Text attributes shared by validation and editor completion. */
 export const textAttributes = [
   'lang',

@@ -1,8 +1,7 @@
-import { editorLivePreviewField } from 'obsidian';
 import { ViewPlugin, type EditorView } from '@codemirror/view';
 import type { NumberingRegistry } from '../../core/registry';
 import type { DocumentModel } from '../../core/types';
-import { editorAnalysis } from '../../view/analysis';
+import { editorAnalysis, isLive } from '../../view/analysis';
 import { PresentationPatch } from '../../view/patch';
 import { referenceLabel, targetName, theoremKinds } from '../../document/references';
 
@@ -40,7 +39,7 @@ export function equationEditor(host: {
           key: this,
           read: () => {
             const doc = view.state.field(analysis.field, false)?.document;
-            if (!this.active || !doc || !view.state.field(editorLivePreviewField, false)) return [];
+            if (!this.active || !doc || !isLive(view.state)) return [];
             const marks = doc.markup.filter((mark) => mark.editorEquation);
             const theorems = [...(doc.targets?.values() ?? [])].filter(
               ({ kind }) => kind in theoremKinds,

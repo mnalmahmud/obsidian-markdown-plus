@@ -44,7 +44,6 @@ export class Setting {}
 export class ButtonComponent {}
 export class EditorSuggest {}
 export class AbstractInputSuggest {}
-export const Platform = {};
 export class FileView {}
 export class MarkdownView {}
 export class TFile {}
@@ -69,7 +68,6 @@ export {
   unavailable as sortSearchResults,
   unavailable as sanitizeHTMLToDom,
   unavailable as setIcon,
-  unavailable as setTooltip,
 };
 export const Keymap = { isModEvent: () => false };
 export const parseLinktext = (text: string) => ({ path: text, subpath: '' });

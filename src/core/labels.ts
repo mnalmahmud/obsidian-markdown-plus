@@ -17,3 +17,6 @@ export function plainLabel(node: NativeNode): string {
   if (node.type === 'break') return ' ';
   return (node.children ?? []).map(plainLabel).join('');
 }
+
+export const hasClass = (classes: string | undefined, name: string): boolean =>
+  !!classes?.split(/\s+/).includes(name);

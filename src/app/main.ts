@@ -13,13 +13,13 @@ import { NumberingRegistry } from '../core/registry';
 import { createFrontmatterReader } from '../core/frontmatter';
 import { DocumentService } from '../document/service';
 import { RenderedDocuments } from './controller';
-import { createEditorExtension, refreshMarkdownPlus } from './editor';
+import { createEditorExtension } from './editor';
 import { SourceUpdates } from './sources';
 import { navigateNativeLink, navigateSource, observeViewNavigation } from '../view/host-navigation';
 import { openBlocks, previewLinks, resolveAnchor } from '../view/anchors';
 import { installNativeParser } from './parser';
 import { PreviousNotes } from './previous';
-import { editorAnalysis } from '../view/analysis';
+import { editorAnalysis, refreshMarkdownPlus } from '../view/analysis';
 import { noteYaml, VaultDocuments } from '../view/source';
 import { Diagnostics } from './diagnostics';
 import { ExtensionSettings } from './settings';
@@ -40,6 +40,10 @@ import { CitationResourcesStore } from '../features/citations/resources';
 export default class MarkdownPlus extends Plugin implements FeatureHost {
   settings = readSettings(undefined);
   readonly registry = new NumberingRegistry();
+  /** Shown by the command “Show Markdown diagnostics”. */
+  private readonly note = (message: string): void => {
+    this.registry.diagnostics.add(message);
+  };
   private readonly navigation = new ViewNavigation();
   private readonly readFrontmatter = createFrontmatterReader(parseYaml);
   readonly citations = new CitationResourcesStore(
@@ -49,7 +53,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
     (key) => {
       if (this.running) this.redraw((source) => this.citations.uses(source, key));
     },
-    (message) => this.registry.diagnostics.add(message),
+    this.note,
   );
   private native?: ReturnType<typeof installNativeParser>;
   readonly documents = new DocumentService(this.registry, {
@@ -87,7 +91,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
       this.redraw(matches);
       this.app.workspace.trigger(numbersChanged);
     },
-    (message) => this.registry.diagnostics.add(message),
+    this.note,
   );
   private readonly editors = new Set<EditorView>();
   private running = false;
@@ -100,13 +104,9 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
     },
     registry: this.registry,
     navigate: (root, document, path, offset) =>
-      navigateSource(this.app, root, path, document, offset, (message) =>
-        this.registry.diagnostics.add(message),
-      ),
+      navigateSource(this.app, root, path, document, offset, this.note),
     nativeLink: (root, document, path, offset, event) =>
-      navigateNativeLink(this.app, root, document, path, offset, event, (message) =>
-        this.registry.diagnostics.add(message),
-      ),
+      navigateNativeLink(this.app, root, document, path, offset, event, this.note),
     citations: (root, binding, documentId, navigate) =>
       presentCitations(
         root,
@@ -127,7 +127,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
     this.app,
     this.documents,
     this.reading,
-    (message) => this.registry.diagnostics.add(message),
+    this.note,
   );
   private readonly updates = new SourceUpdates(
     async (path) => {
@@ -152,7 +152,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
     return this.documents.prepare(source);
   }
   reportAnalysisError(error: unknown) {
-    if (this.running) this.registry.diagnostics.add(`Editor analysis: ${String(error)}`);
+    if (this.running) this.note(`Editor analysis: ${String(error)}`);
   }
   retainAnalysis(document: DocumentModel) {
     return this.documents.retain(document);
@@ -168,7 +168,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
     }
   };
   private report(task: Promise<unknown>): void {
-    void task.catch((error) => this.registry.diagnostics.add(`Rendering: ${String(error)}`));
+    void task.catch((error) => this.note(`Rendering: ${String(error)}`));
   }
   /** Parse and show these notes again, because another file that they use changed. */
   private redraw(matches: (source: string) => boolean): void {
@@ -235,7 +235,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
     try {
       this.native = installNativeParser(
         MarkdownPreviewRenderer,
-        (message) => this.registry.diagnostics.add(message),
+        this.note,
         () => ({ smartPunctuation: this.settings.smartPunctuation }),
         this.readFrontmatter,
         {
@@ -254,7 +254,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
     } catch (error) {
       this.native?.dispose();
       this.native = undefined;
-      this.registry.diagnostics.add(`Markdown extensions unavailable: ${String(error)}`);
+      this.note(`Markdown extensions unavailable: ${String(error)}`);
     }
     if (this.available) {
       this.register(openBlocks(this.app, (source) => this.documents.prepare(source)));
@@ -263,7 +263,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
           observeViewNavigation(
             (owner, request) => this.navigation.notify(owner, request),
             (error) => {
-              this.registry.diagnostics.add(`Container navigation unavailable: ${String(error)}`);
+              this.note(`Container navigation unavailable: ${String(error)}`);
               this.navigation.dispose();
               this.refresh();
             },
@@ -271,11 +271,11 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
         );
         this.navigation.available = true;
       } catch (error) {
-        this.registry.diagnostics.add(`Container navigation unavailable: ${String(error)}`);
+        this.note(`Container navigation unavailable: ${String(error)}`);
       }
       this.registerEditorExtension([
         createEditorExtension(this),
-        createMarkupExtension(this, (message) => this.registry.diagnostics.add(message)),
+        createMarkupExtension(this, this.note),
         createBlockExtension(this),
       ]);
       this.loadFeatures(viewFeatures.filter((feature) => !feature.standalone));
@@ -335,7 +335,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
     return this.previews.render(...args);
   }
   reportBlockError(error: unknown): void {
-    this.registry.diagnostics.add(`Block preview: ${String(error)}`);
+    this.note(`Block preview: ${String(error)}`);
   }
   renderBlock(
     view: EditorView,
@@ -366,7 +366,7 @@ export default class MarkdownPlus extends Plugin implements FeatureHost {
   /** Equations are drawn after this, as Obsidian waits for the same library. */
   private defineMacros(): Promise<void> {
     return defineMacros(this.settings.macros).catch((error) => {
-      this.registry.diagnostics.add(`Math macros: ${String(error)}`);
+      this.note(`Math macros: ${String(error)}`);
     });
   }
   async applySettings(): Promise<void> {

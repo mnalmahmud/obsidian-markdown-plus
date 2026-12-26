@@ -1,4 +1,4 @@
-import { editorLivePreviewField, loadPrism } from 'obsidian';
+import { loadPrism } from 'obsidian';
 import type { Range } from '@codemirror/state';
 import {
   Decoration,
@@ -8,7 +8,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import type { DocumentModel } from '../../core/types';
-import { editorAnalysis } from '../../view/analysis';
+import { editorAnalysis, isLive } from '../../view/analysis';
 
 interface Token {
   type: string;
@@ -47,7 +47,7 @@ export function inlineLanguages(host: { analyze(source: string): DocumentModel }
       private build() {
         const { state, visibleRanges } = this.view,
           output: Range<Decoration>[] = [];
-        if (!state.field(editorLivePreviewField, false)) return Decoration.none;
+        if (!isLive(state)) return Decoration.none;
         for (const { from, to, attributes } of state.field(analysis.field).document?.markup ?? []) {
           const language = attributes.className?.split(/\s+/)[0];
           if (!language || !visibleRanges.some((range) => range.from <= to && range.to >= from))

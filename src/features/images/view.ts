@@ -1,10 +1,11 @@
-import { MarkdownRenderChild, editorLivePreviewField } from 'obsidian';
+import { MarkdownRenderChild } from 'obsidian';
 import { ViewPlugin, keymap, type EditorView } from '@codemirror/view';
 import { EditorState, Prec, Transaction } from '@codemirror/state';
 import { ImageSizing } from './sizing';
 import { relativeResize } from './resize';
 import { relativeImageReset, relativeImageResetMenu } from './reset';
 import type { ViewFeature } from '../../view/feature';
+import { isLive } from '../../view/analysis';
 
 class ImageRenderChild extends MarkdownRenderChild {
   private sizing?: ImageSizing;
@@ -17,14 +18,13 @@ class ImageRenderChild extends MarkdownRenderChild {
 }
 function imageEditorExtension() {
   const views = new WeakMap<EditorState, EditorView>();
-  const active = (view: EditorView) => !!view.state.field(editorLivePreviewField, false);
   return [
     Prec.highest(
       keymap.of([
         {
           key: '0',
           run(view) {
-            if (!active(view)) return false;
+            if (!isLive(view.state)) return false;
             return (
               relativeImageReset(
                 view,
@@ -59,7 +59,7 @@ function imageEditorExtension() {
           }
         };
         private enabled() {
-          return !!this.view.state.field(editorLivePreviewField, false);
+          return isLive(this.view.state);
         }
         update() {
           views.set(this.view.state, this.view);
@@ -83,7 +83,7 @@ function imageEditorExtension() {
         tr.annotation(Transaction.userEvent) ||
         !view ||
         view.composing ||
-        !tr.startState.field(editorLivePreviewField, false)
+        !isLive(tr.startState)
       )
         return tr;
       return relativeResize(view, tr);

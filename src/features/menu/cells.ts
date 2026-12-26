@@ -1,8 +1,9 @@
+import { lineAt } from '../../core/positions';
 import type { Span } from '../../core/types';
 import { mergedCells } from '../../document/merged-cells';
 import type { TextEdit } from '../../view/insert';
 
-export interface PipeTable extends Span {
+interface PipeTable extends Span {
   /** The cells of the header and of each row, without the spaces around their text. */
   readonly rows: readonly (readonly Span[])[];
 }
@@ -26,18 +27,18 @@ function rowCells(line: string, start: number): Span[] {
 /** The pipe table on the line at this place. */
 export function pipeTable(source: string, offset: number): PipeTable | undefined {
   const lines: Span[] = [];
-  const lineAt = (at: number): Span => {
-    const end = source.indexOf('\n', at);
-    return { from: source.lastIndexOf('\n', at - 1) + 1, to: end < 0 ? source.length : end };
-  };
   const text = (line: Span) => source.slice(line.from, line.to);
-  for (let line = lineAt(offset); text(line).includes('|'); line = lineAt(line.from - 1)) {
+  for (
+    let line = lineAt(source, offset);
+    text(line).includes('|');
+    line = lineAt(source, line.from - 1)
+  ) {
     lines.unshift(line);
     if (!line.from) break;
   }
   if (!lines.length) return;
   while (lines.at(-1)!.to < source.length) {
-    const next = lineAt(lines.at(-1)!.to + 1);
+    const next = lineAt(source, lines.at(-1)!.to + 1);
     if (!text(next).includes('|')) break;
     lines.push(next);
   }

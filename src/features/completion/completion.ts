@@ -1,5 +1,5 @@
 import type { DocumentModel } from '../../core/types';
-import { textAttributes } from '../../document/attributes';
+import { textAttributes, themeColors } from '../../document/attributes';
 import { emoji } from '../../document/emoji';
 import { referenceKind, referenceKinds } from '../../document/references';
 
@@ -23,14 +23,7 @@ const classes = [
   'align-right',
   'align-center',
   'align-justify',
-  'red',
-  'orange',
-  'yellow',
-  'green',
-  'cyan',
-  'blue',
-  'purple',
-  'pink',
+  ...themeColors,
   'spoiler',
   'underline',
   'smallcaps',
@@ -51,7 +44,7 @@ const values: Record<string, readonly string[]> = {
   'layout-ncol': ['2', '3'],
   startFrom: ['1'],
   role: ['note', 'group', 'doc-abstract', 'doc-bibliography'],
-  hidden: ['hidden'],
+  hidden: ['true'],
   rel: ['noopener', 'noreferrer', 'nofollow'],
   'aria-hidden': ['true', 'false'],
 };

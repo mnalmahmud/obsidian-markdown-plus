@@ -1,4 +1,5 @@
 import type { Editor } from 'obsidian';
+import { lineAt } from '../core/positions';
 import type { DocumentModel, Span } from '../core/types';
 
 export interface TextEdit extends Span {
@@ -18,14 +19,10 @@ export function insertBlock(model: DocumentModel, offset: number, block: string)
       ['code', 'math', 'html', 'comment', 'yaml'].includes(kind) && from < offset && offset <= to,
   );
   let at = around?.to ?? offset;
-  const lineEnd = (from: number) => {
-    const end = source.indexOf('\n', from);
-    return end < 0 ? source.length : end;
-  };
-  let start = source.lastIndexOf('\n', at - 1) + 1;
-  at = lineEnd(at);
+  let start: number;
+  ({ from: start, to: at } = lineAt(source, at));
   while (!around && source.slice(start, at).trim() && at < source.length) {
-    const next = lineEnd(at + 1);
+    const next = lineAt(source, at + 1).to;
     if (!source.slice(at + 1, next).trim()) break;
     start = at + 1;
     at = next;

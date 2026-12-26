@@ -1,3 +1,4 @@
+import { lineAt } from '../../core/positions';
 import type { DocumentModel, Span } from '../../core/types';
 import type { TextEdit } from '../../view/insert';
 import { pipeTable } from './cells';
@@ -20,10 +21,6 @@ const name = /^\^([\w-]+)$/;
 
 function blockAt(model: DocumentModel, offset: number): Block | undefined {
   const { source } = model;
-  const line = (at: number): Span => {
-    const end = source.indexOf('\n', at);
-    return { from: source.lastIndexOf('\n', at - 1) + 1, to: end < 0 ? source.length : end };
-  };
   const around = model.protectedRanges.find(
     ({ kind, from, to }) =>
       ['code', 'math', 'html', 'comment', 'yaml'].includes(kind) && from <= offset && offset <= to,
@@ -36,12 +33,12 @@ function blockAt(model: DocumentModel, offset: number): Block | undefined {
   }
   const table = pipeTable(source, offset);
   if (table) return { kind: 'tbl', ...table };
-  const here = line(offset),
+  const here = lineAt(source, offset),
     image = imageLine.exec(source.slice(here.from, here.to));
   if (!image || /\.md$/i.test(image[2] ?? '')) return;
   const blank = (at: number) => {
     if (at < 0 || at > source.length) return true;
-    const { from, to } = line(at);
+    const { from, to } = lineAt(source, at);
     return !source.slice(from, to).replace(/[\s>]/g, '');
   };
   // In a paragraph with other text, an image is no figure.
@@ -111,8 +108,7 @@ export function captionEdits(
   const before = source.slice(0, block.from).trimEnd(),
     captionAbove = kind === 'tbl' && /(?:^|\n)[\s>]*(?:[Tt]able:|:)[ \t].*$/.test(before);
   // The block can be in a callout or a list.
-  const lastLine = source.slice(source.lastIndexOf('\n', block.to - 1) + 1, block.to),
-    prefix = /^[\s>]*/.exec(lastLine)![0];
+  const prefix = /^[\s>]*/.exec(source.slice(lineAt(source, block.to).from, block.to))![0];
   const insert = (parts: string[], selected: string): Change => {
     const text =
       parts.map((part) => `\n${prefix.trimEnd()}\n${prefix}${part}`).join('') +

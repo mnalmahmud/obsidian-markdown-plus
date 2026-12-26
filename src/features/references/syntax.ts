@@ -1,4 +1,4 @@
-import { plainLabel } from '../../core/labels';
+import { plainLabel, hasClass } from '../../core/labels';
 import {
   holdsSections,
   literal,
@@ -287,7 +287,7 @@ function enhanceReferences(
       node.type === 'heading' &&
       node.depth &&
       !node.theoremTitle &&
-      !node.presentation?.attributes.className?.split(/\s+/).includes('unnumbered')
+      !hasClass(node.presentation?.attributes.className, 'unnumbered')
     ) {
       chapter = node.outline?.parts.slice(0, options.chaptersDepth) ?? [];
       if (options.chapters && node.depth <= options.chaptersDepth!)
@@ -571,7 +571,7 @@ function prepareTheorems(root: NativeNode): void {
     const name =
       kind && kind in theoremKinds
         ? referenceKinds[kind]
-        : node.div.class?.split(/\s+/).includes('proof')
+        : hasClass(node.div.class, 'proof')
           ? 'Proof'
           : undefined;
     if (!name) return;

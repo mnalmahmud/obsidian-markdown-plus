@@ -1,7 +1,7 @@
-import { Component, editorLivePreviewField } from 'obsidian';
+import { Component } from 'obsidian';
 import { ViewPlugin, type EditorView } from '@codemirror/view';
 import type { BlockPlan, DocumentModel } from '../../core/types';
-import { editorAnalysis } from '../../view/analysis';
+import { editorAnalysis, isLive } from '../../view/analysis';
 import { widthClasses } from './reading';
 import { mergedCell } from './syntax';
 
@@ -97,7 +97,7 @@ export function nativeTableCells(host: Host) {
           key: this,
           read: () => {
             const model = view.state.field(analysis.field, false)?.document;
-            if (!this.active || !view.state.field(editorLivePreviewField, false)) return [];
+            if (!this.active || !isLive(view.state)) return [];
             // Keep the tables as they are while the note is analyzed again.
             if (!model) return;
             const plans = new Map(

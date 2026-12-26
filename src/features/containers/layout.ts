@@ -1,15 +1,11 @@
 import type { NativeNode } from '../../core/syntax';
-import { plainLabel } from '../../core/labels';
+import { plainLabel, hasClass } from '../../core/labels';
 
 /** Panels retain the original native headings and their source positions. */
 export function prepareLayouts(root: NativeNode): void {
   const visit = (node: NativeNode) => {
     node.children?.forEach(visit);
-    if (
-      !node.div ||
-      !node.presentation?.attributes.className?.split(/\s+/).includes('panel-tabset')
-    )
-      return;
+    if (!node.div || !hasClass(node.presentation?.attributes.className, 'panel-tabset')) return;
     const children = node.children ?? [],
       level = children.find((n) => n.type === 'heading')?.depth;
     if (!level) return;

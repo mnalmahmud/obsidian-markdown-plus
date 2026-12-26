@@ -1,19 +1,10 @@
-export interface CalloutType {
+import { themeColors } from '../../document/attributes';
+
+interface CalloutType {
   readonly name: string;
   readonly color?: string;
   readonly icon?: string;
 }
-/** The colors of a theme, which also change with the light and dark mode. */
-export const themeColors = [
-  'red',
-  'orange',
-  'yellow',
-  'green',
-  'cyan',
-  'blue',
-  'purple',
-  'pink',
-] as const;
 
 /** One line of the setting: `recipe: orange, chef-hat`. The color or the icon can be missing. */
 export function calloutType(line: string): CalloutType | undefined {
@@ -21,8 +12,7 @@ export function calloutType(line: string): CalloutType | undefined {
   if (!match) return;
   let color: string | undefined, icon: string | undefined;
   for (const part of match[2].toLowerCase().split(/\s*,\s*/)) {
-    if (/^#[\da-f]{6}$/.test(part) || (themeColors as readonly string[]).includes(part))
-      color = part;
+    if (/^#[\da-f]{6}$/.test(part) || themeColors.includes(part)) color = part;
     else if (/^[a-z][\w-]*$/.test(part)) icon = part;
     else return;
   }

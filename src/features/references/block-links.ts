@@ -12,13 +12,12 @@ import {
   Keymap,
   MarkdownRenderChild,
   editorInfoField,
-  editorLivePreviewField,
   parseLinktext,
   type MarkdownFileInfo,
 } from 'obsidian';
 import { blockLabelKind, targetName } from '../../document/references';
 import { numbersChanged, type FeatureHost } from '../../view/feature';
-import { selected } from '../../view/analysis';
+import { selected, isLive } from '../../view/analysis';
 
 /** The note that a link such as `#^fig-flow` or `Other note#^fig-flow` leads to. */
 function linkedNote(host: FeatureHost, link: string, sourcePath: string) {
@@ -190,7 +189,7 @@ export function editorBlockLinks(host: FeatureHost) {
           info = state.field(editorInfoField, false),
           output: Range<Decoration>[] = [];
         this.links.clear();
-        if (info && state.field(editorLivePreviewField, false) && !this.view.composing)
+        if (info && isLive(state) && !this.view.composing)
           for (const range of this.view.visibleRanges)
             for (const match of state.sliceDoc(range.from, range.to).matchAll(blockLink)) {
               const from = range.from + match.index,

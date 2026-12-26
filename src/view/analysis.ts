@@ -12,6 +12,9 @@ import type { DocumentModel, Span } from '../core/types';
 
 export const refreshMarkdownPlus = StateEffect.define<null>();
 
+/** Whether the editor shows Live Preview, and not the plain source. */
+export const isLive = (state: EditorState) => state.field(editorLivePreviewField, false) === true;
+
 /** Whether a cursor or selection touches this text, so that the editor shows its source. */
 export const selected = (state: EditorState, span: Span) =>
   state.selection.ranges.some((range) => intersects(range, span));
@@ -61,12 +64,7 @@ function createAnalysis(host: Host) {
             document: host.analyzeAsync ? undefined : host.analyze(tr.newDoc.toString()),
           }
         : previous;
-      if (
-        !changed &&
-        tr.startState.field(editorLivePreviewField, false) !==
-          tr.state.field(editorLivePreviewField, false)
-      )
-        value = { ...value };
+      if (!changed && isLive(tr.startState) !== isLive(tr.state)) value = { ...value };
       for (const effect of tr.effects) {
         if (effect.is(composition)) value = { ...value, composing: effect.value };
         if (
@@ -115,7 +113,7 @@ function createAnalysis(host: Host) {
             value.composing ||
             this.pending ||
             this.attempted === value.revision ||
-            !this.view.state.field(editorLivePreviewField, false)
+            !isLive(this.view.state)
           )
             return;
           this.pending = true;
@@ -156,6 +154,10 @@ function createAnalysis(host: Host) {
     field,
     current(state: EditorState) {
       return state.field(field, false)?.document;
+    },
+    /** The note as Live Preview shows it. */
+    live(state: EditorState) {
+      return isLive(state) ? state.field(field).document : undefined;
     },
     extension: [field, tracker] as Extension,
   };

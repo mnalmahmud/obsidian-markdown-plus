@@ -7,7 +7,6 @@ import {
   MarkdownRenderChild,
   editorEditorField,
   editorInfoField,
-  editorLivePreviewField,
   setIcon,
   type App,
   type TFile,
@@ -16,6 +15,7 @@ import type { FeatureHost } from '../../view/feature';
 import { propertyText, propertyValue, valueLink } from './property';
 import { findCells } from './table';
 import type { Tables } from './tables';
+import { isLive } from '../../view/analysis';
 
 /** The note that a link such as `#:price` or `Prices#:price` reads. */
 export function valueFile(app: App, path: string, sourcePath: string): TFile | null {
@@ -206,8 +206,7 @@ export function editorValues(host: FeatureHost, tables: Tables): Extension {
   const find = (state: EditorState) => [...state.sliceDoc().matchAll(valueEmbed)];
   const decorate = (state: EditorState, matches: ReturnType<typeof find>): DecorationSet => {
     const path = state.field(editorInfoField, false)?.file?.path;
-    if (!path || !matches.length || !state.field(editorLivePreviewField, false))
-      return Decoration.none;
+    if (!path || !matches.length || !isLive(state)) return Decoration.none;
     // Obsidian hides the source again when the editor loses focus.
     const cursors = state.field(editorEditorField, false)?.hasFocus ? state.selection.ranges : [];
     return Decoration.set(

@@ -22,10 +22,6 @@ ol[data-markdown-plus-system] > li::marker {
   .print {
     color-scheme: light;
   }
-  [data-markdown-plus-system]::marker,
-  ol[data-markdown-plus-system] > li::marker {
-    unicode-bidi: isolate;
-  }
 }
 
 .markdown-plus-diagnostics pre {

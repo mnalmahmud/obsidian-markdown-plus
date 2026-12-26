@@ -1,4 +1,4 @@
-import { editorLivePreviewField, setIcon } from 'obsidian';
+import { setIcon } from 'obsidian';
 import type { EditorState, Range } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 import type { DocumentModel } from '../../core/types';
@@ -84,16 +84,8 @@ export const calloutsView: ViewFeature = {
     const analysis = editorAnalysis(host);
     return [
       analysis.extension,
-      EditorView.decorations.compute(
-        [analysis.field, editorLivePreviewField, 'selection'],
-        (state) =>
-          calloutLines(
-            state,
-            host,
-            state.field(editorLivePreviewField, false)
-              ? state.field(analysis.field).document
-              : undefined,
-          ),
+      EditorView.decorations.compute([analysis.field, 'selection'], (state) =>
+        calloutLines(state, host, analysis.live(state)),
       ),
     ];
   },

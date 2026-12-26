@@ -2,6 +2,7 @@ import { blockElement, holdsSections, literal, type NativeNode } from '../../cor
 import type { SyntaxFeature } from '../../document/feature';
 import type { SourcePoint } from '../../core/positions';
 import { referenceLabel } from '../../document/references';
+import { hasClass } from '../../core/labels';
 
 type Eat = { (source: string): (node: NativeNode) => NativeNode; now(): SourcePoint };
 const text = (value: string): NativeNode => ({ type: 'text', value });
@@ -94,8 +95,7 @@ function documentNavigation(root: NativeNode, properties: Record<string, unknown
   collections.forEach((node, index) => {
     const collection = node.collection!,
       attributes = node.presentation?.attributes ?? {},
-      ordered =
-        collection.kind !== 'toc' || !!attributes.className?.split(/\s+/).includes('numbered'),
+      ordered = collection.kind !== 'toc' || hasClass(attributes.className, 'numbered'),
       list = blockElement(ordered ? 'ol' : 'ul', []);
     if (collection.kind === 'toc') {
       const stack = [{ depth: 0, list }];

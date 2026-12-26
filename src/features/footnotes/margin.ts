@@ -1,5 +1,6 @@
 import type { NativeNode } from '../../core/syntax';
 import { parseAttributeList } from '../../document/attributes';
+import { hasClass } from '../../core/labels';
 
 const isNote = (node: NativeNode) =>
   !node.citation && (node.type === 'footnote' || node.type === 'footnoteReference');
@@ -12,7 +13,7 @@ export function markMarginNotes(node: NativeNode): void {
       previous &&
       isNote(previous) &&
       child.type === 'extendedAttributes' &&
-      parseAttributeList(child.value!)?.attributes.class?.split(/\s+/).includes('margin')
+      hasClass(parseAttributeList(child.value!)?.attributes.class, 'margin')
     ) {
       previous.margin = true;
       child.type = 'paragraph';

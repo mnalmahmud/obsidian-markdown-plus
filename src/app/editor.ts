@@ -6,7 +6,6 @@ import {
   WidgetType,
   type DecorationSet,
 } from '@codemirror/view';
-import { editorLivePreviewField } from 'obsidian';
 import { intersects } from '../core/positions';
 import type { Span, DocumentModel } from '../core/types';
 import type { NumberingRegistry } from '../core/registry';
@@ -14,8 +13,7 @@ import { directionOf } from '../core/context';
 import { contentDirection } from '../view/direction';
 import { listLabel } from '../document/lists';
 
-import { editorAnalysis, refreshMarkdownPlus } from '../view/analysis';
-export { refreshMarkdownPlus } from '../view/analysis';
+import { editorAnalysis, refreshMarkdownPlus, isLive } from '../view/analysis';
 interface EditorHost {
   registry: NumberingRegistry;
   analyze(source: string): DocumentModel;
@@ -79,21 +77,20 @@ class OrdinalWidget extends WidgetType {
 }
 export function createEditorExtension(host: EditorHost): Extension {
   const analysis = editorAnalysis(host);
-  const live = (state: EditorState) => state.field(editorLivePreviewField, false) === true;
   const semantic = StateField.define<{ markers: Marker[]; enabled: boolean }>({
     create(state) {
       return derive(state);
     },
     update(previous, tr) {
       return tr.state.field(analysis.field) !== tr.startState.field(analysis.field, false) ||
-        previous.enabled !== live(tr.state) ||
+        previous.enabled !== isLive(tr.state) ||
         tr.effects.some((e) => e.is(refreshMarkdownPlus))
         ? derive(tr.state)
         : previous;
     },
   });
   function derive(state: EditorState) {
-    const enabled = live(state);
+    const enabled = isLive(state);
     if (!enabled) return { markers: [], enabled };
     const model = state.field(analysis.field).document;
     if (!model) return { markers: [], enabled };
@@ -175,7 +172,7 @@ export function createEditorExtension(host: EditorHost): Extension {
       }
       updateDecorations() {
         const { view } = this;
-        if (!live(view.state) || view.state.field(analysis.field).composing) {
+        if (!isLive(view.state) || view.state.field(analysis.field).composing) {
           this.decorations = this.directions = Decoration.none;
           return;
         }

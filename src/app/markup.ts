@@ -6,9 +6,8 @@ import {
   WidgetType,
   type DecorationSet,
 } from '@codemirror/view';
-import { editorLivePreviewField } from 'obsidian';
 import { PresentationPatch, sizeImage } from '../view/patch';
-import { editorAnalysis } from '../view/analysis';
+import { editorAnalysis, isLive } from '../view/analysis';
 import type { DocumentModel, Markup, Span } from '../core/types';
 import type { Attributes } from '../document/attributes';
 import { editorReference } from '../view/host-navigation';
@@ -129,8 +128,7 @@ export function createMarkupExtension(host: Host, report: (message: string) => v
         view.requestMeasure({
           key: this,
           read: () => {
-            if (!this.active || !view.state.field(editorLivePreviewField, false) || view.composing)
-              return [];
+            if (!this.active || !isLive(view.state) || view.composing) return [];
             const marks = (view.state.field(analysis.field).document?.markup ?? []).filter(
               (mark) => mark.element && Object.keys(mark.attributes).length,
             );
@@ -190,7 +188,7 @@ export function createMarkupExtension(host: Host, report: (message: string) => v
       build() {
         this.widgets();
         const view = this.view;
-        if (!view.state.field(editorLivePreviewField, false) || view.composing) {
+        if (!isLive(view.state) || view.composing) {
           this.decorations = Decoration.none;
           return;
         }

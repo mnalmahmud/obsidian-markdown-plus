@@ -1,9 +1,9 @@
 import { StateField, type EditorState, type Extension, type Range } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
-import { editorInfoField, editorLivePreviewField, sanitizeHTMLToDom } from 'obsidian';
+import { editorInfoField, sanitizeHTMLToDom } from 'obsidian';
 import type { DocumentModel } from '../../core/types';
 import type { CitationResult } from '../../document/citations';
-import { editorAnalysis, selected } from '../../view/analysis';
+import { editorAnalysis, selected, isLive } from '../../view/analysis';
 import { citationContents } from './content';
 import { createHover } from '../../view/hover';
 
@@ -59,7 +59,7 @@ export function citationEditor(host: Host): Extension {
   const build = (state: EditorState, document: DocumentModel | undefined, composing: boolean) => {
     const output: Range<Decoration>[] = [],
       formatted = document && host.formatCitations(document);
-    if (document && !composing && state.field(editorLivePreviewField, false) && formatted) {
+    if (document && !composing && isLive(state) && formatted) {
       for (const citation of document.citations) {
         if (selected(state, citation)) continue;
         if (citation.ordinal) {

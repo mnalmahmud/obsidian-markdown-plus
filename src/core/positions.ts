@@ -5,6 +5,11 @@ export type SourcePoint = NonNullable<NativeNode['position']>['start'];
 export function intersects(a: Span, b: Span): boolean {
   return a.from <= b.to && a.to >= b.from;
 }
+/** The line at this place, without its line break. */
+export function lineAt(source: string, at: number): Span {
+  const end = source.indexOf('\n', at);
+  return { from: at && source.lastIndexOf('\n', at - 1) + 1, to: end < 0 ? source.length : end };
+}
 export function advancePoint(start: SourcePoint, source: string): SourcePoint {
   const lines = source.split('\n');
   return {
