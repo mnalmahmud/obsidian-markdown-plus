@@ -200,12 +200,14 @@ export const menuItems = async (client) => {
       '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80"><rect width="200" height="80"/></svg>',
     );
   });
-  for (const { source, place, edit, item, result, selected } of cases) {
+  // On a slow computer, the menu opens before the cursor moves to the click.
+  await client.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  for (const [index, { source, place, edit, item, result, selected }] of cases.entries()) {
     const at = await client.run(
-      async (source, place) => {
+      async (source, place, name) => {
         const { open, wait } = nativeTest;
-        await app.vault.create('menu.md', `Start\n\n${source}\nEnd\n`);
-        const { contentEl, editor } = await open('menu.md', 'live');
+        await app.vault.create(name, `Start\n\n${source}\nEnd\n`);
+        const { contentEl, editor } = await open(name, 'live');
         editor.setCursor(0, 0);
         const node = await wait(place, () =>
           /^\./.test(place)
@@ -222,6 +224,7 @@ export const menuItems = async (client) => {
       },
       source,
       place,
+      `menu-${index}.md`,
     );
     if (edit) {
       await mouse('left', at);
@@ -247,11 +250,11 @@ export const menuItems = async (client) => {
         else if (editor.getSelection() !== selected) throw Error(editor.getSelection());
         await new Promise((resolve) => setTimeout(resolve, 300));
         if (!new RegExp(pattern).test(editor.getValue())) throw Error(editor.getValue());
-        await app.vault.delete(app.vault.getAbstractFileByPath('menu.md'));
       },
       item,
       result.source,
       selected,
     );
   }
+  await client.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 };

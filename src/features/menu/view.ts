@@ -6,7 +6,7 @@ import { applyEdits, type TextEdit } from '../../view/insert';
 import { captionEdits } from './captions';
 import { cellAt, mergeEdits, pipeTable } from './cells';
 
-/** The start of the image or equation that was clicked, because a click there moves no cursor. */
+/** The place of the last click. The cursor gets there after the menu opens, or never for an image. */
 const clicked = new WeakMap<Editor, number>();
 
 function addItems(
@@ -56,14 +56,20 @@ export const menuView: ViewFeature = {
   editor: (host) =>
     ViewPlugin.fromClass(
       class {
-        private readonly remember = ({ target }: MouseEvent) => {
-          const editor = this.editor(),
-            widget = (target as HTMLElement).closest<HTMLElement>('[contenteditable]');
-          if (!editor) return;
-          // The editor of a table cell is inside a widget, and moves the cursor.
-          if (widget?.contentEditable === 'false' && this.view.contentDOM.contains(widget))
-            clicked.set(editor, this.view.posAtDOM(widget));
-          else clicked.delete(editor);
+        private readonly remember = (event: MouseEvent) => {
+          const target = event.target as HTMLElement,
+            editor = this.editor(),
+            widget = target.closest<HTMLElement>('[contenteditable]');
+          // A table cell that is being edited has its own editor, which counts from its start.
+          if (!editor || this.view.dom.closest('.cm-table-widget')) return;
+          let place: number | null = null;
+          if (!target.closest('td, th')?.querySelector('.cm-editor'))
+            place =
+              widget?.contentEditable === 'false' && this.view.contentDOM.contains(widget)
+                ? this.view.posAtDOM(widget)
+                : this.view.posAtCoords(event);
+          if (place === null) clicked.delete(editor);
+          else clicked.set(editor, place);
         };
         /** Obsidian shows its own menu for images, and for a cell that is not being edited. */
         private readonly extend = (event: MouseEvent) => {
@@ -109,6 +115,7 @@ export const menuView: ViewFeature = {
         const editor = info.editor ?? focused;
         if (!host.ready || editor.listSelections().length !== 1) return;
         addItems(host, menu, editor, clicked.get(editor) ?? editor.posToOffset(editor.getCursor()));
+        clicked.delete(editor);
       }),
     ),
 };
