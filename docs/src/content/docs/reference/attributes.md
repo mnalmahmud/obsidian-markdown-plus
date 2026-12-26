@@ -41,7 +41,7 @@ The place depends on what the attributes are for.
 | `label="A"`                                                              | Numbered targets              | Shows this text instead of a number                       |
 | `hidden="true"`                                                          | Numbered targets              | Leaves it out of `\listoffigures` and similar lists       |
 
-These classes work without any CSS: `.underline`, `.smallcaps`, `.align-left`, `.align-center`, `.align-right`, `.align-justify`, `.columns`, `.panel-tabset`, `.unnumbered`, `.numberLines`, `.fold`, `.spoiler`, and the colors `.red`, `.orange`, `.yellow`, `.green`, `.cyan`, `.blue`, `.purple` and `.pink`.
+These classes work without any CSS: `.underline`, `.smallcaps`, `.align-left`, `.align-center`, `.align-right`, `.align-justify`, `.columns`, `.panel-tabset`, `.unnumbered`, `.numberLines`, `.fold`, `.spoiler` and the [colors](../../guide/text/#color-or-hide-text).
 
 For safety, attributes such as `onclick` and `style` are never used, and the braces stay visible.
 

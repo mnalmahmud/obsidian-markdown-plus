@@ -20,6 +20,8 @@ Find what you want in the right column, and copy the left one. Each part links t
 | `{{TOC}}`, `{{TOC:2-3}}`              | A table of contents          |
 | `\listoffigures`                      | A list of all figures        |
 
+In Live Preview, you can right-click an image, table, equation or code block to add the caption or the name.
+
 More: [Figures and tables](../guide/figures/) · [Headings](../guide/sections/) · [Equations and theorems](../guide/equations/) · [Long documents](../guide/long-documents/)
 
 ## Citations and footnotes
