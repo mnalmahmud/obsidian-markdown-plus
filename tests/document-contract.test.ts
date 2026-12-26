@@ -18,13 +18,18 @@ import { documentCitations } from '../src/features/citations/order';
 import { copyWithFootnotes, pasteWithFootnotes } from '../src/features/footnotes/clipboard-text';
 import { footnoteAt, renameFootnote } from '../src/features/footnotes/rename-text';
 import { footnoteJump, renumberFootnotes } from '../src/features/footnotes/numbering-text';
-import { insertBlock } from '../src/view/insert';
+import { insertBlock, type TextEdit } from '../src/view/insert';
 import { crossReferenceAt, renameCrossReference } from '../src/features/references/rename-text';
 
 const registry = new NumberingRegistry();
+const read = (text: string) => analyze(text, registry);
+const applied = (edits: readonly TextEdit[], source: string) =>
+  edits.reduceRight(
+    (text, edit) => text.slice(0, edit.from) + edit.text + text.slice(edit.to),
+    source,
+  );
 
 test('cross-reference rename edits direct IDs and exact keys across native blocks', () => {
-  const read = (text: string) => analyze(text, registry);
   for (const [kind, target] of [
     ['sec', '{#sec:old}\n## Methods'],
     ['fig', '![Caption](diagram.png){#fig:old}'],
@@ -47,17 +52,13 @@ test('cross-reference rename edits direct IDs and exact keys across native block
     assert.ok(plan.changes, target + ' ' + JSON.stringify(plan));
     assert.equal(plan.changes.length, 3);
     assert.equal(
-      plan.changes.reduceRight(
-        (text, edit) => text.slice(0, edit.from) + edit.text + text.slice(edit.to),
-        source,
-      ),
+      applied(plan.changes, source),
       target.replace(id, next) + '\n\n' + cluster.replaceAll(id, next) + ' ' + literal + '.',
     );
   }
 });
 
 test('cross-reference rename keeps the capital letter of `@Fig:id`', () => {
-  const read = (text: string) => analyze(text, registry);
   const plan = renameCrossReference(
     read('![A](a.png){#fig:old}\n\n@Fig:old and @fig:old.'),
     'fig:old',
@@ -72,7 +73,6 @@ test('cross-reference rename keeps the capital letter of `@Fig:id`', () => {
 });
 
 test('footnote rename uses exact native IDs and preserve literal source', () => {
-  const read = (text: string) => analyze(text, registry);
   const source = 'Use [^old] and `[^old]`.\n\n> [^Old]: First note.\n\n[^other]: See [^old].';
   const model = read(source);
   const found = footnoteAt(model, source.indexOf('[^old]') + 3);
@@ -84,10 +84,7 @@ test('footnote rename uses exact native IDs and preserve literal source', () => 
   assert.ok('error' in renameFootnote(read('[^old]: One.\n\n[^old]: Two.'), 'old', 'new', read));
   const renamed = renameFootnote(model, 'old', 'নোট', read);
   assert.ok('changes' in renamed);
-  const updated = renamed.changes.reduceRight(
-    (text, edit) => text.slice(0, edit.from) + edit.text + text.slice(edit.to),
-    source,
-  );
+  const updated = applied(renamed.changes, source);
   assert.equal(
     updated,
     'Use [^নোট] and `[^old]`.\n\n> [^নোট]: First note.\n\n[^other]: See [^নোট].',
@@ -95,7 +92,6 @@ test('footnote rename uses exact native IDs and preserve literal source', () => 
 });
 
 test('footnote paste renames collisions and preserves literal markers and dependencies', () => {
-  const read = (text: string) => analyze(text, registry);
   const destination = 'Existing[^1].\n\n[^1]: Earlier.';
   const clipboard = 'New[^1] and `[^1]`.\n\n[^1]: References [^child].\n\n[^child]: Nested.';
   const plan = pasteWithFootnotes(read, destination, { from: 0, to: 0 }, clipboard);
@@ -107,7 +103,6 @@ test('footnote paste renames collisions and preserves literal markers and depend
 });
 
 test('footnote clipboard carries a quoted definition for callout and table references', () => {
-  const read = (text: string) => analyze(text, registry);
   const selected =
     '> [!note]\n> Callout[^note]. Also ^[inline].\n\n| Cell |\n| --- |\n| Table[^note] |';
   const source =
@@ -133,7 +128,7 @@ test('footnote clipboard carries a quoted definition for callout and table refer
 test('localized markers keep native ordinals, repeat occurrences, and exact UTF-16 ranges', () => {
   const source =
     '\uFEFF---\r\nlang: ar-u-nu-arab\r\n---\r\n\r\n# عربي\r\n\r\n7. الأول ﷺ[^named]\r\n8. الثاني 🌒^[Inline]\r\n\r\nAgain[^named].\r\n\r\n[^named]: Definition.';
-  const model = analyze(source, registry);
+  const model = read(source);
   assert.deepEqual(
     model.lists[0].items.map((item) => item.ordinal),
     [7, 8],
@@ -174,7 +169,7 @@ test('localized markers keep native ordinals, repeat occurrences, and exact UTF-
 
 test('ordinary Latin lists keep the browser counter and the native starting value', () => {
   const source = '5. First\n9. Second';
-  const model = analyze(source, registry);
+  const model = read(source);
   const dom = new JSDOM('<article>' + nativeHtml(source) + '</article>');
   try {
     const root = dom.window.document.querySelector('article')!;
@@ -192,13 +187,13 @@ test('ordinary Latin lists keep the browser counter and the native starting valu
 test('section projection keeps external definitions and maps local reference offsets back to source', () => {
   const source =
     'First[^old].\n\n::: {lang=fa}\n\n# Part\n\nSecond[^new].\n\n:::\n\n[^old]: Previous.\n[^new]: Target.';
-  const model = analyze(source, registry);
+  const model = read(source);
   const from = source.indexOf('# Part'),
     to = source.indexOf('\n\n:::', from);
   const projection = projectDocument(model, from, to, true)!;
   assert.match(projection.source, /\[\^new\]: Target/);
   assert.doesNotMatch(projection.source, /Previous/);
-  const local = analyze(projection.source, registry);
+  const local = read(projection.source);
   const binding = new RenderBinding(model, local, projection);
   assert.equal(binding.footnote(1)?.ordinal, 2);
   const ref = local.footnotes[0].references[0];
@@ -209,16 +204,16 @@ test('section projection keeps external definitions and maps local reference off
 test('an embedded nested list item stays a list, with positions from the note', () => {
   const source = '- a\n    - b\n        - c[^n]\n- d\n\n[^n]: Note.';
   const from = source.indexOf('    - b'),
-    projection = projectDocument(analyze(source, registry), from, source.indexOf('- d'), true)!;
+    projection = projectDocument(read(source), from, source.indexOf('- d'), true)!;
   assert.match(projection.source, /^- b\n    - c\[\^n\]\n/);
-  const [{ references }] = analyze(projection.source, registry).footnotes;
+  const [{ references }] = read(projection.source).footnotes;
   assert.equal(sourceOffset(projection, references[0].from), source.indexOf('[^n]'));
 });
 
 test('blocks inside a callout have IDs and lose its marks, but a later quote keeps them', () => {
   const source =
     '> [!note] T\n> One ^c1\n>\n> - a[^n] ^i1\n>     - b ^i2\n>\n> | x |\n> |---|\n> | 1 |\n>\n> ^t\n>\n> > In ^n1\n\n> Other ^o\n\n[^n]: Note.';
-  const model = analyze(source, registry),
+  const model = read(source),
     { quoted } = model.anchors;
   const text = ({ from, to }: { from: number; to: number }) => source.slice(from, to);
   assert.deepEqual(
@@ -238,7 +233,7 @@ test('blocks inside a callout have IDs and lose its marks, but a later quote kee
       '- a[^n] ^i1\n    - b ^i2\n\n| x |\n|---|\n| 1 |\n\n^t\n\n> In ^n1\n\n> Other ^o\n',
     ),
   );
-  const [{ references }] = analyze(projection.source, registry).footnotes;
+  const [{ references }] = read(projection.source).footnotes;
   assert.equal(sourceOffset(projection, references[0].from), source.indexOf('[^n]'));
   const nested = projectDocument(model, quoted.i2.from, quoted.i2.to, true, 1)!;
   assert.match(nested.source, /^- b/);
@@ -316,7 +311,7 @@ test('analysis retains preview roots and external definitions without storing or
 test('completion combines semantic sources, preserves surrounding text, and skips literal syntax', () => {
   const source =
     '---\nflag: false\nnested: {name: A}\n---\n![Map](map.svg){#fig:map}\n\n(@line) Text.\n\n`(@li`';
-  const model = analyze(source, registry);
+  const model = read(source);
   for (const [prefix, label] of [
     ['[@fig:m', 'fig:map'],
     ['@book', 'book2024'],
@@ -407,7 +402,7 @@ test('a word at the start of a paragraph is not a Roman numeral', () => {
 
 test('revision edits affect only native recognized source ranges', () => {
   const source = 'One {~~old~>new~~}. `{++literal++}`';
-  const model = analyze(source, registry);
+  const model = read(source);
   const [change, ...others] = revisionEdits(source, model.markup, 'accept');
   assert.equal(others.length, 0);
   assert.equal(source.slice(change.from, change.to), '{~~old~>new~~}');

@@ -4,8 +4,8 @@ import { MessageChannel } from 'node:worker_threads';
 import { serialize } from 'node:v8';
 import { performance } from 'node:perf_hooks';
 import assert from 'node:assert/strict';
-import { nativeWorkerSession, analyzeCitations } from '../native-source';
-import { documentCitations, formatCitations } from '../../src/features/citations/engine';
+import { nativeWorkerSession, analyzeCitations } from './native-source';
+import { documentCitations, formatCitations } from '../src/features/citations/engine';
 
 const output = process.env.PROFILE_OUTPUT ?? 'build/profile';
 const sizes = [50, 250, 500];

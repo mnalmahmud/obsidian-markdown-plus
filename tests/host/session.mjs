@@ -19,9 +19,9 @@ import { installFonts } from './fonts.mjs';
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** One temporary vault, profile, process and guarded CDP connection per run. */
-export function createSession(args, outputDirectory = 'build/host') {
+export function createSession(args) {
   const outputOption = args.find((arg) => arg.startsWith('--output='));
-  if (outputOption) outputDirectory = outputOption.slice('--output='.length);
+  const outputDirectory = outputOption?.slice('--output='.length) ?? 'build/host';
   const executable = args.find((arg) => !arg.startsWith('--'));
   if (!executable)
     throw Error('Usage: node tests/host/run.mjs /path/to/obsidian [--pdf] [--fonts] [--window]');

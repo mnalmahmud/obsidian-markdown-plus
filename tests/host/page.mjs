@@ -62,6 +62,12 @@ export function installPageHelpers() {
       sourcePath,
     });
   };
+  /** What the editor suggests at the cursor, and the list that shows it. */
+  const suggest = async (editor, file, at = editor.getCursor()) => {
+    const list = app.workspace.editorSuggest.suggests.find((s) => s.onTrigger(at, editor, file));
+    list.context = { ...list.onTrigger(at, editor, file), editor, file };
+    return { list, items: await list.getSuggestions(list.context) };
+  };
   /** What one check leaves open would cover the note in the next one. */
   const closePopups = () =>
     wait('the open menus, dialogs and previews to close', () => {
@@ -113,6 +119,7 @@ export function installPageHelpers() {
     editor,
     page,
     hoverLink,
+    suggest,
     closePopups,
     targets,
     labels,

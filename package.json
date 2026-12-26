@@ -16,7 +16,6 @@
     "check": "pnpm run format:check && pnpm run lint && pnpm run build && node tests/run.mjs",
     "clean": "node -e \"require('node:fs').rmSync('build',{recursive:true,force:true})\"",
     "release": "pnpm check && node scripts/release.mjs",
-    "research:native": "pnpm run build && node tests/research/native.mjs",
     "profile": "pnpm run data && node tests/run.mjs --profile",
     "test:spec": "pnpm run data && node tests/run.mjs --spec",
     "test:conformance": "pnpm run data && node tests/run.mjs --reference"

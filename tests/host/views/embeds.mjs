@@ -172,16 +172,8 @@ export async function blockRanges(client) {
     const editor = (await open(path, 'live')).editor;
     const typed = '![[range-source#^a..^tbl';
     editor.setValue(typed);
-    const suggest = app.workspace.editorSuggest.suggests.find((s) =>
-      s.onTrigger({ line: 0, ch: typed.length }, editor, file),
-    );
-    suggest.context = {
-      ...suggest.onTrigger({ line: 0, ch: typed.length }, editor, file),
-      editor,
-      file,
-    };
-    const items = await suggest.getSuggestions(suggest.context);
-    suggest.selectSuggestion(items[1]);
+    const { list, items } = await nativeTest.suggest(editor, file, { line: 0, ch: typed.length });
+    list.selectSuggestion(items[1]);
     // A single block shows its number too.
     editor.setValue(`${editor.getValue()}\n\n![[range-source#^tbl-two]]\n\n`);
     editor.setCursor(4, 0);
@@ -282,31 +274,21 @@ export async function calloutRanges(client) {
       view.hoverPopover.hide();
       target.remove();
     }
-    const editor = (await open(file.path, 'source')).editor,
-      typed = '![[callout-source#^b0..^';
-    editor.setValue(typed);
-    const at = { line: 0, ch: typed.length },
-      suggest = app.workspace.editorSuggest.suggests.find((s) => s.onTrigger(at, editor, file));
-    const items = await suggest.getSuggestions({
-      ...suggest.onTrigger(at, editor, file),
-      editor,
-      file,
-    });
-    // Obsidian's own list has them too.
-    const native = async (typed) => {
+    const { editor } = await open(file.path, 'source');
+    const suggest = (typed) => {
       editor.setValue(typed);
-      const at = { line: 0, ch: typed.length },
-        links = app.workspace.editorSuggest.suggests.find((s) => s.onTrigger(at, editor, file));
-      links.context = { ...links.onTrigger(at, editor, file), editor, file };
-      const found = await links.getSuggestions(links.context);
-      const root = createDiv();
-      for (const item of found) links.renderSuggestion(item, root.createDiv());
-      return { links, found, text: root.innerText || root.textContent };
+      return nativeTest.suggest(editor, file, { line: 0, ch: typed.length });
     };
-    const all4 = await native('[[callout-source#^');
-    const { links, found } = await native('[[callout-source#^n1');
-    links.selectSuggestion(found[0], new KeyboardEvent('keydown'));
-    const chosen = [all4.found.map(({ node }) => node.id ?? ''), found.length, editor.getValue()];
+    const { items } = await suggest('![[callout-source#^b0..^');
+    // Obsidian's own list has them too.
+    const every = await suggest('[[callout-source#^');
+    const one = await suggest('[[callout-source#^n1');
+    one.list.selectSuggestion(one.items[0], new KeyboardEvent('keydown'));
+    const chosen = [
+      every.items.map(({ node }) => node.id ?? ''),
+      one.items.length,
+      editor.getValue(),
+    ];
     return {
       embeds,
       lines,

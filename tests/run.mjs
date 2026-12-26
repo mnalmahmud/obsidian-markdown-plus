@@ -36,7 +36,7 @@ if (mode !== '--spec')
   });
 if (mode === '--profile') {
   await build({
-    entryPoints: ['tests/research/profile.ts'],
+    entryPoints: ['tests/profile.ts'],
     plugins: [customRbnfRules],
     outfile: 'build/tests/profile.mjs',
     bundle: true,

@@ -61,12 +61,8 @@ export async function propertyValues(client) {
     const line = editor.lastLine() + 1;
     editor.replaceRange('\n![[prices#:da]]', { line, ch: 0 });
     editor.setCursor({ line, ch: 13 });
-    const suggest = app.workspace.editorSuggest.suggests.find((s) =>
-      s.onTrigger({ line, ch: 13 }, editor, file),
-    );
-    suggest.context = { ...suggest.onTrigger({ line, ch: 13 }, editor, file), editor, file };
-    const items = await suggest.getSuggestions(suggest.context);
-    suggest.selectSuggestion(items[0]);
+    const { list, items } = await nativeTest.suggest(editor, file);
+    list.selectSuggestion(items[0]);
     shown.suggested = [items, editor.getLine(line), editor.getCursor().ch];
     return shown;
   });
@@ -153,14 +149,7 @@ export async function tableValues(client) {
     const line = editor.lastLine(),
       typed = '![[cells#^pipe:tot';
     editor.replaceRange(typed, { line, ch: 0 });
-    const suggest = app.workspace.editorSuggest.suggests.find((s) =>
-      s.onTrigger({ line, ch: typed.length }, editor, file),
-    );
-    shown.suggested = await suggest.getSuggestions({
-      ...suggest.onTrigger({ line, ch: typed.length }, editor, file),
-      editor,
-      file,
-    });
+    shown.suggested = (await nativeTest.suggest(editor, file, { line, ch: typed.length })).items;
     editor.replaceRange('', { line, ch: 0 }, { line, ch: typed.length });
     const view = await nativeTest.open('cells.md', 'live');
     view.editor.focus();
