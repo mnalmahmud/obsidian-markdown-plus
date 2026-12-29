@@ -3,7 +3,7 @@ import starlight from '@astrojs/starlight';
 
 // GitHub sets this while it builds the site.
 const repository = process.env.GITHUB_REPOSITORY;
-const site = process.env.PAGES_ORIGIN,
+const site = process.env.PAGES_ORIGIN || undefined,
   base = process.env.PAGES_BASE_PATH || '/';
 // Other sites need the full address of the picture that they show with a link.
 const picture = site && new URL(`${base.replace(/\/$/, '')}/social.png`, site).href;

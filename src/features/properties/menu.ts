@@ -20,9 +20,12 @@ export function propertyTypeItem(menu: Menu, add: Parameters<Menu['addItem']>[0]
   menu.addItem((item) => void add(item.setSection(typeSection)));
 }
 
+// `instanceof` fails in pop-out windows before Obsidian 1.16, and `instanceOf` is deprecated after it.
+const isInput = (field: HTMLElement): field is HTMLInputElement => field.localName === 'input';
+
 /** The selected text of a field, or all of it when nothing is selected. */
 function selected(field: HTMLElement) {
-  if (field.instanceOf(HTMLInputElement)) {
+  if (isInput(field)) {
     const { selectionStart: from, selectionEnd: to } = field;
     // Numbers and dates have no selection.
     if (from === null || from === to) field.select();
@@ -35,7 +38,7 @@ function selected(field: HTMLElement) {
 }
 
 function replaceSelected(field: HTMLElement, text: string) {
-  if (!field.instanceOf(HTMLInputElement)) {
+  if (!isInput(field)) {
     const range = field.ownerDocument.getSelection()?.getRangeAt(0);
     range?.deleteContents();
     range?.insertNode(field.ownerDocument.createTextNode(text));

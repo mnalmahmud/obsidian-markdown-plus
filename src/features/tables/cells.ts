@@ -165,12 +165,8 @@ export function nativeTableCells(host: Host) {
       private present(root: HTMLElement, entry: Table) {
         if (entry.rendered) shapeCells(root, entry.rendered);
         if (!entry.cells.length) return;
-        const table = root.querySelector('table.table-editor');
-        if (
-          !table?.instanceOf(HTMLTableElement) ||
-          table.rows.length !== entry.markup.nativeTableCells!.length
-        )
-          return;
+        const table = root.querySelector<HTMLTableElement>('table.table-editor');
+        if (table?.rows.length !== entry.markup.nativeTableCells!.length) return;
         for (const part of entry.cells) {
           const wrapper = table.rows[part.row]?.cells[part.column]?.querySelector<HTMLElement>(
             ':scope > .table-cell-wrapper',
