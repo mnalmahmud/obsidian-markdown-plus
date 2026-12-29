@@ -22,15 +22,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/setup@v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26
           cache: true
           require-lockfile: true
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: node_modules/.cache/markdown-plus
           key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json') }}
@@ -48,16 +48,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: pnpm/setup@v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26
           cache: true
           require-lockfile: true
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: node_modules/.cache/markdown-plus
           key: standards-${{ runner.os }}-${{ hashFiles('scripts/data.mjs', 'scripts/citations.json') }}
@@ -73,7 +73,7 @@ jobs:
           node tests/compare.mjs "$BASE" > changes.txt || true
           tail -n 1 changes.txt >> "$GITHUB_STEP_SUMMARY"
           cat changes.txt
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: changed-notes
           path: changes.txt
@@ -89,7 +89,7 @@ jobs:
       matrix:
         obsidian: [minimum, latest]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Install native test dependencies
@@ -98,12 +98,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             poppler-utils fontconfig fonts-noto-core fonts-noto-cjk \
             libatomic1 libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1
-      - uses: pnpm/setup@v3
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           runtime: node@26
           cache: true
           require-lockfile: true
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: node_modules/.cache/markdown-plus
           # Its own key, because a cache is never updated and the first job has no test font to save.
@@ -138,7 +138,7 @@ jobs:
             '.passed and .appVersion == $version and .bundleSha256 == $sha' build/host/report.json
       - name: Save minimum runtime bundle checksum
         if: matrix.obsidian == 'minimum'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: minimum-native-report
           path: build/host/report.json
@@ -151,14 +151,14 @@ jobs:
           printf 'directory=build/releases/%s\n' "$(jq -r .version manifest.json)" >> "$GITHUB_OUTPUT"
       - name: Save release files
         if: matrix.obsidian == 'latest'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release
           path: ${{ steps.package.outputs.directory }}/
           if-no-files-found: error
       - name: Save native reports and PDFs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: native-${{ matrix.obsidian }}
           path: build/host/
