@@ -2,14 +2,14 @@
   "name": "markdown-plus-docs",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.8.1",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && node links.mjs",
     "preview": "astro preview"
   },
   "devDependencies": {
-    "@astrojs/starlight": "0.43.1",
-    "astro": "7.4.13"
+    "@astrojs/starlight": "0.43.4",
+    "astro": "7.5.3"
   }
 }
